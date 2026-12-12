@@ -17,79 +17,6 @@ const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
 const menu_schema_1 = require("./menu.schema");
-const class_validator_1 = require("class-validator");
-class CreateCategoryDto {
-    name;
-    icon;
-    image;
-}
-__decorate([
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateCategoryDto.prototype, "name", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateCategoryDto.prototype, "icon", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateCategoryDto.prototype, "image", void 0);
-class CreateMenuItemDto {
-    name;
-    description;
-    categoryId;
-    basePrice; // paisa
-    image;
-    emoji;
-    isAvailable;
-    sizes;
-    addOns;
-}
-__decorate([
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateMenuItemDto.prototype, "name", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateMenuItemDto.prototype, "description", void 0);
-__decorate([
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateMenuItemDto.prototype, "categoryId", void 0);
-__decorate([
-    (0, class_validator_1.IsNumber)(),
-    __metadata("design:type", Number)
-], CreateMenuItemDto.prototype, "basePrice", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateMenuItemDto.prototype, "image", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateMenuItemDto.prototype, "emoji", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsBoolean)(),
-    __metadata("design:type", Boolean)
-], CreateMenuItemDto.prototype, "isAvailable", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsArray)(),
-    __metadata("design:type", Array)
-], CreateMenuItemDto.prototype, "sizes", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsArray)(),
-    __metadata("design:type", Array)
-], CreateMenuItemDto.prototype, "addOns", void 0);
 let MenuService = class MenuService {
     categoryModel;
     menuItemModel;
@@ -98,11 +25,44 @@ let MenuService = class MenuService {
         this.menuItemModel = menuItemModel;
     }
     // ── Categories ─────────────────────────────
-    async getCategories() {
-        return this.categoryModel.find({ isActive: true }).sort({ sortOrder: 1 }).lean();
+    async getCategories(includeInactive = false) {
+        const filter = includeInactive ? {} : { isActive: true };
+        return this.categoryModel.find(filter).sort({ sortOrder: 1, createdAt: 1 }).lean();
     }
     async createCategory(dto) {
         return new this.categoryModel(dto).save();
+    }
+    async updateCategory(id, dto) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid category ID');
+        const updated = await this.categoryModel
+            .findByIdAndUpdate(id, { $set: dto }, { new: true, runValidators: true })
+            .lean();
+        if (!updated)
+            throw new common_1.NotFoundException('Category not found');
+        return updated;
+    }
+    async reorderCategories(dto) {
+        const ops = dto.orderedIds.map((id, idx) => ({
+            updateOne: {
+                filter: { _id: id },
+                update: { $set: { sortOrder: idx + 1 } },
+            },
+        }));
+        await this.categoryModel.bulkWrite(ops);
+        return this.getCategories(true);
+    }
+    async deleteCategory(id) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid category ID');
+        const linkedCount = await this.menuItemModel.countDocuments({ categoryId: id });
+        if (linkedCount > 0) {
+            throw new common_1.ConflictException('Cannot delete category while menu items still belong to it');
+        }
+        const deleted = await this.categoryModel.findByIdAndDelete(id).lean();
+        if (!deleted)
+            throw new common_1.NotFoundException('Category not found');
+        return { deleted: true, _id: id };
     }
     // ── Menu Items ─────────────────────────────
     async getMenu(categoryId, includeUnavailable = false) {
@@ -117,6 +77,8 @@ let MenuService = class MenuService {
         return this.menuItemModel.find(filter).sort({ createdAt: 1, _id: 1 }).lean();
     }
     async getItemById(id) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid menu item ID');
         const item = await this.menuItemModel.findById(id).lean();
         if (!item)
             throw new common_1.NotFoundException('Menu item not found');
@@ -129,9 +91,37 @@ let MenuService = class MenuService {
             .lean();
     }
     async createMenuItem(dto) {
-        return new this.menuItemModel(dto).save();
+        const payload = { ...dto };
+        if (typeof dto.image === 'string') {
+            payload.image = dto.image.trim() || undefined;
+        }
+        return new this.menuItemModel(payload).save();
+    }
+    async updateMenuItem(id, dto) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid menu item ID');
+        const updates = { ...dto };
+        if (dto.image !== undefined) {
+            updates.image = dto.image.trim() || null;
+        }
+        const updated = await this.menuItemModel
+            .findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true })
+            .lean();
+        if (!updated)
+            throw new common_1.NotFoundException('Menu item not found');
+        return updated;
+    }
+    async deleteMenuItem(id) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid menu item ID');
+        const deleted = await this.menuItemModel.findByIdAndDelete(id).lean();
+        if (!deleted)
+            throw new common_1.NotFoundException('Menu item not found');
+        return { deleted: true, _id: id };
     }
     async toggleAvailability(id) {
+        if (!mongoose_2.Types.ObjectId.isValid(id))
+            throw new common_1.BadRequestException('Invalid menu item ID');
         const item = await this.menuItemModel.findById(id);
         if (!item)
             throw new common_1.NotFoundException('Menu item not found');

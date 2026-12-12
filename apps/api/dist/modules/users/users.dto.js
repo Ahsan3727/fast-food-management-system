@@ -9,8 +9,9 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UpdateAddressDto = exports.UpdateProfileDto = void 0;
+exports.CreateStaffDto = exports.UpdateUserStatusDto = exports.UpdateFcmTokenDto = exports.UpdateAddressDto = exports.UpdateProfileDto = void 0;
 const class_validator_1 = require("class-validator");
+const shared_types_1 = require("@fastfood/shared-types");
 class UpdateProfileDto {
     name;
     email;
@@ -58,4 +59,71 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], UpdateAddressDto.prototype, "lng", void 0);
+class UpdateFcmTokenDto {
+    fcmToken;
+    platform;
+}
+exports.UpdateFcmTokenDto = UpdateFcmTokenDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(10),
+    (0, class_validator_1.MaxLength)(500),
+    __metadata("design:type", String)
+], UpdateFcmTokenDto.prototype, "fcmToken", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(30),
+    __metadata("design:type", String)
+], UpdateFcmTokenDto.prototype, "platform", void 0);
+class UpdateUserStatusDto {
+    isSuspended;
+    reason;
+}
+exports.UpdateUserStatusDto = UpdateUserStatusDto;
+__decorate([
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateUserStatusDto.prototype, "isSuspended", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
+    __metadata("design:type", String)
+], UpdateUserStatusDto.prototype, "reason", void 0);
+class CreateStaffDto {
+    name;
+    phone;
+    email;
+    password;
+    role;
+}
+exports.CreateStaffDto = CreateStaffDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(2),
+    (0, class_validator_1.MaxLength)(60),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "name", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(7),
+    (0, class_validator_1.MaxLength)(20),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "phone", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEmail)(),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(8),
+    (0, class_validator_1.MaxLength)(100),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "password", void 0);
+__decorate([
+    (0, class_validator_1.IsIn)([shared_types_1.Role.RIDER, shared_types_1.Role.STAFF, shared_types_1.Role.ADMIN]),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "role", void 0);
 //# sourceMappingURL=users.dto.js.map

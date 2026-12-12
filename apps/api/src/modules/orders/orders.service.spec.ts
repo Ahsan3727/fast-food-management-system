@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { OrderStatus } from '@fastfood/shared-types';
 
 jest.mock('@nestjs/bullmq', () => ({
@@ -36,7 +36,7 @@ function buildService(overrides: {
       lean: jest.fn().mockResolvedValue({ orderNumber: 'FD-1050' }),
     }),
   });
-  orderModel.findById = jest.fn().mockImplementation(async (id: string) => {
+  orderModel.findById = jest.fn().mockImplementation(async (_id: string) => {
     if (overrides.existingOrder) {
       return {
         ...overrides.existingOrder,
@@ -73,7 +73,11 @@ function buildService(overrides: {
   };
 
   const usersService: any = {
-    findById: jest.fn().mockResolvedValue({ _id: 'cust-1' }),
+    findById: jest.fn().mockResolvedValue({ _id: 'cust-1', name: 'Test User', phone: '03001112222', role: 'rider', isSuspended: false }),
+    findManyByIds: jest.fn().mockResolvedValue([
+      { _id: 'cust-1', name: 'Customer A', phone: '03001111111' },
+      { _id: 'rider-1', name: 'Rider B', phone: '03002222222' },
+    ]),
     findOnlineRiders: jest.fn().mockResolvedValue([]),
   };
 
@@ -92,13 +96,13 @@ function buildService(overrides: {
     null,
   );
 
-  return { service, orderModel, counterModel, menuService, gateway, savedOrders };
+  return { service, orderModel, counterModel, menuService, gateway, savedOrders, usersService, ridersService };
 }
 
 describe('OrdersService (Phase 1)', () => {
   describe('create()', () => {
     it('calculates subtotal, delivery fee, total, and uses atomic counter', async () => {
-      const { service, savedOrders } = buildService({ subtotalPaisa: 50000 }); // Rs. 500 (< Rs. 1000 free threshold)
+      const { service } = buildService({ subtotalPaisa: 50000 }); // Rs. 500 (< Rs. 1000 free threshold)
 
       const order = await service.create('cust-1', {
         items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
@@ -191,6 +195,224 @@ describe('OrdersService (Phase 1)', () => {
       await expect(
         service.cancel('order-123', 'cust-other', 'Changed my mind'),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('Security, State Machine & Delivery OTP Hardening', () => {
+    it('blocks riders from setting DELIVERED via transition() (forces /deliver OTP route)', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.PICKED_UP,
+        statusHistory: [],
+      };
+      const { service } = buildService({ existingOrder });
+
+      await expect(
+        service.transition('order-123', OrderStatus.DELIVERED, 'rider-1', 'rider' as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('blocks ADMIN from setting RIDER_ASSIGNED via transition() without riderId', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        customerId: 'cust-1',
+        status: OrderStatus.READY,
+        statusHistory: [],
+      };
+      const { service } = buildService({ existingOrder });
+
+      await expect(
+        service.transition('order-123', OrderStatus.RIDER_ASSIGNED, 'admin-1', 'admin' as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('allows STAFF to cancel an order in READY status and cancels rider offers', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        status: OrderStatus.READY,
+        statusHistory: [],
+      };
+      const { service, gateway } = buildService({ existingOrder });
+
+      const saved = await service.transition('order-123', OrderStatus.CANCELLED, 'staff-1', 'staff' as any, 'Kitchen out');
+      expect(saved.status).toBe(OrderStatus.CANCELLED);
+      expect(gateway.emitToAvailableRiders).toHaveBeenCalledWith('delivery:request:cancelled', {
+        orderId: 'order-123',
+        orderNumber: 'FD-1051',
+        reason: 'cancelled',
+      });
+    });
+
+    it('allows assigned RIDER to mark PICKED_UP -> DELIVERY_FAILED and records failureReason', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.PICKED_UP,
+        statusHistory: [],
+      };
+      const { service } = buildService({ existingOrder });
+
+      const saved = await service.transition(
+        'order-123',
+        OrderStatus.DELIVERY_FAILED,
+        'rider-1',
+        'rider' as any,
+        'Customer unreachable',
+      );
+      expect(saved.status).toBe(OrderStatus.DELIVERY_FAILED);
+      expect((saved as any).failureReason).toBe('Customer unreachable');
+    });
+
+    it('records authoritative totalPaisa as rider debt even if rider reports 0 cashCollectedPaisa', async () => {
+      const { service, orderModel, ridersService } = buildService();
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue({
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        totalPaisa: 85000,
+        payment: { method: 'cod', status: 'collected', amountCollectedPaisa: 0 },
+      });
+
+      await service.verifyOtpAndDeliver('order-123', 'rider-1', '123456', 0);
+      expect(ridersService.addUnsettledCash).toHaveBeenCalledWith('rider-1', 85000);
+    });
+
+    it('prevents double debt counting when concurrent deliver requests hit and rejects wrong OTP after 5 attempts', async () => {
+      const { service, orderModel, ridersService } = buildService();
+      const select = jest.fn().mockResolvedValue({
+        _id: 'order-123',
+        riderId: 'rider-1',
+        status: OrderStatus.DELIVERED,
+        deliveryOtpAttempts: 0,
+      });
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue(null);
+      orderModel.findById = jest.fn().mockReturnValue({ select });
+
+      await expect(
+        service.verifyOtpAndDeliver('order-123', 'rider-1', '123456', 85000),
+      ).rejects.toThrow(/already been delivered/i);
+      expect(ridersService.addUnsettledCash).not.toHaveBeenCalled();
+
+      // Now simulate wrong OTP on 5th attempt
+      select.mockResolvedValue({
+        _id: 'order-123',
+        riderId: 'rider-1',
+        status: OrderStatus.PICKED_UP,
+        deliveryOtp: '999999',
+        deliveryOtpAttempts: 4,
+      });
+      orderModel.findOneAndUpdate = jest
+        .fn()
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ deliveryOtpAttempts: 5 });
+
+      await expect(
+        service.verifyOtpAndDeliver('order-123', 'rider-1', '000000', 85000),
+      ).rejects.toThrow(/Too many invalid OTP attempts/i);
+    });
+
+    it('hides customer PII and street address from getAvailableOrders()', async () => {
+      const { service, orderModel } = buildService();
+      const lean = jest.fn().mockResolvedValue([]);
+      const select = jest.fn().mockReturnValue({ lean });
+      const sort = jest.fn().mockReturnValue({ select });
+      orderModel.find = jest.fn().mockReturnValue({ sort });
+
+      await service.getAvailableOrders();
+      expect(select).toHaveBeenCalledWith('-deliveryOtp -deliveryAddress.addressLine -deliveryAddress.landmark');
+    });
+
+    it('enriches assigned rider contact for customer and customer contact for assigned rider in getById()', async () => {
+      const { service, orderModel } = buildService();
+      orderModel.findById = jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          _id: 'order-123',
+          customerId: 'cust-1',
+          riderId: 'rider-1',
+          status: OrderStatus.PICKED_UP,
+        }),
+      });
+
+      const forCustomer: any = await service.getById('order-123', 'cust-1', 'customer' as any);
+      expect(forCustomer.rider.name).toBe('Rider B');
+      expect(forCustomer.customerName).toBeUndefined();
+
+      const forRider: any = await service.getById('order-123', 'rider-1', 'rider' as any);
+      expect(forRider.customer.name).toBe('Customer A');
+      expect(forRider.riderName).toBeUndefined();
+    });
+
+    it('assigns an active rider via assignRider() and rejects non-rider users', async () => {
+      const { service, orderModel, usersService, gateway } = buildService();
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue({
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.RIDER_ASSIGNED,
+      });
+
+      const assigned = await service.assignRider('order-123', 'rider-1', 'admin-1');
+      expect(assigned.status).toBe(OrderStatus.RIDER_ASSIGNED);
+      expect(gateway.emitToAvailableRiders).toHaveBeenCalledWith('delivery:request:cancelled', {
+        orderId: 'order-123',
+        orderNumber: 'FD-1051',
+        reason: 'accepted',
+      });
+
+      usersService.findById.mockResolvedValueOnce({ _id: 'cust-1', role: 'customer', isSuspended: false });
+      await expect(service.assignRider('order-123', 'cust-1', 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('returns paginated listAll() with { items, total, page, limit }', async () => {
+      const { service, orderModel } = buildService();
+      orderModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          skip: jest.fn().mockReturnValue({
+            limit: jest.fn().mockReturnValue({
+              lean: jest.fn().mockResolvedValue([{ _id: 'o1', customerId: 'cust-1' }]),
+            }),
+          }),
+        }),
+      });
+      orderModel.countDocuments = jest.fn().mockResolvedValue(42);
+
+      const res = await service.listAll(undefined, 2, 10);
+      expect(res.total).toBe(42);
+      expect(res.page).toBe(2);
+      expect(res.limit).toBe(10);
+      expect(res.items[0].customerName).toBe('Customer A');
+    });
+
+    it('computes Asia/Karachi analytics with zero-filled revenueTrend', async () => {
+      const { service, orderModel } = buildService();
+      orderModel.aggregate = jest
+        .fn()
+        .mockResolvedValueOnce([{ _id: '2026-12-12', revenuePaisa: 120000, count: 2 }])
+        .mockResolvedValueOnce([{ _id: OrderStatus.DELIVERED, count: 2 }, { _id: OrderStatus.CANCELLED, count: 1 }])
+        .mockResolvedValueOnce([{ _id: 19, orders: 3 }])
+        .mockResolvedValueOnce([{ _id: 'm1', name: 'Classic Burger', qty: 4, revenuePaisa: 120000 }]);
+
+      const analytics = await service.getAnalytics(7);
+      expect(analytics.timezone).toBe('Asia/Karachi');
+      expect(analytics.rangeDays).toBe(7);
+      expect(analytics.revenueTrend).toHaveLength(7);
+      expect(analytics.hourlyBreakdown).toHaveLength(24);
+      expect(analytics.hourlyBreakdown[19]).toEqual({ hour: '19:00', orders: 3 });
+      expect(analytics.summary).toEqual({
+        totalRevenuePaisa: 120000,
+        deliveredCount: 2,
+        totalOrdersCount: 3,
+        avgOrderValuePaisa: 60000,
+      });
+      expect(orderModel.aggregate.mock.calls[0][0][1].$group._id.$dateToString.timezone).toBe('Asia/Karachi');
+      expect(orderModel.aggregate.mock.calls[2][0][1].$group._id.$hour.timezone).toBe('Asia/Karachi');
     });
   });
 });

@@ -48,6 +48,7 @@ var Platform;
 exports.SocketEvents = {
     // Server → Admin panel room
     ORDER_NEW: 'order:new',
+    ORDER_NO_RIDER: 'order:no-rider',
     // Server → Customer order room
     ORDER_STATUS: 'order:status',
     // Server → riders:available room

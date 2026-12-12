@@ -16,9 +16,10 @@ import { UsersModule } from '../users/users.module';
     UsersModule,
     PassportModule,
     ConfigModule,
-    // Brute-force limits for login and customer-session (per IP, in memory per
-    // process). Declared here, not in AppModule, so only the routes that opt in
-    // with @UseGuards(ThrottlerGuard) are limited; sockets and health checks are not.
+    // Brute-force limits for login, otp, and delivery verification (per IP, in
+    // memory per process). Declared here, not in AppModule, so only the routes
+    // that opt in with @UseGuards(ThrottlerGuard) are limited; sockets and
+    // health checks are not.
     ThrottlerModule.forRoot([
       { name: 'auth-minute', ttl: 60_000, limit: 5 },
       { name: 'auth-hour', ttl: 3_600_000, limit: 30 },

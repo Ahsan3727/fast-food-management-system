@@ -7,27 +7,25 @@ import { OrderStatus, PaymentMethod, Role } from './enums';
 // ──────────────────────────────────────────
 
 export const LoginSchema = z.object({
-  phone: z.string().min(10).max(15).optional(),
-  email: z.string().email().optional(),
+  identifier: z.string().min(3),
   password: z.string().min(6),
-}).refine((d: { phone?: string; email?: string }) => d.phone ?? d.email, {
-  message: 'Either phone or email is required',
 });
 
 export const RegisterSchema = z.object({
   name: z.string().min(2).max(60),
-  phone: z.string().min(10).max(15),
+  phone: z.string().min(7).max(20),
   email: z.string().email().optional(),
   password: z.string().min(8),
 });
 
 export const OtpRequestSchema = z.object({
-  phone: z.string().min(10).max(15),
+  phone: z.string().min(7).max(20),
 });
 
 export const OtpVerifySchema = z.object({
-  phone: z.string().min(10).max(15),
-  otp: z.string().length(6),
+  phone: z.string().min(7).max(20),
+  code: z.string().length(6),
+  name: z.string().min(2).max(60).optional(),
 });
 
 // ──────────────────────────────────────────
@@ -117,13 +115,25 @@ export const RiderLocationSchema = z.object({
 export const DeliveryRequestSchema = z.object({
   orderId: z.string(),
   orderNumber: z.string(),
-  restaurantAddress: z.string(),
+  totalPaisa: z.number().int(),
+  itemCount: z.number().int(),
+  riderPayoutPaisa: z.number().int(),
+  pickupAddress: z.string(),
   restaurantLat: z.number(),
   restaurantLng: z.number(),
-  dropArea: z.string(), // rough area only — exact address after accept
-  estimatedEarningPaisa: z.number().int(),
+  deliveryAddress: z.object({
+    lat: z.number(),
+    lng: z.number(),
+  }),
   expiresAt: z.string(), // ISO timestamp
 });
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
 
 // ──────────────────────────────────────────
 // Re-export all types as TypeScript types

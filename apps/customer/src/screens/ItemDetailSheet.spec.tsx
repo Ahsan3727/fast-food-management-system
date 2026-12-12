@@ -4,9 +4,13 @@ import { render, screen } from '@testing-library/react';
 import { ItemDetailSheet } from './ItemDetailSheet';
 import type { MenuItem } from './MenuScreen';
 
-vi.mock('@/store/cart.store', () => ({
-  useCartStore: () => ({ addItem: vi.fn() }),
-}));
+vi.mock('@/store/cart.store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/store/cart.store')>();
+  return {
+    ...actual,
+    useCartStore: () => ({ addItem: vi.fn(), items: [] }),
+  };
+});
 
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn() },

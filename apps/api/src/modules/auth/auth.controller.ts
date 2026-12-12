@@ -9,11 +9,6 @@ class LoginDto {
   @IsString() @MinLength(6) password: string;
 }
 
-class CustomerSessionDto {
-  @IsString() @MinLength(2) @MaxLength(60) name: string;
-  @IsString() @MinLength(7) @MaxLength(20) phone: string;
-}
-
 class RequestOtpDto {
   @IsString() @MinLength(7) @MaxLength(20) phone: string;
 }
@@ -40,15 +35,7 @@ export class AuthController {
     return this.authService.login(dto.identifier, dto.password);
   }
 
-  // ── Customer Direct Session (Legacy fallback) ──────────
-  @Post('customer-session')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
-  async customerSession(@Body() dto: CustomerSessionDto) {
-    return this.authService.customerSession(dto.name, dto.phone);
-  }
-
-  // ── Phone OTP endpoints (Phase 3 Guest Identity) ────────
+  // ── Phone OTP endpoints (Guest/Customer Identity) ─────
   @Post('otp/request')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)

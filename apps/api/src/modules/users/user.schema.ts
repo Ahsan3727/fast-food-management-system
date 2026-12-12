@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document } from 'mongoose';
 import { Role } from '@fastfood/shared-types';
 
 export type UserDocument = User & Document;
@@ -26,6 +26,9 @@ export class User {
 
   @Prop({ default: false })
   isSuspended: boolean;
+
+  @Prop()
+  suspensionReason?: string;
 
   @Prop({ default: false })
   isOnline: boolean;

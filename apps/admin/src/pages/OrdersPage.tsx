@@ -30,25 +30,31 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
 export default function OrdersPage() {
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 25;
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const transitionMutation = useOrderTransition();
 
   const {
-    data: rawOrders,
-    isLoading,
+    data: orderPage,
     isError,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.orders.list({ view: 'audit' }),
+    queryKey: queryKeys.orders.list({ view: 'audit', filter, page }),
     queryFn: async () => {
-      const res = await api.get('/orders?limit=100');
-      return unwrapList(res.data);
+      const statusParam = filter !== 'ALL' ? `&status=${encodeURIComponent(filter)}` : '';
+      const res = await api.get(`/orders?page=${page}&limit=${limit}${statusParam}`);
+      const items = unwrapList(res.data);
+      const total = typeof res.data?.total === 'number' ? res.data.total : items.length;
+      return { items, total };
     },
     staleTime: 15_000,
   });
 
-  const orders: any[] = useMemo(() => unwrapList(rawOrders), [rawOrders]);
+  const orders: any[] = useMemo(() => orderPage?.items ?? [], [orderPage]);
+  const totalOrders = orderPage?.total ?? orders.length;
+  const totalPages = Math.max(1, Math.ceil(totalOrders / limit));
 
   const selectedOrder = useMemo(
     () => orders.find((o) => o._id === selectedOrderId) || null,
@@ -91,7 +97,7 @@ export default function OrdersPage() {
     <div className="page">
       <PageHeader
         title="Order Directory"
-        subtitle={`Showing ${filteredOrders.length} of ${orders.length} total orders (Latest 100)`}
+        subtitle={`Showing ${filteredOrders.length} of ${totalOrders} total orders (Page ${page} of ${totalPages})`}
         updatedAt="live"
         actions={
           <div style={{ position: 'relative', width: 260 }}>
@@ -125,13 +131,18 @@ export default function OrdersPage() {
         {ALL_STATUSES.map(({ key, label }) => {
           const isSelected = filter === key;
           const count =
-            key === 'ALL' ? orders.length : orders.filter((o) => o.status === key).length;
+            key === 'ALL'
+              ? (filter === 'ALL' ? totalOrders : orders.length)
+              : orders.filter((o) => o.status === key).length;
 
           return (
             <button
               key={key}
               type="button"
-              onClick={() => setFilter(key)}
+              onClick={() => {
+                setFilter(key);
+                setPage(1);
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -279,6 +290,32 @@ export default function OrdersPage() {
               }
             }
           `}</style>
+
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Page {page} of {totalPages} ({totalOrders} orders)
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

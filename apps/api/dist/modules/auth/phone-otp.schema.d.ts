@@ -2,11 +2,13 @@ import { Document } from 'mongoose';
 export type PhoneOtpDocument = PhoneOtp & Document;
 export declare class PhoneOtp {
     phone: string;
-    codeHash: string;
+    codeHash?: string;
     attempts: number;
     lastSentAt: Date;
     hourlyCount: number;
-    expiresAt: Date;
+    hourlyWindowStart: Date;
+    expiresAt?: Date;
+    rateLimitExpiresAt: Date;
 }
 export declare const PhoneOtpSchema: import("mongoose").Schema<PhoneOtp, import("mongoose").Model<PhoneOtp, any, any, any, Document<unknown, any, PhoneOtp, any, {}> & PhoneOtp & {
     _id: import("mongoose").Types.ObjectId;

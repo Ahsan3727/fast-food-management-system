@@ -24,10 +24,14 @@ export declare class CreateOrderDto {
 declare class TransitionDto {
     status: OrderStatus;
     note?: string;
+    reason?: string;
 }
 declare class DeliverDto {
     otp: string;
     cashCollectedPaisa: number;
+}
+declare class AssignRiderDto {
+    riderId: string;
 }
 declare class CancelDto {
     reason: string;
@@ -69,30 +73,111 @@ export declare class OrdersController {
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
+    } & {
+        customer?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        customerName?: string;
+        customerPhone?: string;
+        rider?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        riderName?: string;
+        riderPhone?: string;
     }) | null>;
     deliver(req: any, id: string, dto: DeliverDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
     }>;
-    listAll(status?: OrderStatus, page?: number, limit?: number): Promise<(import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
+    assignRider(req: any, id: string, dto: AssignRiderDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
-    })[]>;
+    }>;
+    listAll(status?: OrderStatus, page?: number, limit?: number): Promise<{
+        items: (import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
+            _id: import("mongoose").Types.ObjectId;
+        }> & {
+            __v: number;
+        } & {
+            customer?: {
+                _id: string;
+                name: string;
+                phone?: string;
+            };
+            customerName?: string;
+            customerPhone?: string;
+            rider?: {
+                _id: string;
+                name: string;
+                phone?: string;
+            };
+            riderName?: string;
+            riderPhone?: string;
+        })[];
+        total: number;
+        page: number;
+        limit: number;
+    }>;
     transition(req: any, id: string, dto: TransitionDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
     }>;
     getAnalytics(days?: number): Promise<{
-        revenueData: any[];
-        statusData: any[];
+        rangeDays: number;
+        timezone: string;
+        summary: {
+            totalRevenuePaisa: any;
+            deliveredCount: any;
+            totalOrdersCount: any;
+            avgOrderValuePaisa: number;
+        };
+        revenueTrend: {
+            isoDate: string;
+            date: string;
+            revenuePaisa: number;
+            orders: number;
+        }[];
+        statusBreakdown: {
+            status: string;
+            count: number;
+        }[];
+        hourlyBreakdown: {
+            hour: string;
+            orders: number;
+        }[];
+        topItems: {
+            menuItemId: string;
+            name: string;
+            qty: number;
+            revenuePaisa: number;
+        }[];
     }>;
     getById(req: any, id: string): Promise<import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
+    } & {
+        customer?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        customerName?: string;
+        customerPhone?: string;
+        rider?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        riderName?: string;
+        riderPhone?: string;
     }>;
 }
 export {};

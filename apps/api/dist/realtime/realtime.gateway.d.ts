@@ -3,7 +3,9 @@ import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Role } from '@fastfood/shared-types';
+import { Model } from 'mongoose';
 import { RedisService } from '../redis/redis.service';
+import { OrderDocument } from '../modules/orders/order.schema';
 interface AuthenticatedSocket extends Socket {
     userId: string;
     role: Role;
@@ -12,10 +14,11 @@ export declare class RealtimeGateway implements OnGatewayConnection, OnGatewayDi
     private jwtService;
     private config;
     private redis;
+    private orderModel;
     server: Server;
     private readonly logger;
     private lastLocationEmit;
-    constructor(jwtService: JwtService, config: ConfigService, redis: RedisService);
+    constructor(jwtService: JwtService, config: ConfigService, redis: RedisService, orderModel: Model<OrderDocument>);
     handleConnection(client: Socket): Promise<void>;
     handleDisconnect(client: Socket): void;
     handleJoinOrder(client: AuthenticatedSocket, data: {

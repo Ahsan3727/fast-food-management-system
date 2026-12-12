@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 
@@ -23,13 +23,22 @@ export function SettleDialog({
     String(Math.round(unsettledPaisa / 100)),
   );
 
+  useEffect(() => {
+    if (isOpen) {
+      setAmountRupees(String(Math.round(unsettledPaisa / 100)));
+    }
+  }, [isOpen, unsettledPaisa]);
+
   if (!isOpen) return null;
+
+  const maxRupees = Math.round(unsettledPaisa / 100);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const rupees = parseFloat(amountRupees);
     if (isNaN(rupees) || rupees <= 0) return;
-    onConfirm(Math.round(rupees * 100));
+    const paisa = Math.min(unsettledPaisa, Math.round(rupees * 100));
+    onConfirm(paisa);
   };
 
   return (
@@ -115,6 +124,7 @@ export function SettleDialog({
               type="number"
               step="1"
               min="1"
+              max={Math.max(1, maxRupees)}
               value={amountRupees}
               onChange={(e) => setAmountRupees(e.target.value)}
               className="input"

@@ -10,26 +10,13 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
-import { unwrapList } from '@/api/unwrap';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/Icon';
-
-const CHART_PALETTE = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-  'var(--chart-6)',
-];
 
 export default function AnalyticsPage() {
   const [rangeDays, setRangeDays] = useState<number>(30);
@@ -40,93 +27,56 @@ export default function AnalyticsPage() {
   };
 
   const {
-    data: rawOrders,
-    isLoading,
+    data: analytics,
     isError,
     refetch,
     dataUpdatedAt,
-  } = useQuery({
+  } = useQuery<{
+    rangeDays: number;
+    timezone: string;
+    summary: {
+      totalRevenuePaisa: number;
+      deliveredCount: number;
+      totalOrdersCount: number;
+      avgOrderValuePaisa: number;
+    };
+    revenueTrend: Array<{ isoDate: string; date: string; revenuePaisa: number; orders: number }>;
+    statusBreakdown: Array<{ status: string; count: number }>;
+    hourlyBreakdown: Array<{ hour: string; orders: number }>;
+    topItems: Array<{ menuItemId: string; name: string; qty: number; revenuePaisa: number }>;
+  }>({
     queryKey: queryKeys.orders.list({ analyticsRange: rangeDays }),
     queryFn: async () => {
-      const res = await api.get(`/orders?limit=100`);
-      return unwrapList(res.data);
+      const res = await api.get(`/orders/analytics?days=${rangeDays}`);
+      return res.data;
     },
     staleTime: 60_000,
   });
 
-  const orders: any[] = useMemo(() => unwrapList(rawOrders), [rawOrders]);
-  const delivered = useMemo(() => orders.filter((o) => o.status === 'DELIVERED'), [orders]);
+  const totalRevenue = analytics?.summary?.totalRevenuePaisa ?? 0;
+  const deliveredCount = analytics?.summary?.deliveredCount ?? 0;
+  const totalOrdersCount = analytics?.summary?.totalOrdersCount ?? 0;
+  const avgOrderValue = analytics?.summary?.avgOrderValuePaisa ?? 0;
 
-  const totalRevenue = useMemo(
-    () => delivered.reduce((s, o) => s + (o.totalPaisa || 0), 0),
-    [delivered],
+  const revenueTrend = useMemo(
+    () =>
+      (analytics?.revenueTrend ?? []).map((row) => ({
+        date: row.date,
+        revenue: Math.round((row.revenuePaisa || 0) / 100),
+        orders: row.orders,
+      })),
+    [analytics],
   );
 
-  const avgOrderValue = useMemo(
-    () => (delivered.length > 0 ? Math.round(totalRevenue / delivered.length) : 0),
-    [delivered, totalRevenue],
+  const hourlyData = useMemo(
+    () =>
+      (analytics?.hourlyBreakdown ?? []).filter(
+        (h, idx) => h.orders > 0 || idx % 3 === 0,
+      ),
+    [analytics],
   );
 
-  // Revenue trend over selected days
-  const revenueTrend = useMemo(() => {
-    return Array.from({ length: rangeDays }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (rangeDays - 1 - i));
-      const label = d.toLocaleDateString('en-PK', { month: 'short', day: 'numeric' });
-      const dayMatches = delivered.filter(
-        (o) => new Date(o.createdAt).toDateString() === d.toDateString(),
-      );
-      const dayRevenue = dayMatches.reduce((sum, o) => sum + (o.totalPaisa || 0), 0);
-      return {
-        date: label,
-        revenue: Math.round(dayRevenue / 100),
-        orders: dayMatches.length,
-      };
-    });
-  }, [delivered, rangeDays]);
-
-  // Status breakdown
-  const statusData = useMemo(() => {
-    const map: Record<string, number> = {};
-    orders.forEach((o) => {
-      map[o.status] = (map[o.status] || 0) + 1;
-    });
-    return Object.entries(map).map(([status, count]) => ({
-      name: status.replace(/_/g, ' '),
-      value: count,
-    }));
-  }, [orders]);
-
-  // Hourly distribution (Peak order hours)
-  const hourlyData = useMemo(() => {
-    const hours = Array.from({ length: 24 }, (_, h) => ({
-      hour: `${h.toString().padStart(2, '0')}:00`,
-      orders: 0,
-    }));
-    orders.forEach((o) => {
-      const h = new Date(o.createdAt).getHours();
-      if (hours[h]) hours[h].orders += 1;
-    });
-    return hours.filter((h) => h.orders > 0 || parseInt(h.hour) % 3 === 0);
-  }, [orders]);
-
-  // Top selling menu items
-  const topItems = useMemo(() => {
-    const map: Record<string, { name: string; qty: number; revenuePaisa: number }> = {};
-    delivered.forEach((o) => {
-      o.items?.forEach((it: any) => {
-        const key = it.menuItemId || it.nameSnapshot || it.name;
-        if (!map[key]) {
-          map[key] = { name: it.nameSnapshot || it.name, qty: 0, revenuePaisa: 0 };
-        }
-        map[key].qty += it.quantity || 1;
-        map[key].revenuePaisa += it.lineTotalPaisa ?? (it.unitPricePaisa * (it.quantity || 1));
-      });
-    });
-    return Object.values(map)
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 5);
-  }, [delivered]);
+  const topItems = analytics?.topItems ?? [];
 
   const updatedMinutesAgo = Math.max(0, Math.floor((Date.now() - (dataUpdatedAt || Date.now())) / 60000));
 
@@ -211,8 +161,8 @@ export default function AnalyticsPage() {
 
         <div className="stat-card">
           <div className="stat-label">Delivered Orders</div>
-          <div className="stat-value">{delivered.length}</div>
-          <div className="stat-delta delta-up">of {orders.length} total orders placed</div>
+          <div className="stat-value">{deliveredCount}</div>
+          <div className="stat-delta delta-up">of {totalOrdersCount} total orders placed</div>
         </div>
 
         <div className="stat-card">

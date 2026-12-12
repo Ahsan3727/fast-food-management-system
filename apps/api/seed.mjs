@@ -13,6 +13,14 @@ import argon2 from 'argon2';
 const MONGO_URI = process.env.MONGO_URI;
 if (!MONGO_URI) { console.error('MONGO_URI not set'); process.exit(1); }
 
+const adminRawPass = process.env.SEED_ADMIN_PASSWORD;
+const riderRawPass = process.env.SEED_RIDER_PASSWORD;
+const custRawPass  = process.env.SEED_CUSTOMER_PASSWORD;
+if (!adminRawPass || !riderRawPass || !custRawPass) {
+  console.error('Set SEED_ADMIN_PASSWORD, SEED_RIDER_PASSWORD, and SEED_CUSTOMER_PASSWORD env vars before running seed.mjs');
+  process.exit(1);
+}
+
 await mongoose.connect(MONGO_URI);
 console.log('✅ Connected to MongoDB:', mongoose.connection.name);
 
@@ -26,9 +34,9 @@ const Category = mongoose.model('Category', CategorySchema);
 const MenuItem = mongoose.model('MenuItem', MenuItemSchema);
 
 // ── Users ────────────────────────────────────────
-const adminPass = await argon2.hash('admin123456');
-const riderPass = await argon2.hash('rider123456');
-const custPass  = await argon2.hash('customer1234');
+const adminPass = await argon2.hash(adminRawPass);
+const riderPass = await argon2.hash(riderRawPass);
+const custPass  = await argon2.hash(custRawPass);
 
 const [admin, rider, customer] = await Promise.all([
   User.findOneAndUpdate({ phone: '+923001111111' }, { name: 'Admin', phone: '+923001111111', password: adminPass, role: 'admin' }, { upsert: true, new: true }),
@@ -36,9 +44,9 @@ const [admin, rider, customer] = await Promise.all([
   User.findOneAndUpdate({ phone: '+923003333333' }, { name: 'Test Customer', phone: '+923003333333', password: custPass, role: 'customer' }, { upsert: true, new: true }),
 ]);
 
-console.log('👤 Admin:', admin.phone, '— password: admin123456');
-console.log('🏍️  Rider:', rider.phone, '— password: rider123456');
-console.log('📱 Customer:', customer.phone, '— password: customer1234');
+console.log('👤 Admin seeded:', admin.phone);
+console.log('🏍️  Rider seeded:', rider.phone);
+console.log('📱 Customer seeded:', customer.phone);
 
 // ── Categories ───────────────────────────────────
 const cats = await Promise.all([

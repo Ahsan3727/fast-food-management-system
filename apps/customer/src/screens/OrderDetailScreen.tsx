@@ -7,6 +7,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
+import { QK } from '@/api/queryKeys';
 import { useCartStore } from '@/store/cart.store';
 import { formatMoneyCompact, formatDateTime } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
@@ -49,7 +50,7 @@ export default function OrderDetailScreen() {
   // every render. (It used to sit after them, which crashed the screen the moment
   // the order finished loading.)
   const { data: currentMenuItems } = useQuery<any[]>({
-    queryKey: ['menu'],
+    queryKey: QK.menu(),
     queryFn:  () => api.get('/menu').then(r => r.data),
     staleTime: 60_000,
   });

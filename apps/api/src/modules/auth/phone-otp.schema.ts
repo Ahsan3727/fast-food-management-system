@@ -5,11 +5,11 @@ export type PhoneOtpDocument = PhoneOtp & Document;
 
 @Schema({ timestamps: true })
 export class PhoneOtp {
-  @Prop({ required: true, index: true })
+  @Prop({ required: true, unique: true })
   phone: string;
 
-  @Prop({ required: true })
-  codeHash: string;
+  @Prop()
+  codeHash?: string;
 
   @Prop({ default: 0 })
   attempts: number;
@@ -20,9 +20,16 @@ export class PhoneOtp {
   @Prop({ default: 1 })
   hourlyCount: number;
 
+  @Prop({ default: Date.now })
+  hourlyWindowStart: Date;
+
+  // Code expiry (5 min) — checked in app logic, NOT TTL-deleted, so hourlyCount survives 5 minutes
+  @Prop()
+  expiresAt?: Date;
+
+  // Hourly rate-limit window TTL (1 hour) — Mongo deletes idle documents only after the full hour
   @Prop({ required: true, index: { expires: '0s' } })
-  expiresAt: Date;
+  rateLimitExpiresAt: Date;
 }
 
 export const PhoneOtpSchema = SchemaFactory.createForClass(PhoneOtp);
-PhoneOtpSchema.index({ phone: 1, expiresAt: 1 });

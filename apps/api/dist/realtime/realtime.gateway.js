@@ -20,22 +20,27 @@ const jwt_1 = require("@nestjs/jwt");
 const config_1 = require("@nestjs/config");
 const shared_types_1 = require("@fastfood/shared-types");
 const common_1 = require("@nestjs/common");
+const mongoose_1 = require("@nestjs/mongoose");
+const mongoose_2 = require("mongoose");
 const redis_service_1 = require("../redis/redis.service");
 const cors_1 = require("../common/cors");
+const order_schema_1 = require("../modules/orders/order.schema");
 const isProduction = process.env.NODE_ENV === 'production';
 const corsConfig = (0, cors_1.parseCorsOrigins)(process.env.CORS_ORIGINS, isProduction);
 let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
     jwtService;
     config;
     redis;
+    orderModel;
     server;
     logger = new common_1.Logger(RealtimeGateway_1.name);
     // Map of orderId → Set of socket IDs sharing location (rate-limit enforcement)
     lastLocationEmit = new Map();
-    constructor(jwtService, config, redis) {
+    constructor(jwtService, config, redis, orderModel) {
         this.jwtService = jwtService;
         this.config = config;
         this.redis = redis;
+        this.orderModel = orderModel;
     }
     // ── Connection: validate JWT on handshake ─────────────
     async handleConnection(client) {
@@ -52,6 +57,7 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
             const ac = client;
             if (ac.role === shared_types_1.Role.RIDER) {
                 await client.join(`riders:available`);
+                await client.join(`user:${ac.userId}`);
                 this.logger.log(`Rider ${ac.userId} connected and joined riders:available`);
             }
             else if (ac.role === shared_types_1.Role.CUSTOMER) {
@@ -71,22 +77,55 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
     handleDisconnect(client) {
         this.logger.log(`Client disconnected: ${client.id}`);
     }
-    // ── Rider: join order room after accepting ────────────
+    // ── Join order room (ownership verified) ──────────────
     async handleJoinOrder(client, data) {
-        if (!client.userId)
+        if (!client.userId || !data?.orderId || !mongoose_2.Types.ObjectId.isValid(data.orderId))
             return;
-        // Only riders and customers join order rooms — authorized by server
+        if (client.role === shared_types_1.Role.ADMIN || client.role === shared_types_1.Role.STAFF) {
+            await client.join(`order:${data.orderId}`);
+            return;
+        }
+        const order = await this.orderModel
+            .findById(data.orderId)
+            .select('customerId riderId')
+            .lean();
+        if (!order)
+            return;
+        const isOwner = (client.role === shared_types_1.Role.CUSTOMER && order.customerId?.toString() === client.userId) ||
+            (client.role === shared_types_1.Role.RIDER && order.riderId?.toString() === client.userId);
+        if (!isOwner) {
+            this.logger.warn(`Denied join:order for user ${client.userId} on order ${data.orderId}`);
+            return;
+        }
         await client.join(`order:${data.orderId}`);
     }
-    // ── Rider: emit location (rate-limited, 5s minimum) ───
+    // ── Rider: emit location (rate-limited, assignment verified) ─
     async handleRiderLocation(client, data) {
-        if (client.role !== shared_types_1.Role.RIDER)
+        if (client.role !== shared_types_1.Role.RIDER || !client.userId)
             return;
+        if (!data?.orderId ||
+            !mongoose_2.Types.ObjectId.isValid(data.orderId) ||
+            typeof data.lat !== 'number' ||
+            typeof data.lng !== 'number' ||
+            !Number.isFinite(data.lat) ||
+            !Number.isFinite(data.lng)) {
+            return;
+        }
         // Rate-limit: max 1 update per 4 seconds per order
         const key = `${client.userId}:${data.orderId}`;
         const last = this.lastLocationEmit.get(key) ?? 0;
         if (Date.now() - last < 4000)
             return;
+        const order = await this.orderModel
+            .findById(data.orderId)
+            .select('riderId status')
+            .lean();
+        if (!order ||
+            order.riderId?.toString() !== client.userId ||
+            (order.status !== shared_types_1.OrderStatus.RIDER_ASSIGNED && order.status !== shared_types_1.OrderStatus.PICKED_UP)) {
+            this.logger.warn(`Denied rider:location for rider ${client.userId} on order ${data.orderId}`);
+            return;
+        }
         this.lastLocationEmit.set(key, Date.now());
         // Persist to Redis (60s TTL) — plan rule: GPS pings NOT in MongoDB
         await this.redis.setRiderLocation(client.userId, data.lat, data.lng);
@@ -142,8 +181,10 @@ exports.RealtimeGateway = RealtimeGateway = RealtimeGateway_1 = __decorate([
         },
         transports: ['websocket'], // No polling — websocket only
     }),
+    __param(3, (0, mongoose_1.InjectModel)(order_schema_1.Order.name)),
     __metadata("design:paramtypes", [jwt_1.JwtService,
         config_1.ConfigService,
-        redis_service_1.RedisService])
+        redis_service_1.RedisService,
+        mongoose_2.Model])
 ], RealtimeGateway);
 //# sourceMappingURL=realtime.gateway.js.map

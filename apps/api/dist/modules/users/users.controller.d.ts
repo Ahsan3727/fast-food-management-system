@@ -1,5 +1,5 @@
 import { UsersService } from './users.service';
-import { UpdateProfileDto, UpdateAddressDto } from './users.dto';
+import { UpdateProfileDto, UpdateAddressDto, UpdateFcmTokenDto, UpdateUserStatusDto, CreateStaffDto } from './users.dto';
 export declare class UsersController {
     private readonly usersService;
     constructor(usersService: UsersService);
@@ -12,21 +12,21 @@ export declare class UsersController {
     updateAddress(req: any, dto: UpdateAddressDto): Promise<{
         user: import("./user.schema").UserDocument;
     }>;
-    updateFcmToken(req: any, body: {
-        fcmToken: string;
-    }): Promise<{
+    updateFcmToken(req: any, dto: UpdateFcmTokenDto): Promise<{
         ok: boolean;
     }>;
-    listUsers(role?: string, page?: number, limit?: number): Promise<{
-        users: (import("mongoose").FlattenMaps<import("./user.schema").UserDocument> & Required<{
-            _id: import("mongoose").Types.ObjectId;
-        }> & {
-            __v: number;
-        })[];
+    clearFcmToken(req: any): Promise<void>;
+    createStaff(dto: CreateStaffDto): Promise<{
+        user: Record<string, any>;
     }>;
-    updateStatus(id: string, body: {
-        isSuspended?: boolean;
-    }): Promise<{
+    listUsers(role?: string, page?: number, limit?: number): Promise<{
+        items: Record<string, any>[];
+        users: Record<string, any>[];
+        total: number;
+        page: number;
+        limit: number;
+    }>;
+    updateStatus(id: string, dto: UpdateUserStatusDto): Promise<{
         user: import("./user.schema").UserDocument;
     }>;
 }

@@ -21,7 +21,7 @@ export function useOrderTransition(options?: {
       const res = await api.patch(`/orders/${orderId}/status`, { status, note });
       return res.data;
     },
-    onMutate: async ({ orderId, status, note }) => {
+    onMutate: async ({ orderId, status }) => {
       // Cancel outgoing queries
       await qc.cancelQueries({ queryKey: queryKeys.orders.all });
 

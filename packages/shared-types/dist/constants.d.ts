@@ -5,3 +5,4 @@
  * anything over 20 with a 400 at checkout.
  */
 export declare const MAX_LINE_QTY = 20;
+//# sourceMappingURL=constants.d.ts.map

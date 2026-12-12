@@ -1,25 +1,14 @@
 import { z } from 'zod';
 import { OrderStatus, PaymentMethod, Role } from './enums';
-export declare const LoginSchema: z.ZodEffects<z.ZodObject<{
-    phone: z.ZodOptional<z.ZodString>;
-    email: z.ZodOptional<z.ZodString>;
+export declare const LoginSchema: z.ZodObject<{
+    identifier: z.ZodString;
     password: z.ZodString;
 }, "strip", z.ZodTypeAny, {
+    identifier: string;
     password: string;
-    phone?: string | undefined;
-    email?: string | undefined;
 }, {
+    identifier: string;
     password: string;
-    phone?: string | undefined;
-    email?: string | undefined;
-}>, {
-    password: string;
-    phone?: string | undefined;
-    email?: string | undefined;
-}, {
-    password: string;
-    phone?: string | undefined;
-    email?: string | undefined;
 }>;
 export declare const RegisterSchema: z.ZodObject<{
     name: z.ZodString;
@@ -27,14 +16,14 @@ export declare const RegisterSchema: z.ZodObject<{
     email: z.ZodOptional<z.ZodString>;
     password: z.ZodString;
 }, "strip", z.ZodTypeAny, {
-    phone: string;
     password: string;
     name: string;
+    phone: string;
     email?: string | undefined;
 }, {
-    phone: string;
     password: string;
     name: string;
+    phone: string;
     email?: string | undefined;
 }>;
 export declare const OtpRequestSchema: z.ZodObject<{
@@ -46,13 +35,16 @@ export declare const OtpRequestSchema: z.ZodObject<{
 }>;
 export declare const OtpVerifySchema: z.ZodObject<{
     phone: z.ZodString;
-    otp: z.ZodString;
+    code: z.ZodString;
+    name: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
+    code: string;
     phone: string;
-    otp: string;
+    name?: string | undefined;
 }, {
+    code: string;
     phone: string;
-    otp: string;
+    name?: string | undefined;
 }>;
 export declare const MenuItemSchema: z.ZodObject<{
     _id: z.ZodString;
@@ -291,31 +283,58 @@ export declare const RiderLocationSchema: z.ZodObject<{
 export declare const DeliveryRequestSchema: z.ZodObject<{
     orderId: z.ZodString;
     orderNumber: z.ZodString;
-    restaurantAddress: z.ZodString;
+    totalPaisa: z.ZodNumber;
+    itemCount: z.ZodNumber;
+    riderPayoutPaisa: z.ZodNumber;
+    pickupAddress: z.ZodString;
     restaurantLat: z.ZodNumber;
     restaurantLng: z.ZodNumber;
-    dropArea: z.ZodString;
-    estimatedEarningPaisa: z.ZodNumber;
+    deliveryAddress: z.ZodObject<{
+        lat: z.ZodNumber;
+        lng: z.ZodNumber;
+    }, "strip", z.ZodTypeAny, {
+        lat: number;
+        lng: number;
+    }, {
+        lat: number;
+        lng: number;
+    }>;
     expiresAt: z.ZodString;
 }, "strip", z.ZodTypeAny, {
+    deliveryAddress: {
+        lat: number;
+        lng: number;
+    };
     orderNumber: string;
+    totalPaisa: number;
+    itemCount: number;
     orderId: string;
-    restaurantAddress: string;
+    riderPayoutPaisa: number;
+    pickupAddress: string;
     restaurantLat: number;
     restaurantLng: number;
-    dropArea: string;
-    estimatedEarningPaisa: number;
     expiresAt: string;
 }, {
+    deliveryAddress: {
+        lat: number;
+        lng: number;
+    };
     orderNumber: string;
+    totalPaisa: number;
+    itemCount: number;
     orderId: string;
-    restaurantAddress: string;
+    riderPayoutPaisa: number;
+    pickupAddress: string;
     restaurantLat: number;
     restaurantLng: number;
-    dropArea: string;
-    estimatedEarningPaisa: number;
     expiresAt: string;
 }>;
+export interface PaginatedResponse<T> {
+    items: T[];
+    total: number;
+    page: number;
+    limit: number;
+}
 export type LoginDto = z.infer<typeof LoginSchema>;
 export type RegisterDto = z.infer<typeof RegisterSchema>;
 export type OtpRequestDto = z.infer<typeof OtpRequestSchema>;

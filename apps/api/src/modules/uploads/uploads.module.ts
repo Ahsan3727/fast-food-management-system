@@ -2,7 +2,17 @@ import { Module, Controller, Post, UseGuards, UploadedFile, UseInterceptors, Bad
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '@fastfood/shared-types';
 import { v2 as cloudinary } from 'cloudinary';
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
 
 interface MulterFile {
   fieldname: string;
@@ -24,8 +34,20 @@ class UploadsController {
   }
 
   @Post('image')
-  @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
+          cb(new BadRequestException('Only JPEG, PNG, WebP, or AVIF images are allowed'), false);
+          return;
+        }
+        cb(null, true);
+      },
+    }),
+  )
   async uploadImage(@UploadedFile() file: MulterFile) {
     if (!file) throw new BadRequestException('No file provided');
 

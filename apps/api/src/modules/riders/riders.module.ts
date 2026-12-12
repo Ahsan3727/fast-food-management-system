@@ -1,9 +1,10 @@
-import { Module, Controller, Get, Post, Patch, Param, Body, UseGuards, Request } from '@nestjs/common';
+import { Module, Controller, Get, Post, Param, Body, UseGuards, Request, BadRequestException } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Model, Document } from 'mongoose';
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -11,6 +12,22 @@ import { Role } from '@fastfood/shared-types';
 
 import { UsersModule } from '../users/users.module';
 import { UsersService } from '../users/users.service';
+
+class SetRiderStatusDto {
+  @IsBoolean()
+  isOnline!: boolean;
+}
+
+class SettleRiderDto {
+  @IsInt()
+  @Min(1)
+  amountPaisa!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+}
 
 // ── Rider Schema ────────────────────────────
 export type RiderDocument = Rider & Document;
@@ -21,6 +38,23 @@ export class Rider {
   @Prop({ default: false }) isOnline: boolean;
   @Prop({ default: 0 }) totalDeliveries: number;
   @Prop({ default: 0 }) unsettledCashPaisa: number; // integer paisa
+  @Prop({
+    type: [
+      {
+        amountPaisa: Number,
+        settledBy: String,
+        note: String,
+        settledAt: Date,
+      },
+    ],
+    default: [],
+  })
+  settlements: {
+    amountPaisa: number;
+    settledBy: string;
+    note?: string;
+    settledAt: Date;
+  }[];
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);
@@ -60,11 +94,40 @@ export class RidersService {
     );
   }
 
-  async settleRider(userId: string) {
-    await this.riderModel.findOneAndUpdate(
-      { userId },
-      { $set: { unsettledCashPaisa: 0 } },
+  async settleRider(userId: string, amountPaisa: number, adminId: string, note?: string) {
+    const existing = await this.riderModel.findOne({ userId }).lean();
+    if (!existing || (existing.unsettledCashPaisa ?? 0) <= 0) {
+      throw new BadRequestException('Rider has no unsettled cash');
+    }
+
+    const updated = await this.riderModel.findOneAndUpdate(
+      { userId, unsettledCashPaisa: { $gte: amountPaisa } },
+      {
+        $inc: { unsettledCashPaisa: -amountPaisa },
+        $push: {
+          settlements: {
+            amountPaisa,
+            settledBy: adminId,
+            note,
+            settledAt: new Date(),
+          },
+        },
+      },
+      { new: true },
     );
+
+    if (!updated) {
+      throw new BadRequestException(
+        `Settlement amount (${amountPaisa}) exceeds rider unsettled cash (${existing.unsettledCashPaisa})`,
+      );
+    }
+
+    return {
+      userId,
+      settledAmountPaisa: amountPaisa,
+      unsettledCashPaisa: updated.unsettledCashPaisa,
+      totalDeliveries: updated.totalDeliveries,
+    };
   }
 }
 
@@ -84,15 +147,19 @@ class RidersController {
   @Post('status')
   @UseGuards(RolesGuard)
   @Roles(Role.RIDER)
-  setStatus(@Request() req: any, @Body() body: { isOnline: boolean }) {
+  setStatus(@Request() req: any, @Body() body: SetRiderStatusDto) {
     return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
   }
 
   @Post(':userId/settle')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  settleRider(@Param('userId') userId: string) {
-    return this.ridersService.settleRider(userId);
+  settleRider(
+    @Request() req: any,
+    @Param('userId') userId: string,
+    @Body() dto: SettleRiderDto,
+  ) {
+    return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
   }
 }
 

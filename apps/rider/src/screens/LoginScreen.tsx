@@ -16,13 +16,19 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const { data } = await api.post('/auth/login', values);
-      setTokens(data.accessToken, data.refreshToken);
-      const me = await api.get('/users/me');
-      if (me.data.user.role !== 'rider') {
+      let user = data.user;
+      if (!user) {
+        const me = await api.get('/users/me', {
+          headers: { Authorization: `Bearer ${data.accessToken}` },
+        });
+        user = me.data.user;
+      }
+      if (!user || user.role !== 'rider') {
         toast.error('Not a rider account');
         return;
       }
-      setRider(me.data.user);
+      setTokens(data.accessToken, data.refreshToken);
+      setRider(user);
       navigate('/', { replace: true });
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'Login failed');

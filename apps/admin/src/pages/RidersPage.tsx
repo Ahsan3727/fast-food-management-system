@@ -20,10 +20,15 @@ export default function RidersPage() {
 
   const [settleTarget, setSettleTarget] = useState<any | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<any | null>(null);
+  const [showAddStaff, setShowAddStaff] = useState(false);
+  const [staffName, setStaffName] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffRole, setStaffRole] = useState<'rider' | 'staff'>('rider');
 
   const {
     data: rawRiders,
-    isLoading,
     isError,
     refetch,
   } = useQuery({
@@ -65,6 +70,31 @@ export default function RidersPage() {
     },
   });
 
+  const createStaffMutation = useMutation({
+    mutationFn: async () => {
+      return api.post('/users/staff', {
+        name: staffName.trim(),
+        phone: staffPhone.trim(),
+        email: staffEmail.trim() || undefined,
+        password: staffPassword,
+        role: staffRole,
+      });
+    },
+    onSuccess: () => {
+      toast.success(staffRole === 'rider' ? 'Rider onboarded!' : 'Staff member created!');
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      setShowAddStaff(false);
+      setStaffName('');
+      setStaffPhone('');
+      setStaffEmail('');
+      setStaffPassword('');
+      setStaffRole('rider');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Could not create account');
+    },
+  });
+
   const onlineRiders = useMemo(() => riders.filter((r) => r.isOnline), [riders]);
   const totalUnsettled = useMemo(
     () => riders.reduce((acc, r) => acc + (r.unsettledCashPaisa || 0), 0),
@@ -89,6 +119,19 @@ export default function RidersPage() {
       <PageHeader
         title="Fleet & Dispatch"
         subtitle="Live delivery personnel status and cash collection reconciliation"
+        actions={
+          isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setShowAddStaff(true)}
+              className="btn btn-primary"
+              style={{ fontWeight: 700 }}
+            >
+              <Icon name="plus" size={16} />
+              <span>Add Rider / Staff</span>
+            </button>
+          ) : undefined
+        }
       />
 
       {/* KPI Strip */}
@@ -219,7 +262,7 @@ export default function RidersPage() {
                       </td>
                       <td>
                         <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>
-                          {r.completedDeliveriesCount || 0}
+                          {r.totalDeliveries ?? r.completedDeliveriesCount ?? 0}
                         </span>
                       </td>
                       <td>
@@ -372,6 +415,106 @@ export default function RidersPage() {
         isCurrentlySuspended={Boolean(suspendTarget?.isSuspended)}
         loading={suspendMutation.isPending}
       />
+
+      {/* Add Rider / Staff Modal */}
+      {showAddStaff && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'var(--bg-overlay)',
+            zIndex: 'var(--z-dialog)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 'var(--space-4)',
+          }}
+          onClick={() => setShowAddStaff(false)}
+        >
+          <div
+            className="card animate-fade-in"
+            style={{ width: '100%', maxWidth: 420, padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Onboard Rider or Staff</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                createStaffMutation.mutate();
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
+            >
+              <div className="input-group">
+                <label className="label" htmlFor="staff-role">Role</label>
+                <select
+                  id="staff-role"
+                  className="input"
+                  value={staffRole}
+                  onChange={(e) => setStaffRole(e.target.value as 'rider' | 'staff')}
+                >
+                  <option value="rider">Delivery Rider</option>
+                  <option value="staff">Kitchen Staff</option>
+                </select>
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="staff-name">Full Name *</label>
+                <input
+                  id="staff-name"
+                  className="input"
+                  value={staffName}
+                  onChange={(e) => setStaffName(e.target.value)}
+                  placeholder="Ali Raza"
+                  required
+                />
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="staff-phone">Phone *</label>
+                <input
+                  id="staff-phone"
+                  className="input"
+                  value={staffPhone}
+                  onChange={(e) => setStaffPhone(e.target.value)}
+                  placeholder="+923001234567"
+                  required
+                />
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="staff-email">Email (optional)</label>
+                <input
+                  id="staff-email"
+                  type="email"
+                  className="input"
+                  value={staffEmail}
+                  onChange={(e) => setStaffEmail(e.target.value)}
+                  placeholder="rider@fastfood.local"
+                />
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="staff-password">Initial Password (min 8 chars) *</label>
+                <input
+                  id="staff-password"
+                  type="password"
+                  minLength={8}
+                  className="input"
+                  value={staffPassword}
+                  onChange={(e) => setStaffPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: 'var(--space-2)' }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setShowAddStaff(false)} style={{ flex: 1 }}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={createStaffMutation.isPending} style={{ flex: 1, fontWeight: 700 }}>
+                  {createStaffMutation.isPending ? 'Creating…' : 'Create Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

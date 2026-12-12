@@ -1,26 +1,14 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Category, CategoryDocument, MenuItem, MenuItemDocument } from './menu.schema';
-import { IsString, IsOptional, IsBoolean, IsNumber, IsArray } from 'class-validator';
-
-class CreateCategoryDto {
-  @IsString() name: string;
-  @IsOptional() @IsString() icon?: string;
-  @IsOptional() @IsString() image?: string;
-}
-
-class CreateMenuItemDto {
-  @IsString() name: string;
-  @IsOptional() @IsString() description?: string;
-  @IsString() categoryId: string;
-  @IsNumber() basePrice: number; // paisa
-  @IsOptional() @IsString() image?: string;
-  @IsOptional() @IsString() emoji?: string;
-  @IsOptional() @IsBoolean() isAvailable?: boolean;
-  @IsOptional() @IsArray() sizes?: { label: string; price: number }[];
-  @IsOptional() @IsArray() addOns?: { label: string; price: number }[];
-}
+import {
+  CreateCategoryDto,
+  UpdateCategoryDto,
+  ReorderCategoriesDto,
+  CreateMenuItemDto,
+  UpdateMenuItemDto,
+} from './menu.dto';
 
 @Injectable()
 export class MenuService {
@@ -30,12 +18,44 @@ export class MenuService {
   ) {}
 
   // ── Categories ─────────────────────────────
-  async getCategories() {
-    return this.categoryModel.find({ isActive: true }).sort({ sortOrder: 1 }).lean();
+  async getCategories(includeInactive = false) {
+    const filter = includeInactive ? {} : { isActive: true };
+    return this.categoryModel.find(filter).sort({ sortOrder: 1, createdAt: 1 }).lean();
   }
 
   async createCategory(dto: CreateCategoryDto) {
     return new this.categoryModel(dto).save();
+  }
+
+  async updateCategory(id: string, dto: UpdateCategoryDto) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid category ID');
+    const updated = await this.categoryModel
+      .findByIdAndUpdate(id, { $set: dto }, { new: true, runValidators: true })
+      .lean();
+    if (!updated) throw new NotFoundException('Category not found');
+    return updated;
+  }
+
+  async reorderCategories(dto: ReorderCategoriesDto) {
+    const ops = dto.orderedIds.map((id, idx) => ({
+      updateOne: {
+        filter: { _id: id },
+        update: { $set: { sortOrder: idx + 1 } },
+      },
+    }));
+    await this.categoryModel.bulkWrite(ops);
+    return this.getCategories(true);
+  }
+
+  async deleteCategory(id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid category ID');
+    const linkedCount = await this.menuItemModel.countDocuments({ categoryId: id });
+    if (linkedCount > 0) {
+      throw new ConflictException('Cannot delete category while menu items still belong to it');
+    }
+    const deleted = await this.categoryModel.findByIdAndDelete(id).lean();
+    if (!deleted) throw new NotFoundException('Category not found');
+    return { deleted: true, _id: id };
   }
 
   // ── Menu Items ─────────────────────────────
@@ -51,6 +71,7 @@ export class MenuService {
   }
 
   async getItemById(id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid menu item ID');
     const item = await this.menuItemModel.findById(id).lean();
     if (!item) throw new NotFoundException('Menu item not found');
     return item;
@@ -64,10 +85,35 @@ export class MenuService {
   }
 
   async createMenuItem(dto: CreateMenuItemDto) {
-    return new this.menuItemModel(dto).save();
+    const payload: Record<string, unknown> = { ...dto };
+    if (typeof dto.image === 'string') {
+      payload.image = dto.image.trim() || undefined;
+    }
+    return new this.menuItemModel(payload).save();
+  }
+
+  async updateMenuItem(id: string, dto: UpdateMenuItemDto) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid menu item ID');
+    const updates: Record<string, unknown> = { ...dto };
+    if (dto.image !== undefined) {
+      updates.image = dto.image.trim() || null;
+    }
+    const updated = await this.menuItemModel
+      .findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true })
+      .lean();
+    if (!updated) throw new NotFoundException('Menu item not found');
+    return updated;
+  }
+
+  async deleteMenuItem(id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid menu item ID');
+    const deleted = await this.menuItemModel.findByIdAndDelete(id).lean();
+    if (!deleted) throw new NotFoundException('Menu item not found');
+    return { deleted: true, _id: id };
   }
 
   async toggleAvailability(id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid menu item ID');
     const item = await this.menuItemModel.findById(id);
     if (!item) throw new NotFoundException('Menu item not found');
     item.isAvailable = !item.isAvailable;

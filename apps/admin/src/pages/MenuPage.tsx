@@ -21,7 +21,7 @@ interface MenuItem {
   basePrice: number;
   emoji?: string;
   isAvailable: boolean;
-  imageUrl?: string;
+  image?: string;
 }
 
 interface Category {
@@ -42,25 +42,27 @@ export default function MenuPage() {
   const [editItem, setEditItem] = useState<MenuItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [categoryModal, setCategoryModal] = useState<{ mode: 'create' | 'edit'; category?: Category } | null>(null);
+  const [catName, setCatName] = useState('');
+  const [catIcon, setCatIcon] = useState('🍔');
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Queries using queryKeys
   const {
     data: rawItems,
-    isLoading: itemsLoading,
     isError: itemsError,
     refetch: refetchItems,
   } = useQuery({
     queryKey: queryKeys.menu.items,
     queryFn: async () => {
-      const res = await api.get('/menu');
+      const res = await api.get('/menu?includeUnavailable=true');
       return unwrapList<MenuItem>(res.data);
     },
   });
 
   const {
     data: rawCategories,
-    isLoading: categoriesLoading,
     isError: categoriesError,
     refetch: refetchCategories,
   } = useQuery({
@@ -74,7 +76,7 @@ export default function MenuPage() {
   const items: MenuItem[] = useMemo(() => unwrapList<MenuItem>(rawItems), [rawItems]);
   const categories: Category[] = useMemo(() => unwrapList<Category>(rawCategories), [rawCategories]);
 
-  const { register, handleSubmit, reset, setValue, control, formState: { errors } } = useForm<any>();
+  const { register, handleSubmit, reset, setValue, control } = useForm<any>();
   const { fields: sizeFields, append: appendSize, remove: removeSize } = useFieldArray({ control, name: 'sizes' });
   const { fields: addOnFields, append: appendAddOn, remove: removeAddOn } = useFieldArray({ control, name: 'addOns' });
 
@@ -92,7 +94,7 @@ export default function MenuPage() {
       categoryId: item.categoryId,
       basePrice: item.basePrice / 100,
       emoji: item.emoji || '🍔',
-      imageUrl: item.imageUrl || '',
+      image: item.image || '',
       isAvailable: item.isAvailable,
       sizes: (item as any).sizes ?? [],
       addOns: (item as any).addOns ?? [],
@@ -108,7 +110,7 @@ export default function MenuPage() {
         categoryId: data.categoryId,
         basePrice: Math.round(parseFloat(data.basePrice) * 100),
         emoji: data.emoji,
-        imageUrl: data.imageUrl,
+        image: data.image?.trim() || undefined,
         isAvailable: Boolean(data.isAvailable),
         // Sizes: [{ label: string, price: number (paisa) }]
         sizes: (data.sizes ?? []).filter((s: any) => s.label?.trim()).map((s: any) => ({
@@ -178,12 +180,68 @@ export default function MenuPage() {
       const { data } = await api.post('/uploads/image', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setValue('imageUrl', data.url);
+      setValue('image', data.url);
       toast.success('Image uploaded!');
     } catch {
       toast.error('Upload failed');
     }
   };
+
+  const reorderCategories = useMutation({
+    mutationFn: (orderedIds: string[]) => api.patch('/menu/categories/reorder', { orderedIds }),
+    onSuccess: () => {
+      toast.success('Category order updated');
+      qc.invalidateQueries({ queryKey: queryKeys.menu.categories });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to reorder categories'),
+  });
+
+  const moveCategory = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= categories.length) return;
+    const next = [...categories];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    reorderCategories.mutate(next.map((c) => c._id));
+  };
+
+  const openCreateCategory = () => {
+    setCatName('');
+    setCatIcon('🍔');
+    setCategoryModal({ mode: 'create' });
+  };
+
+  const openEditCategory = (cat: Category) => {
+    setCatName(cat.name);
+    setCatIcon(cat.icon || '🍔');
+    setCategoryModal({ mode: 'edit', category: cat });
+  };
+
+  const saveCategory = useMutation({
+    mutationFn: async () => {
+      const payload = { name: catName.trim(), icon: catIcon.trim() || '🍔' };
+      if (categoryModal?.mode === 'edit' && categoryModal.category) {
+        return api.patch(`/menu/categories/${categoryModal.category._id}`, payload);
+      }
+      return api.post('/menu/categories', payload);
+    },
+    onSuccess: () => {
+      toast.success(categoryModal?.mode === 'edit' ? 'Category updated' : 'Category created');
+      qc.invalidateQueries({ queryKey: queryKeys.menu.categories });
+      setCategoryModal(null);
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to save category'),
+  });
+
+  const deleteCategory = useMutation({
+    mutationFn: (id: string) => api.delete(`/menu/categories/${id}`),
+    onSuccess: () => {
+      toast.success('Category deleted');
+      qc.invalidateQueries({ queryKey: queryKeys.menu.categories });
+      setCategoryToDelete(null);
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to delete category'),
+  });
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -266,11 +324,17 @@ export default function MenuPage() {
               </button>
             </div>
 
-            {/* Add Item Button */}
+            {/* Add Item / Category Button */}
             {activeTab === 'items' && isAdmin && (
               <button type="button" onClick={openCreate} className="btn btn-primary" style={{ fontWeight: 700 }}>
                 <Icon name="plus" size={16} />
                 <span>Add Item</span>
+              </button>
+            )}
+            {activeTab === 'categories' && isAdmin && (
+              <button type="button" onClick={openCreateCategory} className="btn btn-primary" style={{ fontWeight: 700 }}>
+                <Icon name="plus" size={16} />
+                <span>Add Category</span>
               </button>
             )}
           </div>
@@ -384,9 +448,9 @@ export default function MenuPage() {
                                   border: '1px solid var(--border)',
                                 }}
                               >
-                                {item.imageUrl ? (
+                                {item.image ? (
                                   <img
-                                    src={item.imageUrl}
+                                    src={item.image}
                                     alt={item.name}
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                   />
@@ -490,8 +554,8 @@ export default function MenuPage() {
                             border: '1px solid var(--border)',
                           }}
                         >
-                          {item.imageUrl ? (
-                            <img src={item.imageUrl} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          {item.image ? (
+                            <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           ) : (
                             <span>{item.emoji || '🍔'}</span>
                           )}
@@ -596,8 +660,8 @@ export default function MenuPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
                     type="button"
-                    disabled={idx === 0}
-                    onClick={() => toast.success(`Moved "${cat.name}" up`)}
+                    disabled={idx === 0 || reorderCategories.isPending}
+                    onClick={() => moveCategory(idx, -1)}
                     className="btn btn-ghost btn-sm"
                     aria-label={`Move ${cat.name} up`}
                   >
@@ -605,13 +669,33 @@ export default function MenuPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={idx === categories.length - 1}
-                    onClick={() => toast.success(`Moved "${cat.name}" down`)}
+                    disabled={idx === categories.length - 1 || reorderCategories.isPending}
+                    onClick={() => moveCategory(idx, 1)}
                     className="btn btn-ghost btn-sm"
                     aria-label={`Move ${cat.name} down`}
                   >
                     Move Down
                   </button>
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openEditCategory(cat)}
+                        className="btn btn-ghost btn-sm"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCategoryToDelete(cat)}
+                        className="btn btn-ghost btn-sm"
+                        style={{ color: 'var(--danger)' }}
+                        aria-label={`Delete ${cat.name}`}
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -878,6 +962,86 @@ export default function MenuPage() {
         confirmLabel="Delete Item"
         tone="danger"
         loading={deleteItem.isPending}
+      />
+
+      {/* Category Create/Edit Modal */}
+      {categoryModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'var(--bg-overlay)',
+            zIndex: 'var(--z-dialog)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 'var(--space-4)',
+          }}
+          onClick={() => setCategoryModal(null)}
+        >
+          <div
+            className="card animate-fade-in"
+            style={{ width: '100%', maxWidth: 400, padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+              {categoryModal.mode === 'edit' ? 'Edit Category' : 'New Category'}
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (catName.trim()) saveCategory.mutate();
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+            >
+              <div className="input-group">
+                <label className="label" htmlFor="cat-name">Category Name *</label>
+                <input
+                  id="cat-name"
+                  className="input"
+                  value={catName}
+                  onChange={(e) => setCatName(e.target.value)}
+                  placeholder="e.g. Combos"
+                  required
+                />
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="cat-icon">Emoji Icon</label>
+                <input
+                  id="cat-icon"
+                  className="input"
+                  value={catIcon}
+                  onChange={(e) => setCatIcon(e.target.value)}
+                  placeholder="🍔"
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setCategoryModal(null)} style={{ flex: 1 }}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={saveCategory.isPending} style={{ flex: 1, fontWeight: 700 }}>
+                  {saveCategory.isPending ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Category Dialog */}
+      <ConfirmDialog
+        isOpen={categoryToDelete !== null}
+        onClose={() => setCategoryToDelete(null)}
+        onConfirm={() => {
+          if (categoryToDelete) deleteCategory.mutate(categoryToDelete._id);
+        }}
+        title={`Delete "${categoryToDelete?.name}"?`}
+        message="Categories can only be deleted once no menu items belong to them."
+        confirmLabel="Delete Category"
+        tone="danger"
+        loading={deleteCategory.isPending}
       />
     </div>
   );

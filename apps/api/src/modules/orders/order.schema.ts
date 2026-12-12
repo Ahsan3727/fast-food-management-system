@@ -57,10 +57,14 @@ export class Order {
   @Prop() notes?: string;
   @Prop() rejectionReason?: string;
   @Prop() cancellationReason?: string;
+  @Prop() failureReason?: string;
 
   // OTP shown to customer, never sent to rider
   @Prop({ select: false })
   deliveryOtp?: string;
+
+  @Prop({ default: 0 })
+  deliveryOtpAttempts: number;
 
   // Idempotency key — prevents duplicate orders
   @Prop({ unique: true, sparse: true })

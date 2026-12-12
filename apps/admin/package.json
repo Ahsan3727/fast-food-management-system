@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5175",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "check:tokens": "node scripts/check-tokens.mjs",
+    "check:tokens": "node ../../scripts/check-tokens.mjs --app admin",
+    "test": "vitest run",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

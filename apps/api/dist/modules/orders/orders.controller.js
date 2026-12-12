@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrdersController = exports.CreateOrderDto = exports.PaymentDto = exports.DeliveryAddressDto = exports.OrderItemDto = void 0;
 const common_1 = require("@nestjs/common");
+const throttler_1 = require("@nestjs/throttler");
 const orders_service_1 = require("./orders.service");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
@@ -119,33 +120,52 @@ __decorate([
 class TransitionDto {
     status;
     note;
+    reason;
 }
 __decorate([
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsEnum)(shared_types_1.OrderStatus),
     __metadata("design:type", String)
 ], TransitionDto.prototype, "status", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
     __metadata("design:type", String)
 ], TransitionDto.prototype, "note", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
+    __metadata("design:type", String)
+], TransitionDto.prototype, "reason", void 0);
 class DeliverDto {
     otp;
     cashCollectedPaisa;
 }
 __decorate([
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.Length)(6, 6),
     __metadata("design:type", String)
 ], DeliverDto.prototype, "otp", void 0);
 __decorate([
-    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
 ], DeliverDto.prototype, "cashCollectedPaisa", void 0);
+class AssignRiderDto {
+    riderId;
+}
+__decorate([
+    (0, class_validator_1.IsMongoId)(),
+    __metadata("design:type", String)
+], AssignRiderDto.prototype, "riderId", void 0);
 class CancelDto {
     reason;
 }
 __decorate([
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(2),
+    (0, class_validator_1.MaxLength)(300),
     __metadata("design:type", String)
 ], CancelDto.prototype, "reason", void 0);
 let OrdersController = class OrdersController {
@@ -185,13 +205,17 @@ let OrdersController = class OrdersController {
     deliver(req, id, dto) {
         return this.ordersService.verifyOtpAndDeliver(id, req.user.sub, dto.otp, dto.cashCollectedPaisa);
     }
+    // ── Admin / Staff: assign specific rider ──────────────
+    assignRider(req, id, dto) {
+        return this.ordersService.assignRider(id, dto.riderId, req.user.sub);
+    }
     // ── Admin / Staff: all orders ─────────────────────────
     listAll(status, page = 1, limit = 50) {
         return this.ordersService.listAll(status, +page, +limit);
     }
     // ── Admin / Staff: transition status ─────────────────
     transition(req, id, dto) {
-        return this.ordersService.transition(id, dto.status, req.user.sub, req.user.role, dto.note);
+        return this.ordersService.transition(id, dto.status, req.user.sub, req.user.role, dto.note ?? dto.reason);
     }
     // ── Admin / Staff: analytics summary ─────────────────
     getAnalytics(days = 30) {
@@ -268,7 +292,7 @@ __decorate([
 ], OrdersController.prototype, "getActiveOrder", null);
 __decorate([
     (0, common_1.Post)(':id/deliver'),
-    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard, throttler_1.ThrottlerGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.RIDER),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Param)('id')),
@@ -277,6 +301,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, DeliverDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "deliver", null);
+__decorate([
+    (0, common_1.Post)(':id/assign-rider'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, AssignRiderDto]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "assignRider", null);
 __decorate([
     (0, common_1.Get)(),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),

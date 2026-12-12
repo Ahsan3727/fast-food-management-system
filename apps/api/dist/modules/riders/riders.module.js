@@ -19,17 +19,41 @@ const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("@nestjs/mongoose");
 const mongoose_3 = require("@nestjs/mongoose");
 const mongoose_4 = require("mongoose");
+const class_validator_1 = require("class-validator");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../auth/decorators/roles.decorator");
 const shared_types_1 = require("@fastfood/shared-types");
 const users_module_1 = require("../users/users.module");
 const users_service_1 = require("../users/users.service");
+class SetRiderStatusDto {
+    isOnline;
+}
+__decorate([
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], SetRiderStatusDto.prototype, "isOnline", void 0);
+class SettleRiderDto {
+    amountPaisa;
+    note;
+}
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    __metadata("design:type", Number)
+], SettleRiderDto.prototype, "amountPaisa", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(200),
+    __metadata("design:type", String)
+], SettleRiderDto.prototype, "note", void 0);
 let Rider = class Rider {
     userId; // links to users collection
     isOnline;
     totalDeliveries;
     unsettledCashPaisa; // integer paisa
+    settlements;
 };
 exports.Rider = Rider;
 __decorate([
@@ -48,6 +72,20 @@ __decorate([
     (0, mongoose_3.Prop)({ default: 0 }),
     __metadata("design:type", Number)
 ], Rider.prototype, "unsettledCashPaisa", void 0);
+__decorate([
+    (0, mongoose_3.Prop)({
+        type: [
+            {
+                amountPaisa: Number,
+                settledBy: String,
+                note: String,
+                settledAt: Date,
+            },
+        ],
+        default: [],
+    }),
+    __metadata("design:type", Array)
+], Rider.prototype, "settlements", void 0);
 exports.Rider = Rider = __decorate([
     (0, mongoose_3.Schema)({ timestamps: true })
 ], Rider);
@@ -76,8 +114,31 @@ let RidersService = class RidersService {
     async addUnsettledCash(userId, amountPaisa) {
         await this.riderModel.findOneAndUpdate({ userId }, { $inc: { unsettledCashPaisa: amountPaisa, totalDeliveries: 1 } }, { upsert: true });
     }
-    async settleRider(userId) {
-        await this.riderModel.findOneAndUpdate({ userId }, { $set: { unsettledCashPaisa: 0 } });
+    async settleRider(userId, amountPaisa, adminId, note) {
+        const existing = await this.riderModel.findOne({ userId }).lean();
+        if (!existing || (existing.unsettledCashPaisa ?? 0) <= 0) {
+            throw new common_1.BadRequestException('Rider has no unsettled cash');
+        }
+        const updated = await this.riderModel.findOneAndUpdate({ userId, unsettledCashPaisa: { $gte: amountPaisa } }, {
+            $inc: { unsettledCashPaisa: -amountPaisa },
+            $push: {
+                settlements: {
+                    amountPaisa,
+                    settledBy: adminId,
+                    note,
+                    settledAt: new Date(),
+                },
+            },
+        }, { new: true });
+        if (!updated) {
+            throw new common_1.BadRequestException(`Settlement amount (${amountPaisa}) exceeds rider unsettled cash (${existing.unsettledCashPaisa})`);
+        }
+        return {
+            userId,
+            settledAmountPaisa: amountPaisa,
+            unsettledCashPaisa: updated.unsettledCashPaisa,
+            totalDeliveries: updated.totalDeliveries,
+        };
     }
 };
 exports.RidersService = RidersService;
@@ -99,8 +160,8 @@ let RidersController = class RidersController {
     setStatus(req, body) {
         return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
     }
-    settleRider(userId) {
-        return this.ridersService.settleRider(userId);
+    settleRider(req, userId, dto) {
+        return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
     }
 };
 __decorate([
@@ -119,16 +180,18 @@ __decorate([
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, SetRiderStatusDto]),
     __metadata("design:returntype", void 0)
 ], RidersController.prototype, "setStatus", null);
 __decorate([
     (0, common_1.Post)(':userId/settle'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
-    __param(0, (0, common_1.Param)('userId')),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('userId')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String, SettleRiderDto]),
     __metadata("design:returntype", void 0)
 ], RidersController.prototype, "settleRider", null);
 RidersController = __decorate([

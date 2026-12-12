@@ -8,24 +8,22 @@ const enums_1 = require("./enums");
 // Auth
 // ──────────────────────────────────────────
 exports.LoginSchema = zod_1.z.object({
-    phone: zod_1.z.string().min(10).max(15).optional(),
-    email: zod_1.z.string().email().optional(),
+    identifier: zod_1.z.string().min(3),
     password: zod_1.z.string().min(6),
-}).refine((d) => d.phone ?? d.email, {
-    message: 'Either phone or email is required',
 });
 exports.RegisterSchema = zod_1.z.object({
     name: zod_1.z.string().min(2).max(60),
-    phone: zod_1.z.string().min(10).max(15),
+    phone: zod_1.z.string().min(7).max(20),
     email: zod_1.z.string().email().optional(),
     password: zod_1.z.string().min(8),
 });
 exports.OtpRequestSchema = zod_1.z.object({
-    phone: zod_1.z.string().min(10).max(15),
+    phone: zod_1.z.string().min(7).max(20),
 });
 exports.OtpVerifySchema = zod_1.z.object({
-    phone: zod_1.z.string().min(10).max(15),
-    otp: zod_1.z.string().length(6),
+    phone: zod_1.z.string().min(7).max(20),
+    code: zod_1.z.string().length(6),
+    name: zod_1.z.string().min(2).max(60).optional(),
 });
 // ──────────────────────────────────────────
 // Menu
@@ -100,11 +98,16 @@ exports.RiderLocationSchema = zod_1.z.object({
 exports.DeliveryRequestSchema = zod_1.z.object({
     orderId: zod_1.z.string(),
     orderNumber: zod_1.z.string(),
-    restaurantAddress: zod_1.z.string(),
+    totalPaisa: zod_1.z.number().int(),
+    itemCount: zod_1.z.number().int(),
+    riderPayoutPaisa: zod_1.z.number().int(),
+    pickupAddress: zod_1.z.string(),
     restaurantLat: zod_1.z.number(),
     restaurantLng: zod_1.z.number(),
-    dropArea: zod_1.z.string(), // rough area only — exact address after accept
-    estimatedEarningPaisa: zod_1.z.number().int(),
+    deliveryAddress: zod_1.z.object({
+        lat: zod_1.z.number(),
+        lng: zod_1.z.number(),
+    }),
     expiresAt: zod_1.z.string(), // ISO timestamp
 });
 //# sourceMappingURL=schemas.js.map

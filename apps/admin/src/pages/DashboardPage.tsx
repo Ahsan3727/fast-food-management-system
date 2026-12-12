@@ -33,7 +33,6 @@ export default function DashboardPage() {
   // Orders for Board
   const {
     data: rawOrders,
-    isLoading: ordersLoading,
     isError: ordersError,
     refetch: refetchOrders,
   } = useQuery({

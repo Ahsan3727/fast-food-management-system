@@ -46,6 +46,7 @@ export declare class OrdersService {
     }> & {
         __v: number;
     })>;
+    private enrichOrders;
     listForCustomer(customerId: string, page?: number, limit?: number): Promise<(import("mongoose").FlattenMaps<OrderDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
@@ -55,13 +56,53 @@ export declare class OrdersService {
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
+    } & {
+        customer?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        customerName?: string;
+        customerPhone?: string;
+        rider?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        riderName?: string;
+        riderPhone?: string;
     }>;
-    listAll(status?: OrderStatus, page?: number, limit?: number): Promise<(import("mongoose").FlattenMaps<OrderDocument> & Required<{
+    listAll(status?: OrderStatus, page?: number, limit?: number): Promise<{
+        items: (import("mongoose").FlattenMaps<OrderDocument> & Required<{
+            _id: import("mongoose").Types.ObjectId;
+        }> & {
+            __v: number;
+        } & {
+            customer?: {
+                _id: string;
+                name: string;
+                phone?: string;
+            };
+            customerName?: string;
+            customerPhone?: string;
+            rider?: {
+                _id: string;
+                name: string;
+                phone?: string;
+            };
+            riderName?: string;
+            riderPhone?: string;
+        })[];
+        total: number;
+        page: number;
+        limit: number;
+    }>;
+    transition(orderId: string, toStatus: OrderStatus, actorId: string, role: Role, note?: string): Promise<import("mongoose").Document<unknown, {}, OrderDocument, {}, {}> & Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
-    })[]>;
-    transition(orderId: string, toStatus: OrderStatus, actorId: string, role: Role, note?: string): Promise<import("mongoose").Document<unknown, {}, OrderDocument, {}, {}> & Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+    }>;
+    assignRider(orderId: string, riderId: string, actorId: string): Promise<import("mongoose").Document<unknown, {}, OrderDocument, {}, {}> & Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
@@ -91,10 +132,51 @@ export declare class OrdersService {
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
+    } & {
+        customer?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        customerName?: string;
+        customerPhone?: string;
+        rider?: {
+            _id: string;
+            name: string;
+            phone?: string;
+        };
+        riderName?: string;
+        riderPhone?: string;
     }) | null>;
     getAnalytics(days?: number): Promise<{
-        revenueData: any[];
-        statusData: any[];
+        rangeDays: number;
+        timezone: string;
+        summary: {
+            totalRevenuePaisa: any;
+            deliveredCount: any;
+            totalOrdersCount: any;
+            avgOrderValuePaisa: number;
+        };
+        revenueTrend: {
+            isoDate: string;
+            date: string;
+            revenuePaisa: number;
+            orders: number;
+        }[];
+        statusBreakdown: {
+            status: string;
+            count: number;
+        }[];
+        hourlyBreakdown: {
+            hour: string;
+            orders: number;
+        }[];
+        topItems: {
+            menuItemId: string;
+            name: string;
+            qty: number;
+            revenuePaisa: number;
+        }[];
     }>;
     private handlePostTransition;
 }

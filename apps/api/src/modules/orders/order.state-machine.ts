@@ -12,24 +12,25 @@ export const ORDER_TRANSITIONS: Partial<Record<OrderStatus, AllowedTransition[]>
   [OrderStatus.PLACED]: [
     { to: OrderStatus.ACCEPTED, roles: [Role.ADMIN, Role.STAFF] },
     { to: OrderStatus.REJECTED, roles: [Role.ADMIN, Role.STAFF] },
-    { to: OrderStatus.CANCELLED, roles: [Role.CUSTOMER, Role.ADMIN] },
+    { to: OrderStatus.CANCELLED, roles: [Role.CUSTOMER, Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.ACCEPTED]: [
     { to: OrderStatus.PREPARING, roles: [Role.ADMIN, Role.STAFF] },
-    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN] },
+    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.PREPARING]: [
     { to: OrderStatus.READY, roles: [Role.ADMIN, Role.STAFF] },
-    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN] },
+    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.READY]: [
-    { to: OrderStatus.RIDER_ASSIGNED, roles: [Role.RIDER, Role.ADMIN] },
+    { to: OrderStatus.RIDER_ASSIGNED, roles: [Role.RIDER] },
+    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.RIDER_ASSIGNED]: [
     { to: OrderStatus.PICKED_UP, roles: [Role.RIDER] },
+    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN] },
   ],
   [OrderStatus.PICKED_UP]: [
-    { to: OrderStatus.DELIVERED, roles: [Role.RIDER] },
     { to: OrderStatus.DELIVERY_FAILED, roles: [Role.RIDER] },
   ],
 };

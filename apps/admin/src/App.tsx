@@ -4,6 +4,7 @@ import { io, Socket } from 'socket.io-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 
+import { SocketEvents } from '@fastfood/shared-types';
 import { useAdminStore, selectIsAuthenticated } from '@/store/admin.store';
 import api, { SOCKET_URL, refreshAccessToken } from '@/lib/api';
 import { unlockAudio, playOrderChime } from '@/lib/alerts';
@@ -109,7 +110,8 @@ function AdminLayout() {
     queryKey: ['orders-placed-count'],
     queryFn: async () => {
       try {
-        const res = await api.get('/orders?status=PLACED&limit=50');
+        const res = await api.get('/orders?status=PLACED&limit=1');
+        if (typeof res.data?.total === 'number') return res.data.total;
         const list = res.data?.items ?? res.data?.orders ?? (Array.isArray(res.data) ? res.data : []);
         return list.length;
       } catch {
@@ -210,7 +212,7 @@ function AdminLayout() {
       setConnectionState('connecting');
     });
 
-    socket.on('order:new', (order: any) => {
+    socket.on(SocketEvents.ORDER_NEW, (order: any) => {
       if (soundEnabled) {
         playOrderChime();
       }
@@ -229,14 +231,17 @@ function AdminLayout() {
       qc.invalidateQueries({ queryKey: ['stats'] });
     });
 
-    socket.on('order:status_update', () => {
+    socket.on(SocketEvents.ORDER_NO_RIDER, (payload: { orderNumber?: string; message?: string }) => {
+      if (soundEnabled) {
+        playOrderChime();
+      }
+      const msg = payload?.message || `No rider accepted Order #${payload?.orderNumber ?? ''}`;
+      setAnnouncement(msg);
+      toast.error(msg, { duration: 8000 });
       qc.invalidateQueries({ queryKey: ['orders'] });
-      qc.invalidateQueries({ queryKey: ['orders-placed-count'] });
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-      qc.invalidateQueries({ queryKey: ['stats'] });
     });
 
-    socket.on('order:status', () => {
+    socket.on(SocketEvents.ORDER_STATUS, () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
       qc.invalidateQueries({ queryKey: ['orders-placed-count'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });

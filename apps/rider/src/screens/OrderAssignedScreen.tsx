@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
@@ -45,6 +45,7 @@ export default function OrderAssignedScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { accessToken } = useRiderAuthStore();
+  const queryClient = useQueryClient();
   const socketRef = useRef<Socket | null>(null);
 
   const [otpInput, setOtpInput] = useState('');
@@ -80,6 +81,17 @@ export default function OrderAssignedScreen() {
 
     socket.on('connect', () => {
       socket.emit('join:order', { orderId: id });
+    });
+
+    socket.on(SocketEvents.ORDER_STATUS, (payload: { orderId?: string; status?: string }) => {
+      if (payload?.orderId && payload.orderId !== id) return;
+      if (payload?.status === OrderStatus.CANCELLED) {
+        queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
+        toast.error('Order was cancelled by the restaurant');
+        navigate('/', { replace: true });
+      } else {
+        refetch();
+      }
     });
 
     let watchId: number | null = null;
@@ -139,6 +151,8 @@ export default function OrderAssignedScreen() {
         otp: otpInput.trim(),
         cashCollectedPaisa: Math.round(cash),
       });
+      queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
+      queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       toast.success('Order Delivered & Cash Collected!', {
         icon: '🎉',
         style: { background: 'var(--ok)', color: '#fff', fontWeight: 700 },
@@ -159,11 +173,13 @@ export default function OrderAssignedScreen() {
         status: OrderStatus.DELIVERY_FAILED,
         reason: failedReason,
       });
+      queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
+      queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       toast.error('Order marked as delivery failed');
       setShowFailedModal(false);
       navigate('/', { replace: true });
-    } catch {
-      toast.error('Failed to update status');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? 'Failed to update status');
     }
   };
 

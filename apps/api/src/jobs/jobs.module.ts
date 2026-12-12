@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RiderDispatchProcessor, RIDER_DISPATCH_QUEUE } from './rider-dispatch.processor';
 import { Order, OrderSchema } from '../modules/orders/order.schema';

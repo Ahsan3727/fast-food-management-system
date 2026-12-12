@@ -1,3 +1,4 @@
+import { Role } from '@fastfood/shared-types';
 export declare class UpdateProfileDto {
     name?: string;
     email?: string;
@@ -8,5 +9,20 @@ export declare class UpdateAddressDto {
     landmark?: string;
     lat: number;
     lng: number;
+}
+export declare class UpdateFcmTokenDto {
+    fcmToken: string;
+    platform?: string;
+}
+export declare class UpdateUserStatusDto {
+    isSuspended: boolean;
+    reason?: string;
+}
+export declare class CreateStaffDto {
+    name: string;
+    phone: string;
+    email?: string;
+    password: string;
+    role: Role;
 }
 //# sourceMappingURL=users.dto.d.ts.map

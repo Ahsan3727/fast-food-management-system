@@ -33,7 +33,9 @@ export declare class Order {
     notes?: string;
     rejectionReason?: string;
     cancellationReason?: string;
+    failureReason?: string;
     deliveryOtp?: string;
+    deliveryOtpAttempts: number;
     idempotencyKey?: string;
     statusHistory: {
         status: string;

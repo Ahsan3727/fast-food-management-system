@@ -38,21 +38,29 @@ let UsersController = class UsersController {
         const user = await this.usersService.updateAddress(req.user.sub, dto);
         return { user };
     }
-    async updateFcmToken(req, body) {
-        await this.usersService.saveFcmToken(req.user.sub, body.fcmToken);
+    async updateFcmToken(req, dto) {
+        await this.usersService.saveFcmToken(req.user.sub, dto.fcmToken);
         return { ok: true };
+    }
+    async clearFcmToken(req) {
+        await this.usersService.clearFcmToken(req.user.sub);
+    }
+    // ── Admin: create rider / staff / admin account ─────────────────
+    async createStaff(dto) {
+        const user = await this.usersService.createStaff(dto);
+        return { user };
     }
     // ── Admin: list users by role (riders, customers, staff) ────────
     async listUsers(role, page = 1, limit = 50) {
-        const users = await this.usersService.listAll(role, +page, +limit);
-        return { users };
+        const result = await this.usersService.listAllPaginated(role, +page, +limit);
+        return { ...result, users: result.items };
     }
     // ── Admin: suspend or activate user ─────────────────────────────
-    async updateStatus(id, body) {
-        if (body.isSuspended === true) {
-            await this.usersService.suspendUser(id);
+    async updateStatus(id, dto) {
+        if (dto.isSuspended) {
+            await this.usersService.suspendUser(id, dto.reason);
         }
-        else if (body.isSuspended === false) {
+        else {
             await this.usersService.activateUser(id);
         }
         const user = await this.usersService.findById(id);
@@ -88,9 +96,26 @@ __decorate([
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, users_dto_1.UpdateFcmTokenDto]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "updateFcmToken", null);
+__decorate([
+    (0, common_1.Delete)('me/fcm-token'),
+    (0, common_1.HttpCode)(common_1.HttpStatus.NO_CONTENT),
+    __param(0, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "clearFcmToken", null);
+__decorate([
+    (0, common_1.Post)('staff'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [users_dto_1.CreateStaffDto]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "createStaff", null);
 __decorate([
     (0, common_1.Get)(),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
@@ -109,7 +134,7 @@ __decorate([
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, users_dto_1.UpdateUserStatusDto]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "updateStatus", null);
 exports.UsersController = UsersController = __decorate([

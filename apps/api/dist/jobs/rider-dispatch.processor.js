@@ -55,7 +55,7 @@ let RiderDispatchProcessor = RiderDispatchProcessor_1 = class RiderDispatchProce
         }
         // Nobody accepted within 60s — alert admin via socket
         this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 60s — alerting admin`);
-        this.gateway.server?.to('restaurant:main').emit('order:no-rider', {
+        this.gateway.server?.to('restaurant:main').emit(shared_types_1.SocketEvents.ORDER_NO_RIDER, {
             orderId,
             orderNumber,
             message: `No rider accepted order #${orderNumber} within 60 seconds`,

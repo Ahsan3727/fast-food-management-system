@@ -60,6 +60,8 @@ export function ItemDetailSheet({ item, onClose, onAdded }: Props) {
   }, [item]);
 
   return (
+    // Backdrop scrim closes the native dialog; Escape is handled via onCancel/onKeyDown
+    /* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */
     <dialog
       ref={dialogRef}
       className={styles.dialog}
@@ -67,6 +69,7 @@ export function ItemDetailSheet({ item, onClose, onAdded }: Props) {
       // Escape: let React state close it (otherwise the browser closes it and
       // `item` still says open).
       onCancel={e => { e.preventDefault(); onClose(); }}
+      onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } }}
       // Click on the scrim (the dialog element itself, outside the sheet)
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -179,11 +182,18 @@ function SheetContent({ item, titleId, onClose, onAdded }: ContentProps) {
               <span className={styles.sectionHint}>Choose one</span>
             </div>
             <div className={styles.sizeGrid}>
-              {sizes.map(s => {
+              {sizes.map((s, idx) => {
                 const active = selectedSize === s.label;
+                const radioId = `size-${item._id}-${idx}`;
                 return (
-                  <label key={s.label} className={`${styles.sizeCard} ${active ? styles.sizeCardActive : ''}`}>
+                  <label
+                    key={s.label}
+                    htmlFor={radioId}
+                    aria-label={`${s.label} ${formatMoneyCompact(s.price)}`}
+                    className={`${styles.sizeCard} ${active ? styles.sizeCardActive : ''}`}
+                  >
                     <input
+                      id={radioId}
                       type="radio"
                       name={`size-${item._id}`}
                       className={styles.nativeInput}

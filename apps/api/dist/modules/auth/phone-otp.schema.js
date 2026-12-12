@@ -17,15 +17,19 @@ let PhoneOtp = class PhoneOtp {
     attempts;
     lastSentAt;
     hourlyCount;
+    hourlyWindowStart;
+    // Code expiry (5 min) — checked in app logic, NOT TTL-deleted, so hourlyCount survives 5 minutes
     expiresAt;
+    // Hourly rate-limit window TTL (1 hour) — Mongo deletes idle documents only after the full hour
+    rateLimitExpiresAt;
 };
 exports.PhoneOtp = PhoneOtp;
 __decorate([
-    (0, mongoose_1.Prop)({ required: true, index: true }),
+    (0, mongoose_1.Prop)({ required: true, unique: true }),
     __metadata("design:type", String)
 ], PhoneOtp.prototype, "phone", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ required: true }),
+    (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], PhoneOtp.prototype, "codeHash", void 0);
 __decorate([
@@ -41,12 +45,19 @@ __decorate([
     __metadata("design:type", Number)
 ], PhoneOtp.prototype, "hourlyCount", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ required: true, index: { expires: '0s' } }),
+    (0, mongoose_1.Prop)({ default: Date.now }),
+    __metadata("design:type", Date)
+], PhoneOtp.prototype, "hourlyWindowStart", void 0);
+__decorate([
+    (0, mongoose_1.Prop)(),
     __metadata("design:type", Date)
 ], PhoneOtp.prototype, "expiresAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ required: true, index: { expires: '0s' } }),
+    __metadata("design:type", Date)
+], PhoneOtp.prototype, "rateLimitExpiresAt", void 0);
 exports.PhoneOtp = PhoneOtp = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true })
 ], PhoneOtp);
 exports.PhoneOtpSchema = mongoose_1.SchemaFactory.createForClass(PhoneOtp);
-exports.PhoneOtpSchema.index({ phone: 1, expiresAt: 1 });
 //# sourceMappingURL=phone-otp.schema.js.map

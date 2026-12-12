@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MenuController = void 0;
 const common_1 = require("@nestjs/common");
 const menu_service_1 = require("./menu.service");
+const menu_dto_1 = require("./menu.dto");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../auth/decorators/roles.decorator");
@@ -24,12 +25,35 @@ let MenuController = class MenuController {
     constructor(menuService) {
         this.menuService = menuService;
     }
-    getCategories() {
-        return this.menuService.getCategories();
+    // ── Categories ─────────────────────────────
+    getCategories(includeInactive) {
+        return this.menuService.getCategories(includeInactive === 'true');
     }
+    createCategory(dto) {
+        return this.menuService.createCategory(dto);
+    }
+    reorderCategories(dto) {
+        return this.menuService.reorderCategories(dto);
+    }
+    updateCategory(id, dto) {
+        return this.menuService.updateCategory(id, dto);
+    }
+    deleteCategory(id) {
+        return this.menuService.deleteCategory(id);
+    }
+    // ── Menu Items ─────────────────────────────
     getMenu(categoryId, includeUnavailable) {
         const include = includeUnavailable === 'true';
         return this.menuService.getMenu(categoryId, include);
+    }
+    create(dto) {
+        return this.menuService.createMenuItem(dto);
+    }
+    createItem(dto) {
+        return this.menuService.createMenuItem(dto);
+    }
+    toggleAvailability(id) {
+        return this.menuService.toggleAvailability(id);
     }
     search(q) {
         return this.menuService.searchMenu(q ?? '');
@@ -37,24 +61,58 @@ let MenuController = class MenuController {
     getItem(id) {
         return this.menuService.getItemById(id);
     }
-    // ── Admin-only routes ──────────────────────
-    createCategory(body) {
-        return this.menuService.createCategory(body);
+    updateItem(id, dto) {
+        return this.menuService.updateMenuItem(id, dto);
     }
-    createItem(body) {
-        return this.menuService.createMenuItem(body);
-    }
-    toggleAvailability(id) {
-        return this.menuService.toggleAvailability(id);
+    deleteItem(id) {
+        return this.menuService.deleteMenuItem(id);
     }
 };
 exports.MenuController = MenuController;
 __decorate([
     (0, common_1.Get)('categories'),
+    __param(0, (0, common_1.Query)('includeInactive')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], MenuController.prototype, "getCategories", null);
+__decorate([
+    (0, common_1.Post)('categories'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [menu_dto_1.CreateCategoryDto]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "createCategory", null);
+__decorate([
+    (0, common_1.Patch)('categories/reorder'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [menu_dto_1.ReorderCategoriesDto]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "reorderCategories", null);
+__decorate([
+    (0, common_1.Patch)('categories/:id'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, menu_dto_1.UpdateCategoryDto]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "updateCategory", null);
+__decorate([
+    (0, common_1.Delete)('categories/:id'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "deleteCategory", null);
 __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Query)('categoryId')),
@@ -63,6 +121,33 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", void 0)
 ], MenuController.prototype, "getMenu", null);
+__decorate([
+    (0, common_1.Post)(),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [menu_dto_1.CreateMenuItemDto]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "create", null);
+__decorate([
+    (0, common_1.Post)('items'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [menu_dto_1.CreateMenuItemDto]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "createItem", null);
+__decorate([
+    (0, common_1.Patch)('items/:id/toggle'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], MenuController.prototype, "toggleAvailability", null);
 __decorate([
     (0, common_1.Get)('search'),
     __param(0, (0, common_1.Query)('q')),
@@ -78,32 +163,24 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], MenuController.prototype, "getItem", null);
 __decorate([
-    (0, common_1.Post)('categories'),
+    (0, common_1.Patch)(':id'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [String, menu_dto_1.UpdateMenuItemDto]),
     __metadata("design:returntype", void 0)
-], MenuController.prototype, "createCategory", null);
+], MenuController.prototype, "updateItem", null);
 __decorate([
-    (0, common_1.Post)('items'),
+    (0, common_1.Delete)(':id'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
-    __param(0, (0, common_1.Body)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", void 0)
-], MenuController.prototype, "createItem", null);
-__decorate([
-    (0, common_1.Patch)('items/:id/toggle'),
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
-], MenuController.prototype, "toggleAvailability", null);
+], MenuController.prototype, "deleteItem", null);
 exports.MenuController = MenuController = __decorate([
     (0, common_1.Controller)('menu'),
     __metadata("design:paramtypes", [menu_service_1.MenuService])

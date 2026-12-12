@@ -1,63 +1,65 @@
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Category, CategoryDocument, MenuItem, MenuItemDocument } from './menu.schema';
-declare class CreateCategoryDto {
-    name: string;
-    icon?: string;
-    image?: string;
-}
-declare class CreateMenuItemDto {
-    name: string;
-    description?: string;
-    categoryId: string;
-    basePrice: number;
-    image?: string;
-    emoji?: string;
-    isAvailable?: boolean;
-    sizes?: {
-        label: string;
-        price: number;
-    }[];
-    addOns?: {
-        label: string;
-        price: number;
-    }[];
-}
+import { CreateCategoryDto, UpdateCategoryDto, ReorderCategoriesDto, CreateMenuItemDto, UpdateMenuItemDto } from './menu.dto';
 export declare class MenuService {
     private categoryModel;
     private menuItemModel;
     constructor(categoryModel: Model<CategoryDocument>, menuItemModel: Model<MenuItemDocument>);
-    getCategories(): Promise<(import("mongoose").FlattenMaps<CategoryDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    getCategories(includeInactive?: boolean): Promise<(import("mongoose").FlattenMaps<CategoryDocument> & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     })[]>;
-    createCategory(dto: CreateCategoryDto): Promise<import("mongoose").Document<unknown, {}, CategoryDocument, {}, {}> & Category & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    createCategory(dto: CreateCategoryDto): Promise<import("mongoose").Document<unknown, {}, CategoryDocument, {}, {}> & Category & import("mongoose").Document<Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     }>;
+    updateCategory(id: string, dto: UpdateCategoryDto): Promise<import("mongoose").FlattenMaps<CategoryDocument> & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }>;
+    reorderCategories(dto: ReorderCategoriesDto): Promise<(import("mongoose").FlattenMaps<CategoryDocument> & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    })[]>;
+    deleteCategory(id: string): Promise<{
+        deleted: boolean;
+        _id: string;
+    }>;
     getMenu(categoryId?: string, includeUnavailable?: boolean): Promise<(import("mongoose").FlattenMaps<MenuItemDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     })[]>;
     getItemById(id: string): Promise<import("mongoose").FlattenMaps<MenuItemDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     }>;
     searchMenu(q: string): Promise<(import("mongoose").FlattenMaps<MenuItemDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     })[]>;
-    createMenuItem(dto: CreateMenuItemDto): Promise<import("mongoose").Document<unknown, {}, MenuItemDocument, {}, {}> & MenuItem & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    createMenuItem(dto: CreateMenuItemDto): Promise<import("mongoose").Document<unknown, {}, MenuItemDocument, {}, {}> & MenuItem & import("mongoose").Document<Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     }>;
-    toggleAvailability(id: string): Promise<import("mongoose").Document<unknown, {}, MenuItemDocument, {}, {}> & MenuItem & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
-        _id: import("mongoose").Types.ObjectId;
+    updateMenuItem(id: string, dto: UpdateMenuItemDto): Promise<import("mongoose").FlattenMaps<MenuItemDocument> & Required<{
+        _id: Types.ObjectId;
+    }> & {
+        __v: number;
+    }>;
+    deleteMenuItem(id: string): Promise<{
+        deleted: boolean;
+        _id: string;
+    }>;
+    toggleAvailability(id: string): Promise<import("mongoose").Document<unknown, {}, MenuItemDocument, {}, {}> & MenuItem & import("mongoose").Document<Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: Types.ObjectId;
     }> & {
         __v: number;
     }>;
@@ -72,5 +74,4 @@ export declare class MenuService {
         totalPaisa: number;
     }>;
 }
-export {};
 //# sourceMappingURL=menu.service.d.ts.map

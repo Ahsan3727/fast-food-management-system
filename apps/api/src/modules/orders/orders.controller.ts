@@ -2,16 +2,17 @@ import {
   Controller, Post, Get, Patch, Body, Param, Query,
   UseGuards, Request, Headers, HttpCode, HttpStatus,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { MAX_LINE_QTY, OrderStatus, Role } from '@fastfood/shared-types';
 import {
-  IsString, IsNumber, IsOptional, IsArray,
+  IsString, IsOptional, IsArray,
   IsMongoId, IsInt, Min, Max, MaxLength, MinLength,
   IsLatitude, IsLongitude, IsIn, ArrayMinSize, ArrayMaxSize,
-  ValidateNested,
+  ValidateNested, IsEnum, Length,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -81,17 +82,22 @@ export class CreateOrderDto {
 }
 
 class TransitionDto {
-  @IsString() status: OrderStatus;
-  @IsOptional() @IsString() note?: string;
+  @IsEnum(OrderStatus) status: OrderStatus;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }
 
 class DeliverDto {
-  @IsString() otp: string;
-  @IsNumber() cashCollectedPaisa: number;
+  @IsString() @Length(6, 6) otp: string;
+  @IsInt() @Min(0) cashCollectedPaisa: number;
+}
+
+class AssignRiderDto {
+  @IsMongoId() riderId: string;
 }
 
 class CancelDto {
-  @IsString() reason: string;
+  @IsString() @MinLength(2) @MaxLength(300) reason: string;
 }
 
 @UseGuards(JwtAuthGuard)
@@ -154,10 +160,18 @@ export class OrdersController {
 
   // ── Rider: deliver with OTP ───────────────────────────
   @Post(':id/deliver')
-  @UseGuards(RolesGuard)
+  @UseGuards(RolesGuard, ThrottlerGuard)
   @Roles(Role.RIDER)
   deliver(@Request() req: any, @Param('id') id: string, @Body() dto: DeliverDto) {
     return this.ordersService.verifyOtpAndDeliver(id, req.user.sub, dto.otp, dto.cashCollectedPaisa);
+  }
+
+  // ── Admin / Staff: assign specific rider ──────────────
+  @Post(':id/assign-rider')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  assignRider(@Request() req: any, @Param('id') id: string, @Body() dto: AssignRiderDto) {
+    return this.ordersService.assignRider(id, dto.riderId, req.user.sub);
   }
 
   // ── Admin / Staff: all orders ─────────────────────────
@@ -173,7 +187,13 @@ export class OrdersController {
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF, Role.RIDER)
   transition(@Request() req: any, @Param('id') id: string, @Body() dto: TransitionDto) {
-    return this.ordersService.transition(id, dto.status, req.user.sub, req.user.role as Role, dto.note);
+    return this.ordersService.transition(
+      id,
+      dto.status,
+      req.user.sub,
+      req.user.role as Role,
+      dto.note ?? dto.reason,
+    );
   }
 
   // ── Admin / Staff: analytics summary ─────────────────

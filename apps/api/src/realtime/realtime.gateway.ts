@@ -10,10 +10,13 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { SocketEvents, Role } from '@fastfood/shared-types';
+import { SocketEvents, Role, OrderStatus } from '@fastfood/shared-types';
 import { Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
 import { RedisService } from '../redis/redis.service';
 import { parseCorsOrigins, isOriginAllowed } from '../common/cors';
+import { Order, OrderDocument } from '../modules/orders/order.schema';
 
 interface AuthenticatedSocket extends Socket {
   userId: string;
@@ -44,6 +47,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     private jwtService: JwtService,
     private config: ConfigService,
     private redis: RedisService,
+    @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
   ) {}
 
   // ── Connection: validate JWT on handshake ─────────────
@@ -64,6 +68,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
       if (ac.role === Role.RIDER) {
         await client.join(`riders:available`);
+        await client.join(`user:${ac.userId}`);
         this.logger.log(`Rider ${ac.userId} connected and joined riders:available`);
       } else if (ac.role === Role.CUSTOMER) {
         await client.join(`user:${ac.userId}`);
@@ -82,29 +87,73 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  // ── Rider: join order room after accepting ────────────
+  // ── Join order room (ownership verified) ──────────────
   @SubscribeMessage('join:order')
   async handleJoinOrder(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() data: { orderId: string },
   ) {
-    if (!client.userId) return;
-    // Only riders and customers join order rooms — authorized by server
+    if (!client.userId || !data?.orderId || !Types.ObjectId.isValid(data.orderId)) return;
+
+    if (client.role === Role.ADMIN || client.role === Role.STAFF) {
+      await client.join(`order:${data.orderId}`);
+      return;
+    }
+
+    const order = await this.orderModel
+      .findById(data.orderId)
+      .select('customerId riderId')
+      .lean();
+    if (!order) return;
+
+    const isOwner =
+      (client.role === Role.CUSTOMER && order.customerId?.toString() === client.userId) ||
+      (client.role === Role.RIDER && order.riderId?.toString() === client.userId);
+
+    if (!isOwner) {
+      this.logger.warn(`Denied join:order for user ${client.userId} on order ${data.orderId}`);
+      return;
+    }
+
     await client.join(`order:${data.orderId}`);
   }
 
-  // ── Rider: emit location (rate-limited, 5s minimum) ───
+  // ── Rider: emit location (rate-limited, assignment verified) ─
   @SubscribeMessage(SocketEvents.RIDER_LOCATION_EMIT)
   async handleRiderLocation(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() data: { orderId: string; lat: number; lng: number },
   ) {
-    if (client.role !== Role.RIDER) return;
+    if (client.role !== Role.RIDER || !client.userId) return;
+    if (
+      !data?.orderId ||
+      !Types.ObjectId.isValid(data.orderId) ||
+      typeof data.lat !== 'number' ||
+      typeof data.lng !== 'number' ||
+      !Number.isFinite(data.lat) ||
+      !Number.isFinite(data.lng)
+    ) {
+      return;
+    }
 
     // Rate-limit: max 1 update per 4 seconds per order
     const key = `${client.userId}:${data.orderId}`;
     const last = this.lastLocationEmit.get(key) ?? 0;
     if (Date.now() - last < 4000) return;
+
+    const order = await this.orderModel
+      .findById(data.orderId)
+      .select('riderId status')
+      .lean();
+    if (
+      !order ||
+      order.riderId?.toString() !== client.userId ||
+      (order.status !== OrderStatus.RIDER_ASSIGNED && order.status !== OrderStatus.PICKED_UP)
+    ) {
+      this.logger.warn(`Denied rider:location for rider ${client.userId} on order ${data.orderId}`);
+      return;
+    }
+
     this.lastLocationEmit.set(key, Date.now());
 
     // Persist to Redis (60s TTL) — plan rule: GPS pings NOT in MongoDB

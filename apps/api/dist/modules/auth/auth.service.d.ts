@@ -11,6 +11,7 @@ export declare class AuthService {
     private config;
     private refreshTokenModel;
     private phoneOtpModel;
+    private readonly logger;
     constructor(usersService: UsersService, jwtService: JwtService, config: ConfigService, refreshTokenModel: Model<RefreshTokenDocument>, phoneOtpModel: Model<PhoneOtpDocument>);
     register(name: string, phone: string, password: string, email?: string): Promise<{
         user: {
@@ -34,21 +35,12 @@ export declare class AuthService {
         accessToken: string;
         refreshToken: string;
     }>;
-    customerSession(name: string, phone: string): Promise<{
-        user: {
-            _id: string;
-            name: string;
-            phone: string | undefined;
-            role: Role;
-        };
-        accessToken: string;
-        refreshToken: string;
-    }>;
     requestOtp(phone: string): Promise<{
         success: boolean;
         message: string;
         cooldownSeconds: number;
     }>;
+    private dispatchOtpSms;
     verifyOtp(phone: string, code: string, name?: string): Promise<{
         user: {
             _id: string;

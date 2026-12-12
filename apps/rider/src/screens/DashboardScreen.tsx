@@ -27,6 +27,12 @@ export default function DashboardScreen() {
     refetchInterval: 15000,
   });
 
+  useEffect(() => {
+    if (typeof dashboard?.isOnline === 'boolean') {
+      setIsOnline(dashboard.isOnline);
+    }
+  }, [dashboard?.isOnline]);
+
   const { data: activeOrder } = useQuery({
     queryKey: ['rider-active-order'],
     queryFn: () => api.get('/orders/rider/active').then(r => r.data),
@@ -46,6 +52,7 @@ export default function DashboardScreen() {
     try {
       await api.post('/riders/status', { isOnline: newStatus });
       setIsOnline(newStatus);
+      queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       if (newStatus) {
         toast.success('Online · Ready for delivery jobs', { icon: '🟢' });
       } else {

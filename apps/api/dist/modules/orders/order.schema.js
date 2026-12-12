@@ -26,8 +26,10 @@ let Order = class Order {
     notes;
     rejectionReason;
     cancellationReason;
+    failureReason;
     // OTP shown to customer, never sent to rider
     deliveryOtp;
+    deliveryOtpAttempts;
     // Idempotency key — prevents duplicate orders
     idempotencyKey;
     statusHistory;
@@ -86,9 +88,17 @@ __decorate([
     __metadata("design:type", String)
 ], Order.prototype, "cancellationReason", void 0);
 __decorate([
+    (0, mongoose_1.Prop)(),
+    __metadata("design:type", String)
+], Order.prototype, "failureReason", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ select: false }),
     __metadata("design:type", String)
 ], Order.prototype, "deliveryOtp", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 0 }),
+    __metadata("design:type", Number)
+], Order.prototype, "deliveryOtpAttempts", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ unique: true, sparse: true }),
     __metadata("design:type", String)

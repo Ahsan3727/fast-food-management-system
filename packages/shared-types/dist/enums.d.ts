@@ -30,6 +30,7 @@ export declare enum Platform {
 }
 export declare const SocketEvents: {
     readonly ORDER_NEW: "order:new";
+    readonly ORDER_NO_RIDER: "order:no-rider";
     readonly ORDER_STATUS: "order:status";
     readonly DELIVERY_REQUEST: "delivery:request";
     readonly DELIVERY_REQUEST_CANCELLED: "delivery:request:cancelled";

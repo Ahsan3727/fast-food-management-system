@@ -122,14 +122,62 @@ let OrdersService = class OrdersService {
             deliveryOtp: otp,
             statusHistory: [{ status: shared_types_1.OrderStatus.PLACED, by: customerId, at: new Date() }],
         }).save();
-        // Notify restaurant via socket
+        // Notify restaurant via socket (include customer contact for admin live board)
+        let customerName;
+        let customerPhone;
+        try {
+            const cust = await this.usersService.findById(customerId);
+            customerName = cust.name;
+            customerPhone = cust.phone;
+        }
+        catch {
+            // ignore
+        }
         this.gateway.emitToRestaurant(shared_types_1.SocketEvents.ORDER_NEW, {
             orderId: order._id.toString(),
             orderNumber: order.orderNumber,
             totalPaisa: order.totalPaisa,
             itemCount: order.items.length,
+            customerName,
+            customerPhone,
         });
         return order;
+    }
+    async enrichOrders(orders, opts) {
+        if (orders.length === 0 || (!opts.includeCustomer && !opts.includeRider)) {
+            return orders;
+        }
+        const ids = [];
+        for (const o of orders) {
+            if (opts.includeCustomer && o.customerId)
+                ids.push(o.customerId.toString());
+            if (opts.includeRider && o.riderId)
+                ids.push(o.riderId.toString());
+        }
+        const users = typeof this.usersService.findManyByIds === 'function'
+            ? await this.usersService.findManyByIds(ids)
+            : [];
+        const userMap = new Map(users.map((u) => [u._id, u]));
+        return orders.map((o) => {
+            const out = { ...o };
+            if (opts.includeCustomer && o.customerId) {
+                const cust = userMap.get(o.customerId.toString());
+                if (cust) {
+                    out.customer = cust;
+                    out.customerName = cust.name;
+                    out.customerPhone = cust.phone;
+                }
+            }
+            if (opts.includeRider && o.riderId) {
+                const rider = userMap.get(o.riderId.toString());
+                if (rider) {
+                    out.rider = rider;
+                    out.riderName = rider.name;
+                    out.riderPhone = rider.phone;
+                }
+            }
+            return out;
+        });
     }
     // ── Customer: list orders ──────────────────────────────
     async listForCustomer(customerId, page = 1, limit = 20) {
@@ -152,18 +200,36 @@ let OrdersService = class OrdersService {
         if (role === shared_types_1.Role.RIDER && order.riderId?.toString() !== userId) {
             throw new common_1.ForbiddenException('Access denied');
         }
-        return order;
+        const includeCustomer = role === shared_types_1.Role.ADMIN || role === shared_types_1.Role.STAFF || role === shared_types_1.Role.RIDER;
+        const includeRider = role === shared_types_1.Role.ADMIN || role === shared_types_1.Role.STAFF || role === shared_types_1.Role.CUSTOMER;
+        const [enriched] = await this.enrichOrders([order], { includeCustomer, includeRider });
+        return enriched;
     }
-    // ── Admin: all orders ──────────────────────────────────
+    // ── Admin: all orders (paginated) ──────────────────────
     async listAll(status, page = 1, limit = 50) {
         const filter = {};
         if (status)
             filter['status'] = status;
-        const skip = (page - 1) * Math.min(limit, 100);
-        return this.orderModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Math.min(limit, 100)).lean();
+        const safePage = Math.max(1, Math.floor(page) || 1);
+        const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 50), 100);
+        const skip = (safePage - 1) * safeLimit;
+        const [orders, total] = await Promise.all([
+            this.orderModel
+                .find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(safeLimit)
+                .lean(),
+            this.orderModel.countDocuments(filter),
+        ]);
+        const items = await this.enrichOrders(orders, { includeCustomer: true, includeRider: true });
+        return { items, total, page: safePage, limit: safeLimit };
     }
     // ── State transition (all actors) ─────────────────────
     async transition(orderId, toStatus, actorId, role, note) {
+        if (toStatus === shared_types_1.OrderStatus.DELIVERED) {
+            throw new common_1.BadRequestException('Use /orders/:id/deliver with delivery OTP to complete delivery');
+        }
         const order = await this.orderModel.findById(orderId);
         if (!order)
             throw new common_1.NotFoundException('Order not found');
@@ -173,12 +239,74 @@ let OrdersService = class OrdersService {
         if (!(0, order_state_machine_1.canTransition)(order.status, toStatus, role)) {
             throw new common_1.BadRequestException(`Cannot move from ${order.status} → ${toStatus} as ${role}`);
         }
+        const previousStatus = order.status;
         order.status = toStatus;
+        if (toStatus === shared_types_1.OrderStatus.REJECTED && note)
+            order.rejectionReason = note;
+        if (toStatus === shared_types_1.OrderStatus.CANCELLED && note)
+            order.cancellationReason = note;
+        if (toStatus === shared_types_1.OrderStatus.DELIVERY_FAILED && note)
+            order.failureReason = note;
         order.statusHistory.push({ status: toStatus, by: actorId, at: new Date(), note });
         const saved = await order.save();
+        if (toStatus === shared_types_1.OrderStatus.CANCELLED && previousStatus === shared_types_1.OrderStatus.READY) {
+            this.gateway.emitToAvailableRiders(shared_types_1.SocketEvents.DELIVERY_REQUEST_CANCELLED, {
+                orderId: saved._id.toString(),
+                orderNumber: saved.orderNumber,
+                reason: 'cancelled',
+            });
+        }
+        if (toStatus === shared_types_1.OrderStatus.CANCELLED && saved.riderId) {
+            this.gateway.emitToCustomer(saved.riderId.toString(), shared_types_1.SocketEvents.ORDER_STATUS, {
+                orderId: saved._id.toString(),
+                status: shared_types_1.OrderStatus.CANCELLED,
+            });
+        }
         // ── Post-transition side-effects ──────────────────────
         await this.handlePostTransition(saved, actorId);
         return saved;
+    }
+    // ── Admin / Staff: assign specific rider ──────────────
+    async assignRider(orderId, riderId, actorId) {
+        const rider = await this.usersService.findById(riderId);
+        if (!rider || rider.role !== shared_types_1.Role.RIDER || rider.isSuspended) {
+            throw new common_1.BadRequestException('Target user is not an active rider');
+        }
+        const order = await this.orderModel.findOneAndUpdate({ _id: orderId, status: shared_types_1.OrderStatus.READY, riderId: null }, {
+            $set: { status: shared_types_1.OrderStatus.RIDER_ASSIGNED, riderId },
+            $push: {
+                statusHistory: {
+                    status: shared_types_1.OrderStatus.RIDER_ASSIGNED,
+                    by: actorId,
+                    at: new Date(),
+                    note: `Assigned to rider ${rider.name}`,
+                },
+            },
+        }, { new: true });
+        if (!order)
+            throw new common_1.ConflictException('Order already assigned or not in READY status');
+        this.gateway.emitToAvailableRiders(shared_types_1.SocketEvents.DELIVERY_REQUEST_CANCELLED, {
+            orderId: order._id.toString(),
+            orderNumber: order.orderNumber,
+            reason: 'accepted',
+        });
+        const customer = await this.usersService.findById(order.customerId.toString());
+        if (customer?.fcmToken) {
+            await this.notifications.notifyCustomerOrderStatus(customer.fcmToken, order.orderNumber, shared_types_1.OrderStatus.RIDER_ASSIGNED, order._id.toString());
+        }
+        if (rider.fcmToken) {
+            await this.notifications.notifyRiderDeliveryRequest(rider.fcmToken, order.orderNumber, order._id.toString());
+        }
+        this.gateway.emitToCustomer(order.customerId.toString(), shared_types_1.SocketEvents.ORDER_STATUS, {
+            orderId: order._id.toString(), status: shared_types_1.OrderStatus.RIDER_ASSIGNED,
+        });
+        this.gateway.emitToCustomer(riderId, shared_types_1.SocketEvents.ORDER_STATUS, {
+            orderId: order._id.toString(), status: shared_types_1.OrderStatus.RIDER_ASSIGNED, riderId,
+        });
+        this.gateway.emitToRestaurant(shared_types_1.SocketEvents.ORDER_STATUS, {
+            orderId: order._id.toString(), status: shared_types_1.OrderStatus.RIDER_ASSIGNED, riderId,
+        });
+        return order;
     }
     // ── Rider accept (ATOMIC — prevents race condition) ────
     async riderAccept(orderId, riderId) {
@@ -190,6 +318,11 @@ let OrdersService = class OrdersService {
         }, { new: true });
         if (!order)
             throw new common_1.ConflictException('Order already taken or not available');
+        this.gateway.emitToAvailableRiders(shared_types_1.SocketEvents.DELIVERY_REQUEST_CANCELLED, {
+            orderId: order._id.toString(),
+            orderNumber: order.orderNumber,
+            reason: 'accepted',
+        });
         // Notify customer their rider is assigned
         const customer = await this.usersService.findById(order.customerId.toString());
         if (customer?.fcmToken) {
@@ -198,30 +331,60 @@ let OrdersService = class OrdersService {
         this.gateway.emitToCustomer(order.customerId.toString(), shared_types_1.SocketEvents.ORDER_STATUS, {
             orderId: order._id.toString(), status: shared_types_1.OrderStatus.RIDER_ASSIGNED,
         });
-        // Let rider join the order room
+        // Let restaurant know
         this.gateway.emitToRestaurant(shared_types_1.SocketEvents.ORDER_STATUS, {
             orderId: order._id.toString(), status: shared_types_1.OrderStatus.RIDER_ASSIGNED, riderId,
         });
         return order;
     }
-    // ── Delivery: verify OTP ───────────────────────────────
+    // ── Delivery: verify OTP (ATOMIC + attempt cap) ───────
     async verifyOtpAndDeliver(orderId, riderId, otp, cashCollectedPaisa) {
-        const order = await this.orderModel.findById(orderId).select('+deliveryOtp');
-        if (!order)
-            throw new common_1.NotFoundException('Order not found');
-        if (order.riderId?.toString() !== riderId)
-            throw new common_1.ForbiddenException('Not assigned rider');
-        if (order.status !== shared_types_1.OrderStatus.PICKED_UP) {
-            throw new common_1.BadRequestException('Order must be PICKED_UP before delivery');
+        const cleanOtp = otp.trim();
+        if (!cleanOtp)
+            throw new common_1.BadRequestException('OTP is required');
+        const saved = await this.orderModel.findOneAndUpdate({
+            _id: orderId,
+            riderId,
+            status: shared_types_1.OrderStatus.PICKED_UP,
+            deliveryOtp: cleanOtp,
+            $or: [{ deliveryOtpAttempts: { $lt: 5 } }, { deliveryOtpAttempts: { $exists: false } }],
+        }, {
+            $set: {
+                status: shared_types_1.OrderStatus.DELIVERED,
+                'payment.amountCollectedPaisa': cashCollectedPaisa,
+                'payment.status': shared_types_1.PaymentStatus.COLLECTED,
+            },
+            $push: {
+                statusHistory: { status: shared_types_1.OrderStatus.DELIVERED, by: riderId, at: new Date() },
+            },
+        }, { new: true });
+        if (!saved) {
+            const existing = await this.orderModel.findById(orderId).select('+deliveryOtp');
+            if (!existing)
+                throw new common_1.NotFoundException('Order not found');
+            if (existing.riderId?.toString() !== riderId)
+                throw new common_1.ForbiddenException('Not assigned rider');
+            if (existing.status === shared_types_1.OrderStatus.DELIVERED) {
+                throw new common_1.ConflictException('Order has already been delivered');
+            }
+            if (existing.status !== shared_types_1.OrderStatus.PICKED_UP) {
+                throw new common_1.BadRequestException('Order must be PICKED_UP before delivery');
+            }
+            if ((existing.deliveryOtpAttempts ?? 0) >= 5) {
+                throw new common_1.BadRequestException('Too many invalid OTP attempts. Contact support to complete delivery.');
+            }
+            const bumped = await this.orderModel.findOneAndUpdate({
+                _id: orderId,
+                riderId,
+                status: shared_types_1.OrderStatus.PICKED_UP,
+                $or: [{ deliveryOtpAttempts: { $lt: 5 } }, { deliveryOtpAttempts: { $exists: false } }],
+            }, { $inc: { deliveryOtpAttempts: 1 } }, { new: true });
+            const remaining = Math.max(0, 5 - (bumped?.deliveryOtpAttempts ?? 5));
+            throw new common_1.BadRequestException(remaining > 0
+                ? `Invalid OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
+                : 'Too many invalid OTP attempts. Contact support to complete delivery.');
         }
-        if (order.deliveryOtp !== otp)
-            throw new common_1.BadRequestException('Invalid OTP');
-        order.status = shared_types_1.OrderStatus.DELIVERED;
-        order.payment.amountCollectedPaisa = cashCollectedPaisa;
-        order.payment.status = shared_types_1.PaymentStatus.COLLECTED;
-        order.statusHistory.push({ status: shared_types_1.OrderStatus.DELIVERED, by: riderId, at: new Date() });
-        const saved = await order.save();
-        // If Cash On Delivery, record cash collected by rider in rider ledger
+        // Always record the authoritative order total in the rider's cash ledger (never rider-supplied cash)
         if (saved.payment?.method === shared_types_1.PaymentMethod.COD || !saved.payment?.method) {
             await this.ridersService.addUnsettledCash(riderId, saved.totalPaisa);
         }
@@ -231,6 +394,12 @@ let OrdersService = class OrdersService {
             await this.notifications.notifyCustomerOrderStatus(customer.fcmToken, saved.orderNumber, shared_types_1.OrderStatus.DELIVERED, saved._id.toString());
         }
         this.gateway.emitToCustomer(saved.customerId.toString(), shared_types_1.SocketEvents.ORDER_STATUS, {
+            orderId: saved._id.toString(), status: shared_types_1.OrderStatus.DELIVERED,
+        });
+        this.gateway.emitToOrder(saved._id.toString(), shared_types_1.SocketEvents.ORDER_STATUS, {
+            orderId: saved._id.toString(), status: shared_types_1.OrderStatus.DELIVERED,
+        });
+        this.gateway.emitToRestaurant(shared_types_1.SocketEvents.ORDER_STATUS, {
             orderId: saved._id.toString(), status: shared_types_1.OrderStatus.DELIVERED,
         });
         return saved;
@@ -272,47 +441,126 @@ let OrdersService = class OrdersService {
             throw new common_1.ForbiddenException('Access denied');
         return order.deliveryOtp ?? '';
     }
-    // ── Rider: available orders list ─────────────────────
+    // ── Rider: available orders list (NO customer PII or street address) ──
     async getAvailableOrders() {
         return this.orderModel
             .find({ status: shared_types_1.OrderStatus.READY, riderId: null })
             .sort({ createdAt: 1 })
-            .select('-deliveryOtp -deliveryAddress.addressLine')
+            .select('-deliveryOtp -deliveryAddress.addressLine -deliveryAddress.landmark')
             .lean();
     }
     // ── Rider: active order ───────────────────────────────
     async getRiderActiveOrder(riderId) {
-        return this.orderModel
+        const order = await this.orderModel
             .findOne({
             riderId,
             status: { $in: [shared_types_1.OrderStatus.RIDER_ASSIGNED, shared_types_1.OrderStatus.PICKED_UP] },
         })
             .lean();
+        if (!order)
+            return null;
+        const [enriched] = await this.enrichOrders([order], { includeCustomer: true, includeRider: false });
+        return enriched;
     }
-    // ── Admin analytics ───────────────────────────────────
+    // ── Admin analytics (Asia/Karachi UTC+5) ────────────────
     async getAnalytics(days = 30) {
-        const from = new Date(Date.now() - days * 86400000);
-        const [revenueData, statusData] = await Promise.all([
+        const safeDays = Math.min(Math.max(Math.floor(days) || 30, 1), 365);
+        const PKT_OFFSET_MS = 5 * 3_600_000;
+        const pktNow = new Date(Date.now() + PKT_OFFSET_MS);
+        const startPktDay = new Date(Date.UTC(pktNow.getUTCFullYear(), pktNow.getUTCMonth(), pktNow.getUTCDate() - (safeDays - 1)));
+        const fromUtc = new Date(startPktDay.getTime() - PKT_OFFSET_MS);
+        const [revenueDaily, statusData, hourlyRaw, topItemsRaw] = await Promise.all([
             this.orderModel.aggregate([
-                { $match: { createdAt: { $gte: from }, status: shared_types_1.OrderStatus.DELIVERED } },
+                { $match: { createdAt: { $gte: fromUtc }, status: shared_types_1.OrderStatus.DELIVERED } },
                 {
                     $group: {
-                        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-                        revenue: { $sum: '$totalPaisa' },
+                        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Karachi' } },
+                        revenuePaisa: { $sum: '$totalPaisa' },
                         count: { $sum: 1 },
                     },
                 },
                 { $sort: { _id: 1 } },
             ]),
             this.orderModel.aggregate([
-                { $match: { createdAt: { $gte: from } } },
+                { $match: { createdAt: { $gte: fromUtc } } },
                 { $group: { _id: '$status', count: { $sum: 1 } } },
             ]),
+            this.orderModel.aggregate([
+                { $match: { createdAt: { $gte: fromUtc } } },
+                {
+                    $group: {
+                        _id: { $hour: { date: '$createdAt', timezone: 'Asia/Karachi' } },
+                        orders: { $sum: 1 },
+                    },
+                },
+                { $sort: { _id: 1 } },
+            ]),
+            this.orderModel.aggregate([
+                { $match: { createdAt: { $gte: fromUtc }, status: shared_types_1.OrderStatus.DELIVERED } },
+                { $unwind: '$items' },
+                {
+                    $group: {
+                        _id: { $ifNull: ['$items.menuItemId', '$items.name'] },
+                        name: { $first: '$items.name' },
+                        qty: { $sum: { $ifNull: ['$items.quantity', 1] } },
+                        revenuePaisa: {
+                            $sum: {
+                                $ifNull: [
+                                    '$items.lineTotalPaisa',
+                                    { $multiply: [{ $ifNull: ['$items.unitPricePaisa', 0] }, { $ifNull: ['$items.quantity', 1] }] },
+                                ],
+                            },
+                        },
+                    },
+                },
+                { $sort: { qty: -1 } },
+                { $limit: 5 },
+            ]),
         ]);
-        return { revenueData, statusData };
+        const dailyMap = new Map(revenueDaily.map((d) => [String(d._id), { revenuePaisa: d.revenuePaisa ?? 0, count: d.count ?? 0 }]));
+        const revenueTrend = Array.from({ length: safeDays }, (_, i) => {
+            const dayUtc = new Date(startPktDay.getTime() + i * 86_400_000);
+            const isoDate = dayUtc.toISOString().slice(0, 10);
+            const label = dayUtc.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+            const entry = dailyMap.get(isoDate);
+            return {
+                isoDate,
+                date: label,
+                revenuePaisa: entry?.revenuePaisa ?? 0,
+                orders: entry?.count ?? 0,
+            };
+        });
+        const hourMap = new Map(hourlyRaw.map((h) => [Number(h._id), Number(h.orders ?? 0)]));
+        const hourlyBreakdown = Array.from({ length: 24 }, (_, h) => ({
+            hour: `${String(h).padStart(2, '0')}:00`,
+            orders: hourMap.get(h) ?? 0,
+        }));
+        const totalRevenuePaisa = revenueDaily.reduce((s, r) => s + (r.revenuePaisa ?? 0), 0);
+        const deliveredCount = revenueDaily.reduce((s, r) => s + (r.count ?? 0), 0);
+        const totalOrdersCount = statusData.reduce((s, r) => s + (r.count ?? 0), 0);
+        const avgOrderValuePaisa = deliveredCount > 0 ? Math.round(totalRevenuePaisa / deliveredCount) : 0;
+        return {
+            rangeDays: safeDays,
+            timezone: 'Asia/Karachi',
+            summary: {
+                totalRevenuePaisa,
+                deliveredCount,
+                totalOrdersCount,
+                avgOrderValuePaisa,
+            },
+            revenueTrend,
+            statusBreakdown: statusData.map((s) => ({ status: String(s._id), count: Number(s.count ?? 0) })),
+            hourlyBreakdown,
+            topItems: topItemsRaw.map((it) => ({
+                menuItemId: String(it._id),
+                name: String(it.name ?? 'Menu Item'),
+                qty: Number(it.qty ?? 0),
+                revenuePaisa: Number(it.revenuePaisa ?? 0),
+            })),
+        };
     }
     // ── Private: post-transition side-effects ─────────────
-    async handlePostTransition(order, actorId) {
+    async handlePostTransition(order, _actorId) {
         const orderId = order._id.toString();
         const { status, orderNumber, customerId } = order;
         // 1. Notify customer via socket + FCM on every status change
@@ -332,16 +580,21 @@ let OrdersService = class OrdersService {
             // Find all online riders and send delivery request
             const onlineRiders = await this.usersService.findOnlineRiders();
             const riderFcmTokens = {};
-            // Socket push to all available riders
-            this.gateway.emitToAvailableRiders('delivery:request', {
+            // Socket push to all available riders (rough coords only — NO customer PII or street address)
+            this.gateway.emitToAvailableRiders(shared_types_1.SocketEvents.DELIVERY_REQUEST, {
                 orderId,
                 orderNumber,
                 totalPaisa: order.totalPaisa,
                 itemCount: order.items.length,
+                riderPayoutPaisa: parseInt(process.env.RIDER_PAYOUT_PAISA ?? '15000', 10),
+                pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
+                restaurantLat: parseFloat(process.env.RESTAURANT_LAT ?? '31.5204'),
+                restaurantLng: parseFloat(process.env.RESTAURANT_LNG ?? '74.3587'),
                 deliveryAddress: {
                     lat: order.deliveryAddress?.lat,
                     lng: order.deliveryAddress?.lng,
-                }, // rough area only — exact address revealed after accept
+                },
+                expiresAt: new Date(Date.now() + 30_000).toISOString(),
             });
             // FCM backup to riders
             for (const rider of onlineRiders) {

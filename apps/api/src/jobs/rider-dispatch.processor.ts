@@ -4,7 +4,7 @@ import { Job } from 'bullmq';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Order, OrderDocument } from '../modules/orders/order.schema';
-import { OrderStatus } from '@fastfood/shared-types';
+import { OrderStatus, SocketEvents } from '@fastfood/shared-types';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationsService } from '../modules/notifications/notifications.service';
 
@@ -57,7 +57,7 @@ export class RiderDispatchProcessor extends WorkerHost implements OnModuleInit {
 
     // Nobody accepted within 60s — alert admin via socket
     this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 60s — alerting admin`);
-    this.gateway.server?.to('restaurant:main').emit('order:no-rider', {
+    this.gateway.server?.to('restaurant:main').emit(SocketEvents.ORDER_NO_RIDER, {
       orderId,
       orderNumber,
       message: `No rider accepted order #${orderNumber} within 60 seconds`,

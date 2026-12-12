@@ -11,11 +11,16 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersService = void 0;
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
+const argon2_1 = __importDefault(require("argon2"));
+const shared_types_1 = require("@fastfood/shared-types");
 const user_schema_1 = require("./user.schema");
 let UsersService = class UsersService {
     userModel;
@@ -28,6 +33,16 @@ let UsersService = class UsersService {
             throw new common_1.NotFoundException('User not found');
         return user;
     }
+    async findManyByIds(ids) {
+        const unique = [...new Set(ids.filter((id) => mongoose_2.Types.ObjectId.isValid(id)))];
+        if (unique.length === 0)
+            return [];
+        const rows = await this.userModel
+            .find({ _id: { $in: unique } })
+            .select('_id name phone')
+            .lean();
+        return rows.map((r) => ({ _id: r._id.toString(), name: r.name, phone: r.phone }));
+    }
     async findByPhone(phone) {
         return this.userModel.findOne({ phone }).select('+password').exec();
     }
@@ -37,6 +52,37 @@ let UsersService = class UsersService {
     async create(data) {
         const user = new this.userModel(data);
         return user.save();
+    }
+    async createStaff(dto) {
+        const cleanPhone = dto.phone.trim();
+        const cleanEmail = dto.email?.trim().toLowerCase() || undefined;
+        const dup = await this.userModel
+            .findOne(cleanEmail ? { $or: [{ phone: cleanPhone }, { email: cleanEmail }] } : { phone: cleanPhone })
+            .lean();
+        if (dup) {
+            throw new common_1.ConflictException('A user with this phone number or email already exists');
+        }
+        const passwordHash = await argon2_1.default.hash(dto.password);
+        const created = await new this.userModel({
+            name: dto.name.trim(),
+            phone: cleanPhone,
+            email: cleanEmail,
+            password: passwordHash,
+            role: dto.role,
+        }).save();
+        if (dto.role === shared_types_1.Role.RIDER) {
+            await this.userModel.db.collection('riders').updateOne({ userId: created._id.toString() }, {
+                $setOnInsert: {
+                    userId: created._id.toString(),
+                    isOnline: false,
+                    totalDeliveries: 0,
+                    unsettledCashPaisa: 0,
+                    settlements: [],
+                },
+            }, { upsert: true });
+        }
+        const { password: _pw, ...safe } = created.toObject();
+        return safe;
     }
     async updateProfile(id, dto) {
         const user = await this.userModel
@@ -60,11 +106,17 @@ let UsersService = class UsersService {
     async clearFcmToken(userId) {
         await this.userModel.findByIdAndUpdate(userId, { $unset: { fcmToken: 1 } }).exec();
     }
-    async suspendUser(id) {
-        await this.userModel.findByIdAndUpdate(id, { $set: { isSuspended: true } }).exec();
+    async suspendUser(id, reason) {
+        await this.userModel
+            .findByIdAndUpdate(id, { $set: { isSuspended: true, suspensionReason: reason ?? null } })
+            .exec();
+        // Revoke all refresh tokens immediately so suspended user cannot mint new JWTs
+        await this.userModel.db.collection('refreshtokens').deleteMany({ userId: id });
     }
     async activateUser(id) {
-        await this.userModel.findByIdAndUpdate(id, { $set: { isSuspended: false } }).exec();
+        await this.userModel
+            .findByIdAndUpdate(id, { $set: { isSuspended: false }, $unset: { suspensionReason: 1 } })
+            .exec();
     }
     async setOnlineStatus(id, isOnline) {
         await this.userModel.findByIdAndUpdate(id, { $set: { isOnline } }).exec();
@@ -76,18 +128,46 @@ let UsersService = class UsersService {
             .select('_id fcmToken name')
             .lean();
     }
-    async listAll(role, page = 1, limit = 50) {
+    async listAllPaginated(role, page = 1, limit = 50) {
         const filter = {};
         if (role)
             filter['role'] = role;
-        const skip = (page - 1) * Math.min(limit, 100);
-        return this.userModel
-            .find(filter)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(Math.min(limit, 100))
-            .select('-password')
-            .lean();
+        const safePage = Math.max(1, Math.floor(page) || 1);
+        const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 50), 100);
+        const skip = (safePage - 1) * safeLimit;
+        const [users, total] = await Promise.all([
+            this.userModel
+                .find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(safeLimit)
+                .select('-password')
+                .lean(),
+            this.userModel.countDocuments(filter),
+        ]);
+        let items = users;
+        if (role === 'rider' && users.length > 0) {
+            const userIds = users.map((u) => u._id.toString());
+            const riderRows = await this.userModel.db
+                .collection('riders')
+                .find({ userId: { $in: userIds } })
+                .toArray();
+            const riderMap = new Map(riderRows.map((r) => [String(r.userId), r]));
+            items = users.map((u) => {
+                const ledger = riderMap.get(u._id.toString());
+                return {
+                    ...u,
+                    isOnline: Boolean(ledger?.isOnline ?? u.isOnline ?? false),
+                    unsettledCashPaisa: Number(ledger?.unsettledCashPaisa ?? 0),
+                    totalDeliveries: Number(ledger?.totalDeliveries ?? 0),
+                };
+            });
+        }
+        return { items, total, page: safePage, limit: safeLimit };
+    }
+    async listAll(role, page = 1, limit = 50) {
+        const res = await this.listAllPaginated(role, page, limit);
+        return res.items;
     }
 };
 exports.UsersService = UsersService;

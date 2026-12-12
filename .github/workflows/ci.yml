@@ -8,7 +8,7 @@ on:
 
 jobs:
   validate:
-    name: Lint, Typecheck, Test & Build
+    name: Typecheck, Test & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -25,25 +25,28 @@ jobs:
           version: 9.12.3
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
-      - name: Check Design Tokens (Customer)
-        run: node scripts/check-tokens.mjs --app customer
+      - name: Build Shared Packages
+        run: pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build
 
-      - name: Typecheck Customer App
-        run: pnpm --filter @fastfood/customer typecheck
+      - name: Check Design Tokens (All Apps)
+        run: node scripts/check-tokens.mjs
 
-      - name: Typecheck API
-        run: pnpm --filter @fastfood/api typecheck
+      - name: Lint All Workspaces
+        run: pnpm lint
+
+      - name: Typecheck All Workspaces
+        run: pnpm typecheck
 
       - name: Run Customer Tests (Vitest)
         run: pnpm --filter @fastfood/customer test
 
-      - name: Run API Tests (Jest)
-        run: pnpm --filter @fastfood/api test
+      - name: Run Admin & Rider Tests (Vitest)
+        run: pnpm --filter @fastfood/admin test && pnpm --filter @fastfood/rider test
 
-      - name: Build Customer App
-        run: pnpm --filter @fastfood/customer build
+      - name: Run API Unit & Contract Tests (Jest)
+        run: pnpm --filter @fastfood/api test && pnpm --filter @fastfood/api test:e2e
 
-      - name: Build API
-        run: pnpm --filter @fastfood/api build
+      - name: Build All Workspaces
+        run: pnpm build

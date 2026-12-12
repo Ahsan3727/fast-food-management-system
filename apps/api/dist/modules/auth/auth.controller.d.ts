@@ -3,10 +3,6 @@ declare class LoginDto {
     identifier: string;
     password: string;
 }
-declare class CustomerSessionDto {
-    name: string;
-    phone: string;
-}
 declare class RequestOtpDto {
     phone: string;
 }
@@ -27,16 +23,6 @@ export declare class AuthController {
             name: string;
             phone: string | undefined;
             email: string | undefined;
-            role: import("@fastfood/shared-types").Role;
-        };
-        accessToken: string;
-        refreshToken: string;
-    }>;
-    customerSession(dto: CustomerSessionDto): Promise<{
-        user: {
-            _id: string;
-            name: string;
-            phone: string | undefined;
             role: import("@fastfood/shared-types").Role;
         };
         accessToken: string;

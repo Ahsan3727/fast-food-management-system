@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { OrderStatus } from '@fastfood/shared-types';
+import toast from 'react-hot-toast';
+import api from '@/lib/api';
+import { queryKeys } from '@/api/queryKeys';
+import { unwrapList } from '@/api/unwrap';
 import { StatusBadge } from './StatusBadge';
 import { Icon } from './Icon';
 import { formatMoneyCompact } from '@fastfood/utils';
@@ -15,9 +20,28 @@ interface OrderDrawerProps {
 export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTransition }) => {
   const { user } = useAdminStore();
   const isAdmin = user?.role === 'admin';
+  const canManageReady = user?.role === 'admin' || user?.role === 'staff';
+  const qc = useQueryClient();
 
   const [loading, setLoading] = useState(false);
   const [reasonAction, setReasonAction] = useState<'reject' | 'cancel' | null>(null);
+  const [selectedRiderId, setSelectedRiderId] = useState('');
+
+  const { data: rawRiders } = useQuery({
+    queryKey: queryKeys.riders.all,
+    queryFn: async () => {
+      const res = await api.get('/users?role=rider');
+      return unwrapList(res.data);
+    },
+    enabled: Boolean(order && order.status === OrderStatus.READY),
+    staleTime: 15_000,
+  });
+
+  const activeRiders = unwrapList(rawRiders).filter((r: any) => !r.isSuspended);
+
+  useEffect(() => {
+    setSelectedRiderId('');
+  }, [order?._id]);
 
   // Close on Escape key
   useEffect(() => {
@@ -40,6 +64,22 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
     }
   };
 
+  const handleAssignRider = async () => {
+    if (!order || !selectedRiderId) return;
+    setLoading(true);
+    try {
+      await api.post(`/orders/${order._id}/assign-rider`, { riderId: selectedRiderId });
+      toast.success('Rider assigned');
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      setSelectedRiderId('');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not assign rider');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleConfirmReason = async (reason: string) => {
     if (reasonAction === 'reject') {
       await handleAction(OrderStatus.REJECTED, reason);
@@ -56,10 +96,16 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
   const totalPaisa = order.totalPaisa ?? subtotalPaisa + deliveryFeePaisa;
 
   const addressText =
+    order.deliveryAddress?.addressLine ||
     order.address?.street ||
     order.address?.formatted ||
     order.address?.address ||
     (typeof order.address === 'string' ? order.address : 'Standard Delivery');
+  const landmarkText = order.deliveryAddress?.landmark || order.address?.landmark;
+  const mapQuery =
+    order.deliveryAddress?.lat && order.deliveryAddress?.lng
+      ? `${order.deliveryAddress.lat},${order.deliveryAddress.lng}`
+      : addressText;
 
   return (
     <>
@@ -242,13 +288,13 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                 <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.4 }}>
                   {addressText}
                 </div>
-                {order.address?.landmark && (
+                {landmarkText && (
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                    Landmark: {order.address.landmark}
+                    Landmark: {landmarkText}
                   </div>
                 )}
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -311,7 +357,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                       )}
                       {it.addOns && it.addOns.length > 0 && (
                         <div style={{ fontSize: 11, color: 'var(--text-subtle)', marginLeft: 28, marginTop: 2 }}>
-                          + {it.addOns.map((a: any) => a.name).join(', ')}
+                          + {it.addOns.map((a: any) => (typeof a === 'string' ? a : a?.name || a?.label || '')).filter(Boolean).join(', ')}
                         </div>
                       )}
                     </div>
@@ -360,7 +406,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                         {String(h.status).replace(/_/g, ' ')}
                       </div>
                       <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                        {new Date(h.timestamp || h.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(h.at || h.timestamp || h.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         {h.note && ` — "${h.note}"`}
                       </div>
                     </div>
@@ -432,26 +478,56 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
             </button>
           )}
 
-          {/* READY state display */}
+          {/* READY state: manual rider assignment + fleet status */}
           {order.status === OrderStatus.READY && (
-            <div
-              data-tone="teal"
-              style={{
-                padding: '12px 16px',
-                borderRadius: 'var(--r-md)',
-                background: 'var(--b-bg)',
-                color: 'var(--b-fg)',
-                fontWeight: 600,
-                fontSize: 13,
-                textAlign: 'center',
-              }}
-            >
-              Finding rider · Waiting for fleet claim…
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div
+                data-tone="teal"
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 'var(--r-md)',
+                  background: 'var(--b-bg)',
+                  color: 'var(--b-fg)',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textAlign: 'center',
+                }}
+              >
+                Finding rider · Waiting for fleet claim…
+              </div>
+              {canManageReady && activeRiders.length > 0 && (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <select
+                    aria-label="Select rider to assign"
+                    className="input"
+                    value={selectedRiderId}
+                    onChange={(e) => setSelectedRiderId(e.target.value)}
+                    style={{ flex: 1, height: 38 }}
+                  >
+                    <option value="">Assign rider manually…</option>
+                    {activeRiders.map((r: any) => (
+                      <option key={r._id} value={r._id}>
+                        {r.name} {r.isOnline ? '(Online)' : '(Offline)'}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={loading || !selectedRiderId}
+                    onClick={handleAssignRider}
+                    className="btn btn-primary btn-sm"
+                    style={{ fontWeight: 700, padding: '0 14px' }}
+                  >
+                    Assign
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Admin-only Cancel option for orders already accepted/cooking */}
-          {isAdmin && ['ACCEPTED', 'PREPARING'].includes(order.status) && (
+          {/* Cancel option for active pre-pickup (Staff/Admin) or RIDER_ASSIGNED (Admin) */}
+          {((isAdmin && ['ACCEPTED', 'PREPARING', 'READY', 'RIDER_ASSIGNED'].includes(order.status)) ||
+            (user?.role === 'staff' && ['ACCEPTED', 'PREPARING', 'READY'].includes(order.status))) && (
             <button
               type="button"
               disabled={loading}
@@ -459,7 +535,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
               className="btn btn-ghost"
               style={{ width: '100%', color: 'var(--danger)', fontSize: 13 }}
             >
-              Cancel Order (Admin only)…
+              Cancel Order…
             </button>
           )}
         </div>

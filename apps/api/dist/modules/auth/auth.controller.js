@@ -31,22 +31,6 @@ __decorate([
     (0, class_validator_1.MinLength)(6),
     __metadata("design:type", String)
 ], LoginDto.prototype, "password", void 0);
-class CustomerSessionDto {
-    name;
-    phone;
-}
-__decorate([
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(2),
-    (0, class_validator_1.MaxLength)(60),
-    __metadata("design:type", String)
-], CustomerSessionDto.prototype, "name", void 0);
-__decorate([
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(7),
-    (0, class_validator_1.MaxLength)(20),
-    __metadata("design:type", String)
-], CustomerSessionDto.prototype, "phone", void 0);
 class RequestOtpDto {
     phone;
 }
@@ -95,11 +79,7 @@ let AuthController = class AuthController {
     async login(dto) {
         return this.authService.login(dto.identifier, dto.password);
     }
-    // ── Customer Direct Session (Legacy fallback) ──────────
-    async customerSession(dto) {
-        return this.authService.customerSession(dto.name, dto.phone);
-    }
-    // ── Phone OTP endpoints (Phase 3 Guest Identity) ────────
+    // ── Phone OTP endpoints (Guest/Customer Identity) ─────
     async requestOtp(dto) {
         return this.authService.requestOtp(dto.phone);
     }
@@ -123,15 +103,6 @@ __decorate([
     __metadata("design:paramtypes", [LoginDto]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "login", null);
-__decorate([
-    (0, common_1.Post)('customer-session'),
-    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, common_1.UseGuards)(throttler_1.ThrottlerGuard),
-    __param(0, (0, common_1.Body)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [CustomerSessionDto]),
-    __metadata("design:returntype", Promise)
-], AuthController.prototype, "customerSession", null);
 __decorate([
     (0, common_1.Post)('otp/request'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),

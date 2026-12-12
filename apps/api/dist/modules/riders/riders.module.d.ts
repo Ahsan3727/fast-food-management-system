@@ -6,6 +6,12 @@ export declare class Rider {
     isOnline: boolean;
     totalDeliveries: number;
     unsettledCashPaisa: number;
+    settlements: {
+        amountPaisa: number;
+        settledBy: string;
+        note?: string;
+        settledAt: Date;
+    }[];
 }
 export declare const RiderSchema: import("mongoose").Schema<Rider, Model<Rider, any, any, any, Document<unknown, any, Rider, any, {}> & Rider & {
     _id: import("mongoose").Types.ObjectId;
@@ -31,7 +37,12 @@ export declare class RidersService {
         totalDeliveries: number;
     }>;
     addUnsettledCash(userId: string, amountPaisa: number): Promise<void>;
-    settleRider(userId: string): Promise<void>;
+    settleRider(userId: string, amountPaisa: number, adminId: string, note?: string): Promise<{
+        userId: string;
+        settledAmountPaisa: number;
+        unsettledCashPaisa: number;
+        totalDeliveries: number;
+    }>;
 }
 export declare class RidersModule {
 }

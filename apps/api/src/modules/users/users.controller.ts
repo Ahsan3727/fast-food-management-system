@@ -1,10 +1,10 @@
-import { Controller, Get, Patch, Body, UseGuards, Request, Post, Query, Param } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Body, UseGuards, Request, Post, Query, Param, HttpCode, HttpStatus } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@fastfood/shared-types';
-import { UpdateProfileDto, UpdateAddressDto } from './users.dto';
+import { UpdateProfileDto, UpdateAddressDto, UpdateFcmTokenDto, UpdateUserStatusDto, CreateStaffDto } from './users.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('users')
@@ -31,9 +31,24 @@ export class UsersController {
   }
 
   @Post('me/fcm-token')
-  async updateFcmToken(@Request() req: any, @Body() body: { fcmToken: string }) {
-    await this.usersService.saveFcmToken(req.user.sub, body.fcmToken);
+  async updateFcmToken(@Request() req: any, @Body() dto: UpdateFcmTokenDto) {
+    await this.usersService.saveFcmToken(req.user.sub, dto.fcmToken);
     return { ok: true };
+  }
+
+  @Delete('me/fcm-token')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async clearFcmToken(@Request() req: any) {
+    await this.usersService.clearFcmToken(req.user.sub);
+  }
+
+  // ── Admin: create rider / staff / admin account ─────────────────
+  @Post('staff')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  async createStaff(@Body() dto: CreateStaffDto) {
+    const user = await this.usersService.createStaff(dto);
+    return { user };
   }
 
   // ── Admin: list users by role (riders, customers, staff) ────────
@@ -44,9 +59,9 @@ export class UsersController {
     @Query('role') role?: string,
     @Query('page') page = 1,
     @Query('limit') limit = 50,
-  ) {
-    const users = await this.usersService.listAll(role, +page, +limit);
-    return { users };
+  ): Promise<{ items: Record<string, any>[]; users: Record<string, any>[]; total: number; page: number; limit: number }> {
+    const result = await this.usersService.listAllPaginated(role, +page, +limit);
+    return { ...result, users: result.items };
   }
 
   // ── Admin: suspend or activate user ─────────────────────────────
@@ -55,11 +70,11 @@ export class UsersController {
   @Roles(Role.ADMIN)
   async updateStatus(
     @Param('id') id: string,
-    @Body() body: { isSuspended?: boolean },
+    @Body() dto: UpdateUserStatusDto,
   ) {
-    if (body.isSuspended === true) {
-      await this.usersService.suspendUser(id);
-    } else if (body.isSuspended === false) {
+    if (dto.isSuspended) {
+      await this.usersService.suspendUser(id, dto.reason);
+    } else {
       await this.usersService.activateUser(id);
     }
     const user = await this.usersService.findById(id);

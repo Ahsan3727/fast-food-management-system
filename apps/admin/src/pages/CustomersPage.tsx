@@ -14,26 +14,31 @@ import toast from 'react-hot-toast';
 
 export default function CustomersPage() {
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 25;
   const [suspendTarget, setSuspendTarget] = useState<any | null>(null);
   const qc = useQueryClient();
   const { user } = useAdminStore();
   const isAdmin = user?.role === 'admin';
 
   const {
-    data: rawCustomers,
-    isLoading,
+    data: customerPage,
     isError,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.customers.all(),
+    queryKey: queryKeys.customers.all(`page-${page}`),
     queryFn: async () => {
-      const res = await api.get('/users?role=customer');
-      return unwrapList(res.data);
+      const res = await api.get(`/users?role=customer&page=${page}&limit=${limit}`);
+      const items = unwrapList(res.data);
+      const total = typeof res.data?.total === 'number' ? res.data.total : items.length;
+      return { items, total };
     },
     staleTime: 30_000,
   });
 
-  const customers: any[] = useMemo(() => unwrapList(rawCustomers), [rawCustomers]);
+  const customers: any[] = useMemo(() => customerPage?.items ?? [], [customerPage]);
+  const totalCustomers = customerPage?.total ?? customers.length;
+  const totalPages = Math.max(1, Math.ceil(totalCustomers / limit));
 
   const suspendMutation = useMutation({
     mutationFn: async ({ id, isSuspended, reason }: { id: string; isSuspended: boolean; reason: string }) => {
@@ -78,7 +83,7 @@ export default function CustomersPage() {
     <div className="page">
       <PageHeader
         title="Customer Directory"
-        subtitle={`Showing ${filtered.length} of ${customers.length} registered customers`}
+        subtitle={`Showing ${filtered.length} of ${totalCustomers} registered customers (Page ${page} of ${totalPages})`}
         actions={
           <div style={{ position: 'relative', width: 280 }}>
             <input
@@ -284,6 +289,32 @@ export default function CustomersPage() {
               }
             }
           `}</style>
+
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Page {page} of {totalPages} ({totalCustomers} customers)
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="btn btn-ghost btn-sm"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 
