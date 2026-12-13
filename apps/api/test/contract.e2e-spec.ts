@@ -88,7 +88,26 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   };
 
   const mockUsersService = {
-    findById: jest.fn().mockResolvedValue({ _id: 'u1', name: 'Test User', role: Role.CUSTOMER }),
+    // JwtStrategy now hydrates the role/suspension state from the database on
+    // every request, so the mock must return the role that matches the token
+    // subject. Returning a fixed CUSTOMER role would make every admin/staff
+    // route fail with 403.
+    findById: jest.fn().mockImplementation(async (id: string) => {
+      const roles: Record<string, Role> = {
+        'admin-1': Role.ADMIN,
+        'staff-1': Role.STAFF,
+        'rider-1': Role.RIDER,
+        'cust-1': Role.CUSTOMER,
+        'u1': Role.CUSTOMER,
+      };
+      return {
+        _id: id,
+        name: 'Test User',
+        role: roles[id] ?? Role.CUSTOMER,
+        isSuspended: false,
+        isActive: true,
+      };
+    }),
     updateProfile: jest.fn().mockResolvedValue({ _id: 'u1', name: 'Updated' }),
     addAddress: jest.fn().mockResolvedValue({ _id: 'u1', savedAddresses: [] }),
     updateFcmToken: jest.fn().mockResolvedValue({ ok: true }),
@@ -364,6 +383,19 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   });
 
   describe('Users, Riders, and Uploads RBAC & validation', () => {
+    it('rejects NoSQL operator injection in query parameters', async () => {
+      const adminAuth = authHeader('admin-1', Role.ADMIN);
+
+      // Without DTO validation, qs parses this to { role: { $ne: null } } and it
+      // would be passed straight into the Mongo filter.
+      await request(app.getHttpServer())
+        .get('/v1/users?role[$ne]=x')
+        .set('Authorization', adminAuth)
+        .expect(400);
+
+      await request(app.getHttpServer()).get('/v1/menu?categoryId[$ne]=x').expect(400);
+    });
+
     it('enforces admin-only staff creation, suspension, and FCM token cleanup', async () => {
       const staffAuth = authHeader('staff-1', Role.STAFF);
       const adminAuth = authHeader('admin-1', Role.ADMIN);

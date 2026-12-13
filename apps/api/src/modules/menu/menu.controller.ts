@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { IsIn, IsMongoId, IsOptional, IsString, MaxLength } from 'class-validator';
 import { MenuService } from './menu.service';
 import {
   CreateCategoryDto,
@@ -11,6 +12,15 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@fastfood/shared-types';
+
+class ListMenuQueryDto {
+  @IsOptional() @IsMongoId() categoryId?: string;
+  @IsOptional() @IsIn(['true', 'false']) includeUnavailable?: string;
+}
+
+class SearchMenuQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+}
 
 @Controller('menu')
 export class MenuController {
@@ -52,12 +62,9 @@ export class MenuController {
 
   // ── Menu Items ─────────────────────────────
   @Get()
-  getMenu(
-    @Query('categoryId') categoryId?: string,
-    @Query('includeUnavailable') includeUnavailable?: string,
-  ) {
-    const include = includeUnavailable === 'true';
-    return this.menuService.getMenu(categoryId, include);
+  getMenu(@Query() query: ListMenuQueryDto) {
+    const include = query.includeUnavailable === 'true';
+    return this.menuService.getMenu(query.categoryId, include);
   }
 
   @Post()
@@ -82,8 +89,8 @@ export class MenuController {
   }
 
   @Get('search')
-  search(@Query('q') q: string) {
-    return this.menuService.searchMenu(q ?? '');
+  search(@Query() query: SearchMenuQueryDto) {
+    return this.menuService.searchMenu(query.q ?? '');
   }
 
   @Get(':id')

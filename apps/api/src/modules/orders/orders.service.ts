@@ -17,6 +17,7 @@ import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { UsersService } from '../users/users.service';
 import { RidersService } from '../riders/riders.module';
 import { RIDER_DISPATCH_QUEUE, JOB_DISPATCH_OFFER } from '../../jobs/rider-dispatch.processor';
+import { envFloat, envInt } from '../../common/env';
 
 function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371; // Earth radius in km
@@ -52,24 +53,34 @@ export class OrdersService {
       { new: true, upsert: true },
     );
 
-    // If first initialized (seq === 1), seed from highest existing order number
+    // First request after a fresh deploy: seed from the highest existing order
+    // number so we never reuse FD-N. The $max and second $inc make this safe if
+    // another request increments the counter while we are seeding.
     if (counter.seq === 1) {
       let highest = 1000;
       try {
-        const latest = await this.orderModel.findOne({}, { orderNumber: 1 }).sort({ createdAt: -1 }).lean();
-        if (latest?.orderNumber) {
-          const match = latest.orderNumber.match(/\d+$/);
-          if (match) highest = Math.max(highest, parseInt(match[0], 10));
-        }
+        const [latest] = await this.orderModel.aggregate([
+          { $match: { orderNumber: /^FD-\d+$/ } },
+          { $addFields: { seq: { $toInt: { $substrCP: ['$orderNumber', 3, 20] } } } },
+          { $sort: { seq: -1 } },
+          { $limit: 1 },
+        ]);
+        if (latest?.seq) highest = Math.max(highest, Number(latest.seq));
       } catch {
-        // Fallback to 1000 if empty
+        // Fallback to 1000 if the collection is empty or aggregation fails
       }
-      const seeded = await this.counterModel.findOneAndUpdate(
+
+      await this.counterModel.findOneAndUpdate(
         { _id: 'order_number' },
-        { $set: { seq: highest + 1 } },
-        { new: true },
+        { $max: { seq: highest } },
+        { new: true, upsert: true },
       );
-      return `FD-${seeded?.seq ?? (highest + 1)}`;
+      const next = await this.counterModel.findOneAndUpdate(
+        { _id: 'order_number' },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true },
+      );
+      return `FD-${next?.seq ?? highest + 1}`;
     }
 
     return `FD-${counter.seq}`;
@@ -83,16 +94,25 @@ export class OrdersService {
     notes?: string;
     idempotencyKey?: string;
   }) {
-    // Idempotency — prevent duplicate orders
-    if (body.idempotencyKey) {
-      const dup = await this.orderModel.findOne({ idempotencyKey: body.idempotencyKey }).lean();
+    // Idempotency — prevent duplicate orders. The lookup MUST be scoped to the
+    // customer, otherwise a client-supplied key could return another customer's
+    // order (address, items, total). Empty/whitespace keys are treated as absent
+    // so they cannot collide on the unique index.
+    const idempotencyKey = body.idempotencyKey?.trim() || undefined;
+    if (idempotencyKey && idempotencyKey.length > 128) {
+      throw new BadRequestException('Idempotency key is too long (max 128 characters)');
+    }
+    if (idempotencyKey) {
+      const dup = await this.orderModel
+        .findOne({ idempotencyKey, customerId })
+        .lean();
       if (dup) return dup;
     }
 
     // Validate delivery service area
-    const restaurantLat = parseFloat(process.env.RESTAURANT_LAT ?? '31.5204');
-    const restaurantLng = parseFloat(process.env.RESTAURANT_LNG ?? '74.3587');
-    const maxRadiusKm = parseFloat(process.env.MAX_DELIVERY_RADIUS_KM ?? '25');
+    const restaurantLat = envFloat(process.env.RESTAURANT_LAT, 31.5204);
+    const restaurantLng = envFloat(process.env.RESTAURANT_LNG, 74.3587);
+    const maxRadiusKm = envFloat(process.env.MAX_DELIVERY_RADIUS_KM, 25);
 
     const distanceKm = calculateHaversineDistanceKm(
       restaurantLat,
@@ -110,8 +130,8 @@ export class OrdersService {
     const { itemSnapshots, totalPaisa: subtotalPaisa } = await this.menuService.validateCartAndPrice(body.items);
 
     // Calculate delivery fee on server
-    const freeThreshold = parseInt(process.env.FREE_DELIVERY_OVER_PAISA ?? '100000', 10);
-    const standardFee = parseInt(process.env.DELIVERY_FEE_PAISA ?? '10000', 10);
+    const freeThreshold = envInt(process.env.FREE_DELIVERY_OVER_PAISA, 100000);
+    const standardFee = envInt(process.env.DELIVERY_FEE_PAISA, 10000);
     const deliveryFeePaisa = subtotalPaisa >= freeThreshold ? 0 : standardFee;
     const totalPaisa = subtotalPaisa + deliveryFeePaisa;
 
@@ -121,21 +141,36 @@ export class OrdersService {
     // Atomic order number
     const orderNumber = await this.getNextOrderNumber();
 
-    const order = await new this.orderModel({
-      orderNumber,
-      customerId,
-      status: OrderStatus.PLACED,
-      items: itemSnapshots,
-      subtotalPaisa,
-      deliveryFeePaisa,
-      totalPaisa,
-      deliveryAddress: body.deliveryAddress,
-      payment: { method: body.payment.method ?? PaymentMethod.COD, status: PaymentStatus.PENDING },
-      notes: body.notes,
-      idempotencyKey: body.idempotencyKey,
-      deliveryOtp: otp,
-      statusHistory: [{ status: OrderStatus.PLACED, by: customerId, at: new Date() }],
-    }).save();
+    let order: any;
+    try {
+      order = await new this.orderModel({
+        orderNumber,
+        customerId,
+        status: OrderStatus.PLACED,
+        items: itemSnapshots,
+        subtotalPaisa,
+        deliveryFeePaisa,
+        totalPaisa,
+        deliveryAddress: body.deliveryAddress,
+        payment: { method: body.payment.method ?? PaymentMethod.COD, status: PaymentStatus.PENDING },
+        notes: body.notes,
+        idempotencyKey,
+        deliveryOtp: otp,
+        statusHistory: [{ status: OrderStatus.PLACED, by: customerId, at: new Date() }],
+      }).save();
+    } catch (err) {
+      // Two identical requests can both pass the lookup above; the unique index
+      // on idempotencyKey then rejects one. Return the winning order to that
+      // client instead of surfacing a raw 500.
+      if ((err as { code?: number }).code === 11000 && idempotencyKey) {
+        const dup = await this.orderModel
+          .findOne({ idempotencyKey, customerId })
+          .lean();
+        if (dup) return dup;
+        throw new ConflictException('This order was already submitted');
+      }
+      throw err;
+    }
 
     // Notify restaurant via socket (include customer contact for admin live board)
     let customerName: string | undefined;
@@ -214,12 +249,14 @@ export class OrdersService {
 
   // ── Customer: list orders ──────────────────────────────
   async listForCustomer(customerId: string, page = 1, limit = 20) {
-    const skip = (page - 1) * Math.min(limit, 50);
+    const safePage = Math.max(1, Math.floor(page) || 1);
+    const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 20), 50);
+    const skip = (safePage - 1) * safeLimit;
     return this.orderModel
       .find({ customerId })
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Math.min(limit, 50))
+      .limit(safeLimit)
       .lean();
   }
 
@@ -281,12 +318,28 @@ export class OrdersService {
     }
 
     const previousStatus = order.status;
-    order.status = toStatus;
-    if (toStatus === OrderStatus.REJECTED && note) order.rejectionReason = note;
-    if (toStatus === OrderStatus.CANCELLED && note) order.cancellationReason = note;
-    if (toStatus === OrderStatus.DELIVERY_FAILED && note) (order as any).failureReason = note;
-    order.statusHistory.push({ status: toStatus, by: actorId, at: new Date(), note });
-    const saved = await order.save();
+    const set: Record<string, unknown> = { status: toStatus };
+    if (toStatus === OrderStatus.REJECTED && note) set.rejectionReason = note;
+    if (toStatus === OrderStatus.CANCELLED && note) set.cancellationReason = note;
+    if (toStatus === OrderStatus.DELIVERY_FAILED && note) set.failureReason = note;
+
+    // Compare-and-swap: only apply if the status is still the one we validated.
+    // Concurrent actors (e.g. staff accept + customer cancel) can no longer both
+    // write; the loser gets a clear 409 and can refresh.
+    const saved = await this.orderModel.findOneAndUpdate(
+      { _id: orderId, status: previousStatus },
+      {
+        $set: set,
+        $push: {
+          statusHistory: { status: toStatus, by: actorId, at: new Date(), note },
+        },
+      },
+      { new: true },
+    );
+
+    if (!saved) {
+      throw new ConflictException('Order status changed. Refresh and try again.');
+    }
 
     if (toStatus === OrderStatus.CANCELLED && previousStatus === OrderStatus.READY) {
       this.gateway.emitToAvailableRiders(SocketEvents.DELIVERY_REQUEST_CANCELLED, {
@@ -363,6 +416,13 @@ export class OrdersService {
 
   // ── Rider accept (ATOMIC — prevents race condition) ────
   async riderAccept(orderId: string, riderId: string) {
+    // A suspended/deleted rider may still hold a valid access token for up to
+    // 15 minutes; verify the account before assigning the delivery.
+    const rider = await this.usersService.findById(riderId);
+    if (rider.role !== Role.RIDER || rider.isSuspended) {
+      throw new ForbiddenException('Rider account is not active');
+    }
+
     const order = await this.orderModel.findOneAndUpdate(
       { _id: orderId, status: OrderStatus.READY, riderId: null },
       {
@@ -495,10 +555,21 @@ export class OrdersService {
       );
     }
 
-    order.status = OrderStatus.CANCELLED;
-    order.cancellationReason = reason;
-    order.statusHistory.push({ status: OrderStatus.CANCELLED, by: customerId, at: new Date(), note: reason });
-    const saved = await order.save();
+    // Compare-and-swap so a cancellation racing staff acceptance cannot both win.
+    const saved = await this.orderModel.findOneAndUpdate(
+      { _id: orderId, customerId, status: order.status },
+      {
+        $set: { status: OrderStatus.CANCELLED, cancellationReason: reason },
+        $push: {
+          statusHistory: { status: OrderStatus.CANCELLED, by: customerId, at: new Date(), note: reason },
+        },
+      },
+      { new: true },
+    );
+
+    if (!saved) {
+      throw new ConflictException('Order status changed. Please refresh before cancelling.');
+    }
 
     // Emit to order room (so customer on tracking screen updates) & restaurant
     this.gateway.emitToOrder(saved._id.toString(), SocketEvents.ORDER_STATUS, {
@@ -688,10 +759,10 @@ export class OrdersService {
         orderNumber,
         totalPaisa: order.totalPaisa,
         itemCount: order.items.length,
-        riderPayoutPaisa: parseInt(process.env.RIDER_PAYOUT_PAISA ?? '15000', 10),
+        riderPayoutPaisa: envInt(process.env.RIDER_PAYOUT_PAISA, 15000),
         pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
-        restaurantLat: parseFloat(process.env.RESTAURANT_LAT ?? '31.5204'),
-        restaurantLng: parseFloat(process.env.RESTAURANT_LNG ?? '74.3587'),
+        restaurantLat: envFloat(process.env.RESTAURANT_LAT, 31.5204),
+        restaurantLng: envFloat(process.env.RESTAURANT_LNG, 74.3587),
         deliveryAddress: {
           lat: order.deliveryAddress?.lat,
           lng: order.deliveryAddress?.lng,

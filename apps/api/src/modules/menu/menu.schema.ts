@@ -20,18 +20,19 @@ export class MenuItem {
   @Prop({ required: true, trim: true }) name: string;
   @Prop({ trim: true }) description?: string;
   @Prop({ required: true }) categoryId: string;
-  @Prop({ required: true, type: Number }) basePrice: number; // integer paisa
+  @Prop({ required: true, type: Number, min: 0 })
+  basePrice: number; // integer paisa
   @Prop() image?: string;
   @Prop() emoji?: string;
   @Prop({ default: true }) isAvailable: boolean;
   @Prop({
-    type: [{ label: String, price: Number }],
+    type: [{ label: String, price: { type: Number, min: 0 } }],
     default: [],
   })
   sizes: { label: string; price: number }[];
 
   @Prop({
-    type: [{ label: String, price: Number }],
+    type: [{ label: String, price: { type: Number, min: 0 } }],
     default: [],
   })
   addOns: { label: string; price: number }[];

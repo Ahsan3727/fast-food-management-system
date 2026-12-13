@@ -1,31 +1,38 @@
 # Production Dockerfile for FastFood NestJS API
-FROM node:20-slim
+# Builds from source in a separate stage so the image can never ship stale dist/.
 
+# ── Build stage ────────────────────────────────
+FROM node:20-slim AS build
+WORKDIR /app
+RUN corepack enable
+
+COPY . .
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @fastfood/shared-types build \
+ && pnpm --filter @fastfood/utils build \
+ && pnpm --filter @fastfood/api build
+
+# ── Runtime stage ──────────────────────────────
+FROM node:20-slim
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=8080
 ENV NODE_PATH=/app/apps/api/node_modules
 
-# Install dumb-init to handle process signals cleanly
-RUN apt-get update && apt-get install -y --no-install-recommends dumb-init && rm -rf /var/lib/apt/lists/*
+# dumb-init forwards SIGTERM so enableShutdownHooks() can drain connections.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends dumb-init \
+ && rm -rf /var/lib/apt/lists/*
 
-# Copy pre-compiled shared packages
-COPY packages/ ./packages/
+COPY --from=build /app /app
+RUN chown -R node:node /app
 
-# Install dependencies for shared-types (zod)
-WORKDIR /app/packages/shared-types
-RUN npm install --omit=dev --no-audit
+USER node
+EXPOSE 8080
 
-# Install ONLY production dependencies for the API
-WORKDIR /app/apps/api
-COPY apps/api/package.json apps/api/package-lock.json ./
-RUN npm ci --omit=dev --no-audit
-
-# Copy the pre-compiled NestJS JavaScript distribution
-COPY apps/api/dist ./dist
-
-EXPOSE 5000 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/main.js"]
+CMD ["node", "apps/api/dist/main.js"]

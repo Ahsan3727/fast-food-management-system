@@ -202,11 +202,14 @@ export class AuthService {
       return;
     }
 
-    if (!isProd || allowDevLog) {
-      console.log(`[AUTH OTP] SMS verification code for ${phone}: ${code}`);
+    if (!isProd) {
+      this.logger.warn(`[AUTH OTP] SMS verification code for ${phone}: ${code}`);
       return;
     }
 
+    if (allowDevLog) {
+      this.logger.error('ALLOW_DEV_OTP_LOG is ignored in production. Configure Twilio or SMS_WEBHOOK_URL.');
+    }
     this.logger.error('No SMS provider configured (set TWILIO_* or SMS_WEBHOOK_URL)');
     throw new ServiceUnavailableException('SMS verification service is currently unavailable.');
   }
@@ -298,21 +301,19 @@ export class AuthService {
 
   // ── Refresh Token Rotation ─────────────────────────────
   async refresh(oldToken: string) {
+    // Atomic rotation: exactly one concurrent refresh can consume the token.
+    // The old read-then-delete version let two parallel requests both mint new
+    // refresh tokens from the same token.
     const record = await this.refreshTokenModel
-      .findOne({ tokenHash: this.hashToken(oldToken) })
+      .findOneAndDelete({
+        tokenHash: this.hashToken(oldToken),
+        expiresAt: { $gt: new Date() },
+      })
       .exec();
 
     if (!record) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException('Invalid or expired refresh token');
     }
-
-    if (record.expiresAt < new Date()) {
-      await this.refreshTokenModel.deleteOne({ _id: record._id });
-      throw new UnauthorizedException('Refresh token expired');
-    }
-
-    // Delete old token (rotation)
-    await this.refreshTokenModel.deleteOne({ _id: record._id });
 
     const user = await this.usersService.findById(record.userId);
     if (user.isSuspended) {

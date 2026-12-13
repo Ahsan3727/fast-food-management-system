@@ -42,7 +42,7 @@ function build(
   const refreshModel: any = function () {
     return { save: jest.fn().mockResolvedValue(undefined) };
   };
-  refreshModel.findOne = jest.fn().mockReturnValue({
+  refreshModel.findOneAndDelete = jest.fn().mockReturnValue({
     exec: jest.fn().mockResolvedValue(overrides.refreshRecord ?? null),
   });
   refreshModel.deleteOne = jest.fn().mockResolvedValue({});

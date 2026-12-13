@@ -1,11 +1,10 @@
 node_modules
+**/node_modules
 .git
 .turbo
 .agents
 *.log
 .env
 .env.*
-apps/admin
-apps/customer
-apps/rider
 CustomerApp
+**/dist

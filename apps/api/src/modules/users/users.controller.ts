@@ -1,10 +1,18 @@
 import { Controller, Get, Patch, Delete, Body, UseGuards, Request, Post, Query, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@fastfood/shared-types';
 import { UpdateProfileDto, UpdateAddressDto, UpdateFcmTokenDto, UpdateUserStatusDto, CreateStaffDto } from './users.dto';
+
+class ListUsersQueryDto {
+  @IsOptional() @IsEnum(Role) role?: Role;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
+}
 
 @UseGuards(JwtAuthGuard)
 @Controller('users')
@@ -56,11 +64,13 @@ export class UsersController {
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF)
   async listUsers(
-    @Query('role') role?: string,
-    @Query('page') page = 1,
-    @Query('limit') limit = 50,
+    @Query() query: ListUsersQueryDto,
   ): Promise<{ items: Record<string, any>[]; users: Record<string, any>[]; total: number; page: number; limit: number }> {
-    const result = await this.usersService.listAllPaginated(role, +page, +limit);
+    const result = await this.usersService.listAllPaginated(
+      query.role,
+      query.page ?? 1,
+      query.limit ?? 50,
+    );
     return { ...result, users: result.items };
   }
 

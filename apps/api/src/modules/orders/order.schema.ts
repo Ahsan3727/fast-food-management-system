@@ -30,13 +30,13 @@ export class Order {
     lineTotalPaisa: number;
   }[];
 
-  @Prop({ default: 0 })
+  @Prop({ default: 0, min: 0 })
   subtotalPaisa: number;
 
-  @Prop({ default: 0 })
+  @Prop({ default: 0, min: 0 })
   deliveryFeePaisa: number;
 
-  @Prop({ required: true })
+  @Prop({ required: true, min: 0 })
   totalPaisa: number; // integer paisa — never decimals
 
   @Prop({ type: Object, required: true })
@@ -66,8 +66,10 @@ export class Order {
   @Prop({ default: 0 })
   deliveryOtpAttempts: number;
 
-  // Idempotency key — prevents duplicate orders
-  @Prop({ unique: true, sparse: true })
+  // Idempotency key — prevents duplicate orders. Uniqueness is enforced per
+  // customer by the compound partial index below, not globally: two customers
+  // may legitimately generate the same client-side key.
+  @Prop()
   idempotencyKey?: string;
 
   @Prop({ type: Array, default: [] })
@@ -85,3 +87,14 @@ export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ customerId: 1, createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
 OrderSchema.index({ riderId: 1, status: 1 });
+// Analytics aggregates filter on createdAt alone. The compound indexes above
+// cannot serve a range on their second field, so without this each dashboard
+// load scans the whole collection.
+OrderSchema.index({ createdAt: -1 });
+
+// Partial index: only orders that actually carry a key are indexed, so the
+// (large) set of legacy/key-less orders never collides on a null value.
+OrderSchema.index(
+  { customerId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $exists: true } } },
+);

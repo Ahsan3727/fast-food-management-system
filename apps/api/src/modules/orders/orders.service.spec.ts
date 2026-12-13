@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { OrderStatus } from '@fastfood/shared-types';
 
 jest.mock('@nestjs/bullmq', () => ({
@@ -44,6 +44,17 @@ function buildService(overrides: {
       };
     }
     return null;
+  });
+  // Default compare-and-swap behaviour: apply $set/$push to the existing order.
+  // Individual tests override this when they need a conflict (null) response.
+  orderModel.findOneAndUpdate = jest.fn().mockImplementation(async (_filter: any, update: any) => {
+    if (!overrides.existingOrder) return null;
+    const doc: any = { ...overrides.existingOrder };
+    if (update?.$set) Object.assign(doc, update.$set);
+    if (update?.$push?.statusHistory) {
+      doc.statusHistory = [...(doc.statusHistory ?? []), update.$push.statusHistory];
+    }
+    return doc;
   });
 
   const counterModel: any = {
@@ -143,6 +154,73 @@ describe('OrdersService (Phase 1)', () => {
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
+
+    it('scopes the idempotency lookup to the requesting customer', async () => {
+      const { service, orderModel } = buildService();
+
+      await service.create('cust-1', {
+        items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
+        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+        payment: { method: 'cod' },
+        idempotencyKey: 'idem-123',
+      });
+
+      // Without customerId, a key sent by customer B would return customer A's order.
+      expect(orderModel.findOne).toHaveBeenCalledWith({
+        idempotencyKey: 'idem-123',
+        customerId: 'cust-1',
+      });
+    });
+
+    it('rejects an unreasonably long idempotency key before it reaches MongoDB', async () => {
+      const { service } = buildService();
+
+      await expect(
+        service.create('cust-1', {
+          items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
+          deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+          payment: { method: 'cod' },
+          idempotencyKey: 'x'.repeat(129),
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('returns the winning order when two identical requests race on the unique key', async () => {
+      const { service, orderModel } = buildService();
+      const winner = { _id: 'order-winner', idempotencyKey: 'idem-race' };
+
+      // First lookup misses, the insert loses the race (duplicate key 11000),
+      // and the second lookup finds the order the other request created.
+      orderModel.findOne = jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(winner),
+      });
+      orderModel.mockImplementationOnce(() => ({
+        save: jest.fn().mockRejectedValue({ code: 11000 }),
+      }));
+
+      const result = await service.create('cust-1', {
+        items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
+        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+        payment: { method: 'cod' },
+        idempotencyKey: 'idem-race',
+      });
+
+      expect(result).toBe(winner);
+    });
+
+    it('normalises NaN pagination instead of calling skip(NaN)', async () => {
+      const { service, orderModel } = buildService();
+      const lean = jest.fn().mockResolvedValue([]);
+      const limit = jest.fn().mockReturnValue({ lean });
+      const skip = jest.fn().mockReturnValue({ limit });
+      const sort = jest.fn().mockReturnValue({ skip });
+      orderModel.find = jest.fn().mockReturnValue({ sort });
+
+      await service.listForCustomer('cust-1', Number.NaN, Number.NaN);
+
+      expect(skip).toHaveBeenCalledWith(0);
+      expect(limit).toHaveBeenCalledWith(20);
+    });
   });
 
   describe('cancel()', () => {
@@ -196,6 +274,21 @@ describe('OrdersService (Phase 1)', () => {
         service.cancel('order-123', 'cust-other', 'Changed my mind'),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
+
+    it('returns a conflict when the order changed between read and cancel', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        customerId: 'cust-1',
+        status: OrderStatus.PLACED,
+        statusHistory: [],
+      };
+      const { service, orderModel } = buildService({ existingOrder });
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue(null);
+
+      await expect(
+        service.cancel('order-123', 'cust-1', 'Changed my mind'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
   });
 
   describe('Security, State Machine & Delivery OTP Hardening', () => {
@@ -226,6 +319,39 @@ describe('OrdersService (Phase 1)', () => {
       await expect(
         service.transition('order-123', OrderStatus.RIDER_ASSIGNED, 'admin-1', 'admin' as any),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('does not let a rider claim READY -> RIDER_ASSIGNED through transition()', async () => {
+      // Regression: this path changed status without setting riderId, orphaning
+      // the order. Assignment must go through /accept or /assign-rider.
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.READY,
+        statusHistory: [],
+      };
+      const { service } = buildService({ existingOrder });
+
+      await expect(
+        service.transition('order-123', OrderStatus.RIDER_ASSIGNED, 'rider-1', 'rider' as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('returns a conflict when two actors transition the same order concurrently', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        status: OrderStatus.READY,
+        statusHistory: [],
+      };
+      const { service, orderModel } = buildService({ existingOrder });
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue(null);
+
+      await expect(
+        service.transition('order-123', OrderStatus.CANCELLED, 'staff-1', 'staff' as any, 'Kitchen out'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('allows STAFF to cancel an order in READY status and cancels rider offers', async () => {

@@ -1,5 +1,5 @@
 import { Controller, Post, Body, Request, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { IsString, MinLength, MaxLength, IsOptional } from 'class-validator';
@@ -30,7 +30,7 @@ export class AuthController {
   // ── Admin / Rider login with password ────────────────
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto.identifier, dto.password);
   }
@@ -38,14 +38,14 @@ export class AuthController {
   // ── Phone OTP endpoints (Guest/Customer Identity) ─────
   @Post('otp/request')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
   async requestOtp(@Body() dto: RequestOtpDto) {
     return this.authService.requestOtp(dto.phone);
   }
 
   @Post('otp/verify')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
   async verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.authService.verifyOtp(dto.phone, dto.code, dto.name);
   }

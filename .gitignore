@@ -7,6 +7,10 @@ node_modules/
 apps/customer/dist/
 apps/rider/dist/
 apps/admin/dist/
+apps/api/dist/
+packages/shared-types/dist/
+packages/utils/dist/
+*.tsbuildinfo
 build/
 .next/
 
@@ -14,7 +18,11 @@ build/
 .env
 .env.*
 !.env.example
-!.env.production
+# Only the three frontends' public build-time env files are safe to track.
+# Never un-ignore apps/api/.env* (it contains server secrets).
+!apps/customer/.env.production
+!apps/admin/.env.production
+!apps/rider/.env.production
 
 # Android keystores - NEVER COMMIT
 keystores/
