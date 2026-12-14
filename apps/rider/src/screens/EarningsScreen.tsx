@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import QRCode from 'react-qr-code';
 import api from '@/lib/api';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
@@ -27,6 +28,13 @@ export default function EarningsScreen() {
   const { data: dashboard } = useQuery({
     queryKey: ['rider-dashboard'],
     queryFn: () => api.get('/riders/dashboard').then(r => r.data),
+  });
+
+  const { data: settlementQr } = useQuery({
+    queryKey: ['rider-settlement-qr'],
+    queryFn: () => api.get('/riders/settlement-qr').then(r => r.data),
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
   });
 
   const unsettledCash = dashboard?.unsettledCashPaisa ?? 0;
@@ -122,6 +130,49 @@ export default function EarningsScreen() {
           </p>
         </div>
 
+        {/* Settlement QR */}
+        <div
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: 20,
+            marginBottom: 16,
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--subtle)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <Icon name="qr" size={16} />
+            <span>Cash Settlement QR</span>
+          </div>
+
+          {settlementQr?.token ? (
+            <>
+              <div
+                style={{
+                  background: '#fff',
+                  padding: 12,
+                  borderRadius: 12,
+                  display: 'inline-block',
+                  marginTop: 12,
+                }}
+              >
+                <QRCode value={settlementQr.token} size={170} />
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '12px 0 0', lineHeight: 1.45 }}>
+                {unsettledCash > 0
+                  ? 'Show this QR to the manager when handing over cash. They scan it and your exact balance is settled — no counting or typing.'
+                  : 'No cash to settle right now. You can still show this QR to confirm your balance is clear.'}
+              </p>
+              <div style={{ fontSize: 11, color: 'var(--subtle)', marginTop: 6 }}>
+                Code refreshes automatically. If the manager scans an old screenshot, ask them to scan again.
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--subtle)', marginTop: 12 }}>Loading QR…</div>
+          )}
+        </div>
+
         {/* Fixed Salary & Deliveries */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
           <div
@@ -198,9 +249,9 @@ export default function EarningsScreen() {
           <p style={{ fontSize: 13, color: 'var(--subtle)', margin: 0, lineHeight: 1.5 }}>
             1. Every time you enter a customer's OTP, the cash collected is logged in your ledger.
             <br />
-            2. When returning to the restaurant, hand the cash to the store manager.
+            2. When returning to the restaurant, show your Settlement QR to the manager.
             <br />
-            3. The manager clicks "Settle Cash" in the Admin Portal, resetting your cash ledger to Rs. 0.
+            3. The manager scans it and your cash ledger resets to Rs. 0 automatically.
           </p>
         </div>
       </div>

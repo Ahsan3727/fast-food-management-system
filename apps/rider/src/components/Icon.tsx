@@ -35,7 +35,8 @@ export type IconName =
   | 'flame'
   | 'users'
   | 'sparkle'
-  | 'device';
+  | 'device'
+  | 'qr';
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   name: IconName;
@@ -237,6 +238,15 @@ export const Icon: React.FC<IconProps> = ({ name, size = 20, className = '', sty
         <>
           <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
           <path d="M12 18h.01" />
+        </>
+      )}
+      {name === 'qr' && (
+        <>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <path d="M14 14h3v3h-3z" />
+          <path d="M21 14v3M14 21h3M21 21h.01" />
         </>
       )}
       {name === 'sparkle' && (

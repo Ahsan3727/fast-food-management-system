@@ -8,6 +8,7 @@ import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SettleDialog } from '@/components/ui/SettleDialog';
+import { ScanSettlementDialog } from '@/components/ui/ScanSettlementDialog';
 import { SuspendDialog } from '@/components/ui/SuspendDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -19,6 +20,7 @@ export default function RidersPage() {
   const isAdmin = user?.role === 'admin';
 
   const [settleTarget, setSettleTarget] = useState<any | null>(null);
+  const [showScan, setShowScan] = useState(false);
   const [suspendTarget, setSuspendTarget] = useState<any | null>(null);
   const [salaryTarget, setSalaryTarget] = useState<any | null>(null);
   const [salaryInput, setSalaryInput] = useState('');
@@ -150,15 +152,26 @@ export default function RidersPage() {
         subtitle="Live delivery personnel status and cash collection reconciliation"
         actions={
           isAdmin ? (
-            <button
-              type="button"
-              onClick={() => setShowAddStaff(true)}
-              className="btn btn-primary"
-              style={{ fontWeight: 700 }}
-            >
-              <Icon name="plus" size={16} />
-              <span>Add Rider / Staff</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowScan(true)}
+                className="btn btn-primary"
+                style={{ fontWeight: 700 }}
+              >
+                <Icon name="qr" size={16} />
+                <span>Scan Rider QR</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddStaff(true)}
+                className="btn btn-ghost"
+                style={{ fontWeight: 700 }}
+              >
+                <Icon name="plus" size={16} />
+                <span>Add Rider / Staff</span>
+              </button>
+            </>
           ) : undefined
         }
       />
@@ -469,6 +482,9 @@ export default function RidersPage() {
         history={settlementsData?.settlements ?? []}
         historyLoading={settlementsLoading}
       />
+
+      {/* Scan Rider Settlement QR */}
+      <ScanSettlementDialog isOpen={showScan} onClose={() => setShowScan(false)} />
 
       {/* Set Fixed Salary Dialog */}
       {salaryTarget && (

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Role } from '@fastfood/shared-types';
 import { RidersService } from './riders.module';
 
 describe('RidersService', () => {
@@ -20,8 +21,20 @@ describe('RidersService', () => {
     const usersService: any = {
       setOnlineStatus: jest.fn(),
       findManyByIds: jest.fn().mockResolvedValue([{ _id: 'admin-1', name: 'Boss' }]),
+      findById: jest.fn().mockResolvedValue({
+        _id: 'rider-1',
+        name: 'Rider One',
+        phone: '+923001234567',
+        role: Role.RIDER,
+      }),
     };
-    return { service: new RidersService(riderModel, usersService), riderModel, usersService };
+    const config: any = { get: jest.fn().mockReturnValue('test-secret') };
+    return {
+      service: new RidersService(riderModel, usersService, config),
+      riderModel,
+      usersService,
+      config,
+    };
   }
 
   describe('settleRider', () => {
@@ -128,6 +141,93 @@ describe('RidersService', () => {
         totalDeliveries: 0,
         settlements: [],
       });
+    });
+  });
+
+  describe('settlement QR', () => {
+    it('signs a rider QR that previews the exact ledger balance', async () => {
+      const { service } = build(
+        { userId: 'rider-1', unsettledCashPaisa: 45000, fixedSalaryPaisa: 2500000, totalDeliveries: 9 },
+        null,
+      );
+
+      const { token, expiresAt } = service.createSettlementQr('rider-1');
+      expect(token.split('.')).toHaveLength(2);
+      expect(new Date(expiresAt).getTime()).toBeGreaterThan(Date.now());
+
+      await expect(service.previewSettlementQr(token)).resolves.toEqual({
+        userId: 'rider-1',
+        name: 'Rider One',
+        phone: '+923001234567',
+        unsettledCashPaisa: 45000,
+        fixedSalaryPaisa: 2500000,
+        totalDeliveries: 9,
+      });
+    });
+
+    it('rejects a tampered token', async () => {
+      const { service } = build();
+      const [payload] = service.createSettlementQr('rider-1').token.split('.');
+      await expect(service.previewSettlementQr(`${payload}.forged`)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects an expired token', async () => {
+      const { service } = build();
+      jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      const { token } = service.createSettlementQr('rider-1');
+      jest.setSystemTime(new Date('2026-01-01T00:31:00.000Z'));
+      await expect(service.previewSettlementQr(token)).rejects.toBeInstanceOf(BadRequestException);
+      jest.useRealTimers();
+    });
+
+    it('settles the full outstanding balance and records a QR audit entry', async () => {
+      const { service, riderModel } = build(
+        { userId: 'rider-1', unsettledCashPaisa: 45000 },
+        null,
+      );
+      riderModel.findOneAndUpdate.mockResolvedValue({
+        userId: 'rider-1',
+        unsettledCashPaisa: 0,
+        totalDeliveries: 9,
+      });
+      const { token } = service.createSettlementQr('rider-1');
+
+      const res = await service.settleBySettlementQr(token, 'admin-1');
+
+      expect(res).toEqual({
+        userId: 'rider-1',
+        settledAmountPaisa: 45000,
+        unsettledCashPaisa: 0,
+        alreadySettled: false,
+      });
+      expect(riderModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { userId: 'rider-1', unsettledCashPaisa: { $gte: 45000 } },
+        expect.objectContaining({
+          $push: {
+            settlements: expect.objectContaining({
+              amountPaisa: 45000,
+              settledBy: 'admin-1',
+              note: 'Settlement QR',
+            }),
+          },
+        }),
+        { new: true },
+      );
+    });
+
+    it('does not settle twice when the rider has nothing outstanding', async () => {
+      const { service, riderModel } = build({ userId: 'rider-1', unsettledCashPaisa: 0 }, null);
+      const { token } = service.createSettlementQr('rider-1');
+      const res = await service.settleBySettlementQr(token, 'admin-1');
+      expect(res).toEqual({
+        userId: 'rider-1',
+        settledAmountPaisa: 0,
+        unsettledCashPaisa: 0,
+        alreadySettled: true,
+      });
+      expect(riderModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
   });
 });
