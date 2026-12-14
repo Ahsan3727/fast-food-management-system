@@ -339,7 +339,6 @@ function AdminLayout() {
                 background: 'var(--bg-sunken)',
                 color: 'var(--text)',
                 fontSize: 13,
-                outline: 'none',
               }}
             />
             <span

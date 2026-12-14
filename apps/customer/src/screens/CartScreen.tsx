@@ -136,7 +136,7 @@ export default function CartScreen() {
       </header>
 
       {/* Main item list */}
-      <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {items.map(item => {
             const key = lineKey(item);
@@ -332,13 +332,15 @@ export default function CartScreen() {
           padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
           background: 'var(--surface)',
           borderTop: '1px solid var(--border)',
-          boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
+          boxShadow: 'var(--shadow-nav)',
         }}
       >
         <button
           onClick={() => navigate('/checkout')}
           style={{
             width: '100%',
+            maxWidth: 688,
+            margin: '0 auto',
             height: 52,
             borderRadius: 12,
             background: 'var(--action-bg)',

@@ -109,7 +109,7 @@ export function DeliveryRequestSheet({
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'center',
-        zIndex: 40,
+        zIndex: 'var(--z-sheet)',
         padding: 0,
       }}
     >

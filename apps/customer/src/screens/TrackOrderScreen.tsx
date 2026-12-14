@@ -188,7 +188,7 @@ export default function TrackOrderScreen() {
       </header>
 
       {/* Main Content */}
-      <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
         {/* Map View */}
         <div
           style={{
@@ -228,9 +228,9 @@ export default function TrackOrderScreen() {
               position: 'absolute',
               top: 10,
               left: 10,
-              zIndex: 1000,
-              background: 'rgba(28,25,23,0.85)',
-              color: '#fff',
+              zIndex: 1,
+              background: 'var(--toast-bg)',
+              color: 'var(--toast-fg)',
               padding: '4px 10px',
               borderRadius: 8,
               fontSize: 11,
@@ -245,7 +245,7 @@ export default function TrackOrderScreen() {
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: '#4ade80',
+                background: 'var(--ok)',
               }}
             />
             {riderPos ? 'Live Rider GPS Connected' : 'Waiting for live rider GPS'}
@@ -348,8 +348,8 @@ export default function TrackOrderScreen() {
                       color: isCompleted ? 'var(--action-fg)' : 'var(--subtle)',
                       display: 'grid',
                       placeItems: 'center',
-                      boxShadow: isCurrent ? '0 0 0 5px rgba(194,65,12,0.25)' : 'none',
-                      transition: 'all 0.2s ease',
+                      boxShadow: isCurrent ? '0 0 0 5px var(--ring-brand)' : 'none',
+                      transition: 'background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast)',
                     }}
                   >
                     <Icon name={step.icon} size={16} />
@@ -475,11 +475,11 @@ export default function TrackOrderScreen() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.65)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            zIndex: 1000,
+            zIndex: 'var(--z-scrim)',
           }}
         >
           <div
@@ -490,7 +490,7 @@ export default function TrackOrderScreen() {
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,
               padding: 24,
-              boxShadow: '0 -8px 24px rgba(0,0,0,0.2)',
+              boxShadow: 'var(--shadow-3)',
             }}
           >
             <h3 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 12px', color: 'var(--text)' }}>
@@ -544,7 +544,7 @@ export default function TrackOrderScreen() {
                   borderRadius: 10,
                   border: 'none',
                   background: 'var(--bad)',
-                  color: '#fff',
+                  color: 'var(--on-danger)',
                   fontWeight: 700,
                   fontSize: 14,
                   cursor: 'pointer',

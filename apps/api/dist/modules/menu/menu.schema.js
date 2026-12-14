@@ -68,7 +68,7 @@ __decorate([
     __metadata("design:type", String)
 ], MenuItem.prototype, "categoryId", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ required: true, type: Number }),
+    (0, mongoose_1.Prop)({ required: true, type: Number, min: 0 }),
     __metadata("design:type", Number)
 ], MenuItem.prototype, "basePrice", void 0);
 __decorate([
@@ -85,14 +85,14 @@ __decorate([
 ], MenuItem.prototype, "isAvailable", void 0);
 __decorate([
     (0, mongoose_1.Prop)({
-        type: [{ label: String, price: Number }],
+        type: [{ label: String, price: { type: Number, min: 0 } }],
         default: [],
     }),
     __metadata("design:type", Array)
 ], MenuItem.prototype, "sizes", void 0);
 __decorate([
     (0, mongoose_1.Prop)({
-        type: [{ label: String, price: Number }],
+        type: [{ label: String, price: { type: Number, min: 0 } }],
         default: [],
     }),
     __metadata("design:type", Array)

@@ -48,7 +48,7 @@ export default function OrdersScreen() {
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 16px', color: 'var(--text)' }}>
           My Orders
         </h1>
@@ -77,7 +77,7 @@ export default function OrdersScreen() {
               fontWeight: segment === 'active' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
-              boxShadow: segment === 'active' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              boxShadow: segment === 'active' ? 'var(--shadow-1)' : 'none',
             }}
           >
             Active ({activeOrders.length})
@@ -94,7 +94,7 @@ export default function OrdersScreen() {
               fontWeight: segment === 'past' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
-              boxShadow: segment === 'past' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              boxShadow: segment === 'past' ? 'var(--shadow-1)' : 'none',
             }}
           >
             Past ({pastOrders.length})
@@ -114,6 +114,7 @@ export default function OrdersScreen() {
                 <div
                   key={order._id}
                   onClick={() => navigate(`/orders/${order._id}`)}
+                  className="pressable"
                   style={{
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',

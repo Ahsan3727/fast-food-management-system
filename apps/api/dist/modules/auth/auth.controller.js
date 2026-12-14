@@ -97,7 +97,7 @@ exports.AuthController = AuthController;
 __decorate([
     (0, common_1.Post)('login'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, common_1.UseGuards)(throttler_1.ThrottlerGuard),
+    (0, throttler_1.Throttle)({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [LoginDto]),
@@ -106,7 +106,7 @@ __decorate([
 __decorate([
     (0, common_1.Post)('otp/request'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, common_1.UseGuards)(throttler_1.ThrottlerGuard),
+    (0, throttler_1.Throttle)({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [RequestOtpDto]),
@@ -115,7 +115,7 @@ __decorate([
 __decorate([
     (0, common_1.Post)('otp/verify'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, common_1.UseGuards)(throttler_1.ThrottlerGuard),
+    (0, throttler_1.Throttle)({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [VerifyOtpDto]),

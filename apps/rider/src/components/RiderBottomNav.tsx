@@ -34,8 +34,9 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
         bottom: 0,
         left: 0,
         right: 0,
-        zIndex: 30,
-        height: 60,
+        zIndex: 'var(--z-sticky)',
+        height: 'calc(60px + env(safe-area-inset-bottom, 0px))',
+        boxShadow: 'var(--shadow-2)',
       }}
     >
       {TABS.map(tab => {

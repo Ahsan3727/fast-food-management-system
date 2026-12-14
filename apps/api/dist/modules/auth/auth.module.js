@@ -11,7 +11,6 @@ const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const passport_1 = require("@nestjs/passport");
 const mongoose_1 = require("@nestjs/mongoose");
-const throttler_1 = require("@nestjs/throttler");
 const config_1 = require("@nestjs/config");
 const auth_service_1 = require("./auth.service");
 const auth_controller_1 = require("./auth.controller");
@@ -28,14 +27,9 @@ exports.AuthModule = AuthModule = __decorate([
             users_module_1.UsersModule,
             passport_1.PassportModule,
             config_1.ConfigModule,
-            // Brute-force limits for login, otp, and delivery verification (per IP, in
-            // memory per process). Declared here, not in AppModule, so only the routes
-            // that opt in with @UseGuards(ThrottlerGuard) are limited; sockets and
-            // health checks are not.
-            throttler_1.ThrottlerModule.forRoot([
-                { name: 'auth-minute', ttl: 60_000, limit: 5 },
-                { name: 'auth-hour', ttl: 3_600_000, limit: 30 },
-            ]),
+            // Rate limits are configured globally in AppModule and tightened per route
+            // with @Throttle. Do not register a second ThrottlerModule here: it makes
+            // one config win unpredictably and leaves the other routes unthrottled.
             jwt_1.JwtModule.registerAsync({
                 imports: [config_1.ConfigModule],
                 useFactory: (cfg) => ({

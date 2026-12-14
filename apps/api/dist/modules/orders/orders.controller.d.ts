@@ -36,19 +36,21 @@ declare class AssignRiderDto {
 declare class CancelDto {
     reason: string;
 }
+declare class PaginationQueryDto {
+    page?: number;
+    limit?: number;
+}
+declare class ListOrdersQueryDto extends PaginationQueryDto {
+    status?: OrderStatus;
+}
+declare class AnalyticsQueryDto {
+    days?: number;
+}
 export declare class OrdersController {
     private readonly ordersService;
     constructor(ordersService: OrdersService);
-    createOrder(req: any, dto: CreateOrderDto, idempotencyKey?: string): Promise<(import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
-        _id: import("mongoose").Types.ObjectId;
-    }> & {
-        __v: number;
-    }) | (import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
-    }> & {
-        __v: number;
-    })>;
-    listMyOrders(req: any, page?: number, limit?: number): Promise<(import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
+    createOrder(req: any, dto: CreateOrderDto, idempotencyKey?: string): Promise<any>;
+    listMyOrders(req: any, query: PaginationQueryDto): Promise<(import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
@@ -99,7 +101,7 @@ export declare class OrdersController {
     }> & {
         __v: number;
     }>;
-    listAll(status?: OrderStatus, page?: number, limit?: number): Promise<{
+    listAll(query: ListOrdersQueryDto): Promise<{
         items: (import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
             _id: import("mongoose").Types.ObjectId;
         }> & {
@@ -129,7 +131,7 @@ export declare class OrdersController {
     }> & {
         __v: number;
     }>;
-    getAnalytics(days?: number): Promise<{
+    getAnalytics(query: AnalyticsQueryDto): Promise<{
         rangeDays: number;
         timezone: string;
         summary: {

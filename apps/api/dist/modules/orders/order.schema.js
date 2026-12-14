@@ -30,7 +30,9 @@ let Order = class Order {
     // OTP shown to customer, never sent to rider
     deliveryOtp;
     deliveryOtpAttempts;
-    // Idempotency key — prevents duplicate orders
+    // Idempotency key — prevents duplicate orders. Uniqueness is enforced per
+    // customer by the compound partial index below, not globally: two customers
+    // may legitimately generate the same client-side key.
     idempotencyKey;
     statusHistory;
 };
@@ -56,15 +58,15 @@ __decorate([
     __metadata("design:type", Array)
 ], Order.prototype, "items", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ default: 0 }),
+    (0, mongoose_1.Prop)({ default: 0, min: 0 }),
     __metadata("design:type", Number)
 ], Order.prototype, "subtotalPaisa", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ default: 0 }),
+    (0, mongoose_1.Prop)({ default: 0, min: 0 }),
     __metadata("design:type", Number)
 ], Order.prototype, "deliveryFeePaisa", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ required: true }),
+    (0, mongoose_1.Prop)({ required: true, min: 0 }),
     __metadata("design:type", Number)
 ], Order.prototype, "totalPaisa", void 0);
 __decorate([
@@ -100,7 +102,7 @@ __decorate([
     __metadata("design:type", Number)
 ], Order.prototype, "deliveryOtpAttempts", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ unique: true, sparse: true }),
+    (0, mongoose_1.Prop)(),
     __metadata("design:type", String)
 ], Order.prototype, "idempotencyKey", void 0);
 __decorate([
@@ -115,4 +117,11 @@ exports.OrderSchema = mongoose_1.SchemaFactory.createForClass(Order);
 exports.OrderSchema.index({ customerId: 1, createdAt: -1 });
 exports.OrderSchema.index({ status: 1, createdAt: -1 });
 exports.OrderSchema.index({ riderId: 1, status: 1 });
+// Analytics aggregates filter on createdAt alone. The compound indexes above
+// cannot serve a range on their second field, so without this each dashboard
+// load scans the whole collection.
+exports.OrderSchema.index({ createdAt: -1 });
+// Partial index: only orders that actually carry a key are indexed, so the
+// (large) set of legacy/key-less orders never collides on a null value.
+exports.OrderSchema.index({ customerId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $exists: true } } });
 //# sourceMappingURL=order.schema.js.map

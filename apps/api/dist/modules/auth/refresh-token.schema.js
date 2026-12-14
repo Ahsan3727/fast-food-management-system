@@ -36,4 +36,8 @@ exports.RefreshTokenSchema = mongoose_1.SchemaFactory.createForClass(RefreshToke
 // TTL index — MongoDB automatically deletes expired tokens
 exports.RefreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 exports.RefreshTokenSchema.index({ userId: 1 });
+// Refresh rotation looks tokens up by hash, so this must not be a collection
+// scan. The TTL index above keeps the collection small, but it cannot serve
+// the tokenHash predicate.
+exports.RefreshTokenSchema.index({ tokenHash: 1 });
 //# sourceMappingURL=refresh-token.schema.js.map

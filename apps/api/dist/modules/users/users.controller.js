@@ -14,12 +14,39 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersController = void 0;
 const common_1 = require("@nestjs/common");
+const class_transformer_1 = require("class-transformer");
+const class_validator_1 = require("class-validator");
 const users_service_1 = require("./users.service");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../auth/decorators/roles.decorator");
 const shared_types_1 = require("@fastfood/shared-types");
 const users_dto_1 = require("./users.dto");
+class ListUsersQueryDto {
+    role;
+    page;
+    limit;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(shared_types_1.Role),
+    __metadata("design:type", String)
+], ListUsersQueryDto.prototype, "role", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    __metadata("design:type", Number)
+], ListUsersQueryDto.prototype, "page", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(100),
+    __metadata("design:type", Number)
+], ListUsersQueryDto.prototype, "limit", void 0);
 let UsersController = class UsersController {
     usersService;
     constructor(usersService) {
@@ -51,8 +78,8 @@ let UsersController = class UsersController {
         return { user };
     }
     // ── Admin: list users by role (riders, customers, staff) ────────
-    async listUsers(role, page = 1, limit = 50) {
-        const result = await this.usersService.listAllPaginated(role, +page, +limit);
+    async listUsers(query) {
+        const result = await this.usersService.listAllPaginated(query.role, query.page ?? 1, query.limit ?? 50);
         return { ...result, users: result.items };
     }
     // ── Admin: suspend or activate user ─────────────────────────────
@@ -120,11 +147,9 @@ __decorate([
     (0, common_1.Get)(),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
-    __param(0, (0, common_1.Query)('role')),
-    __param(1, (0, common_1.Query)('page')),
-    __param(2, (0, common_1.Query)('limit')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:paramtypes", [ListUsersQueryDto]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "listUsers", null);
 __decorate([

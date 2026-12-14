@@ -257,7 +257,7 @@ export default function CheckoutScreen() {
       </header>
 
       <form onSubmit={handleSubmit(onSubmit)} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+        <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
           {/* Contact Information */}
           <div style={{ marginBottom: 20 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px', color: 'var(--text)' }}>
@@ -282,7 +282,6 @@ export default function CheckoutScreen() {
                     background: 'var(--surface)',
                     color: 'var(--text)',
                     fontSize: 16,
-                    outline: 'none',
                   }}
                   {...register('customerName', {
                     required: 'Name is required',
@@ -313,7 +312,6 @@ export default function CheckoutScreen() {
                     background: 'var(--surface)',
                     color: 'var(--text)',
                     fontSize: 16,
-                    outline: 'none',
                   }}
                   {...register('customerPhone', {
                     required: 'Phone number is required',
@@ -423,7 +421,6 @@ export default function CheckoutScreen() {
                   background: 'var(--surface)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                   resize: 'none',
                 }}
                 {...register('addressLine', {
@@ -458,7 +455,6 @@ export default function CheckoutScreen() {
                   background: 'var(--surface)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                 }}
                 {...register('landmark')}
               />
@@ -531,7 +527,7 @@ export default function CheckoutScreen() {
                     height: 36,
                     borderRadius: 10,
                     background: 'var(--action)',
-                    color: '#fff',
+                    color: 'var(--action-fg)',
                     display: 'grid',
                     placeItems: 'center',
                   }}
@@ -553,7 +549,7 @@ export default function CheckoutScreen() {
                   height: 20,
                   borderRadius: '50%',
                   background: 'var(--action)',
-                  color: '#fff',
+                  color: 'var(--action-fg)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
@@ -618,7 +614,7 @@ export default function CheckoutScreen() {
             padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
             background: 'var(--surface)',
             borderTop: '1px solid var(--border)',
-            boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
+            boxShadow: 'var(--shadow-nav)',
           }}
         >
           <button
@@ -626,6 +622,8 @@ export default function CheckoutScreen() {
             disabled={loading}
             style={{
               width: '100%',
+              maxWidth: 688,
+              margin: '0 auto',
               height: 52,
               borderRadius: 12,
               background: 'var(--action-bg)',

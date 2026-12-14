@@ -157,7 +157,7 @@ export default function OrdersPage() {
                 color: isSelected ? 'var(--chip-fg)' : 'var(--text)',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all var(--dur-fast)',
+                transition: 'background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast)',
               }}
             >
               <span>{label}</span>

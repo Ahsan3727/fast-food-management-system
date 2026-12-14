@@ -61,7 +61,6 @@ export function DeliveryOtpInput({
             fontFamily: 'monospace, monospace',
             letterSpacing: '0.4em',
             textAlign: 'center',
-            outline: 'none',
             boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)',
             transition: 'border-color var(--dur-fast)',
           }}

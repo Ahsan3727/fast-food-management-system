@@ -1,5 +1,12 @@
 import { MenuService } from './menu.service';
 import { CreateCategoryDto, UpdateCategoryDto, ReorderCategoriesDto, CreateMenuItemDto, UpdateMenuItemDto } from './menu.dto';
+declare class ListMenuQueryDto {
+    categoryId?: string;
+    includeUnavailable?: string;
+}
+declare class SearchMenuQueryDto {
+    q?: string;
+}
 export declare class MenuController {
     private readonly menuService;
     constructor(menuService: MenuService);
@@ -27,7 +34,7 @@ export declare class MenuController {
         deleted: boolean;
         _id: string;
     }>;
-    getMenu(categoryId?: string, includeUnavailable?: string): Promise<(import("mongoose").FlattenMaps<import("./menu.schema").MenuItemDocument> & Required<{
+    getMenu(query: ListMenuQueryDto): Promise<(import("mongoose").FlattenMaps<import("./menu.schema").MenuItemDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
@@ -47,7 +54,7 @@ export declare class MenuController {
     }> & {
         __v: number;
     }>;
-    search(q: string): Promise<(import("mongoose").FlattenMaps<import("./menu.schema").MenuItemDocument> & Required<{
+    search(query: SearchMenuQueryDto): Promise<(import("mongoose").FlattenMaps<import("./menu.schema").MenuItemDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
@@ -67,4 +74,5 @@ export declare class MenuController {
         _id: string;
     }>;
 }
+export {};
 //# sourceMappingURL=menu.controller.d.ts.map

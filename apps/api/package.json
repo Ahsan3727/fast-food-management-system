@@ -11,7 +11,8 @@
     "test": "jest",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed": "node seed.mjs",
-    "clear-orders": "node clear-orders.mjs"
+    "clear-orders": "node clear-orders.mjs",
+    "migrate:idempotency": "node scripts/migrate-idempotency-index.mjs"
   },
   "dependencies": {
     "@fastfood/shared-types": "file:../../packages/shared-types",
@@ -35,6 +36,7 @@
     "class-validator": "^0.14.1",
     "cloudinary": "^2.5.1",
     "compression": "^1.7.4",
+    "dotenv": "16.4.5",
     "express-mongo-sanitize": "^2.2.0",
     "firebase-admin": "^12.6.0",
     "helmet": "^8.0.0",

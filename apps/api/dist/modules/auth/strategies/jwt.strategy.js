@@ -14,24 +14,47 @@ const common_1 = require("@nestjs/common");
 const passport_1 = require("@nestjs/passport");
 const passport_jwt_1 = require("passport-jwt");
 const config_1 = require("@nestjs/config");
+const users_service_1 = require("../../users/users.service");
 let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(passport_jwt_1.Strategy) {
-    constructor(config) {
+    usersService;
+    constructor(config, usersService) {
         super({
             jwtFromRequest: passport_jwt_1.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
             secretOrKey: config.get('JWT_SECRET'),
         });
+        this.usersService = usersService;
     }
     async validate(payload) {
-        if (!payload.sub || !payload.role) {
+        if (!payload.sub) {
             throw new common_1.UnauthorizedException();
         }
-        return { sub: payload.sub, role: payload.role };
+        // Role and suspension come from the database, not the token: a suspended
+        // user or a demoted staff member loses access on the next request instead
+        // of keeping privileges until the access token expires.
+        let user;
+        try {
+            user = await this.usersService.findById(payload.sub);
+        }
+        catch (err) {
+            // Only "user no longer exists" should log the client out. A transient
+            // Mongo outage must surface as 500, otherwise every client treats it as
+            // an invalid session and discards its refresh token.
+            if (err instanceof common_1.NotFoundException) {
+                throw new common_1.UnauthorizedException();
+            }
+            throw err;
+        }
+        if (user.isSuspended || user.isActive === false) {
+            throw new common_1.UnauthorizedException('Account is not active');
+        }
+        return { sub: user._id.toString(), role: user.role };
     }
 };
 exports.JwtStrategy = JwtStrategy;
 exports.JwtStrategy = JwtStrategy = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [config_1.ConfigService])
+    __metadata("design:paramtypes", [config_1.ConfigService,
+        users_service_1.UsersService])
 ], JwtStrategy);
 //# sourceMappingURL=jwt.strategy.js.map

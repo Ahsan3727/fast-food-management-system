@@ -59,7 +59,7 @@ export default function HomeScreen() {
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
         {/* Header */}
         <div
           style={{
@@ -254,14 +254,15 @@ export default function HomeScreen() {
           </div>
 
           {isLoading ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="auto-grid">
               {[1, 2, 3, 4].map(n => <SkeletonCard key={n} />)}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="auto-grid">
               {menuItems.slice(0, 10).map((item: any) => (
                 <article
                   key={item._id}
+                  className="pressable"
                   style={{
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',
@@ -367,8 +368,8 @@ export default function HomeScreen() {
                         });
                       }}
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: 38,
+                        height: 38,
                         borderRadius: '50%',
                         background: item.isAvailable ? 'var(--action-bg)' : 'var(--bg-sunken)',
                         color: item.isAvailable ? 'var(--action-fg)' : 'var(--text-subtle)',
@@ -376,6 +377,7 @@ export default function HomeScreen() {
                         display: 'grid',
                         placeItems: 'center',
                         cursor: item.isAvailable ? 'pointer' : 'not-allowed',
+                        transition: 'transform var(--dur-press), background var(--dur-fast)',
                       }}
                       title={item.isAvailable ? 'Add to cart' : 'Sold out'}
                       aria-label={`Add ${item.name}`}

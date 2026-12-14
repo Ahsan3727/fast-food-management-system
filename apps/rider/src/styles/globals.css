@@ -10,6 +10,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--tint-bg);
+  color: var(--tint-fg);
 }
 
 body {
@@ -150,6 +156,11 @@ body {
 
 .input:focus {
   border-color: var(--focus);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .sr-only {

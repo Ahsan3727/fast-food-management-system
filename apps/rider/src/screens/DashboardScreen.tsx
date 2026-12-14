@@ -188,7 +188,7 @@ export default function DashboardScreen() {
             background: 'var(--surface)',
             border: `2px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
             marginBottom: 16,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+            boxShadow: 'var(--shadow-1)',
           }}
         >
           <div>
@@ -232,7 +232,7 @@ export default function DashboardScreen() {
                 cursor: 'pointer',
                 flexShrink: 0,
                 padding: 0,
-                transition: 'background 0.2s ease',
+                transition: 'background var(--dur-base) var(--ease)',
               }}
               aria-label="Toggle Online Duty Status"
             >
@@ -244,9 +244,9 @@ export default function DashboardScreen() {
                   width: 30,
                   height: 30,
                   borderRadius: '50%',
-                  background: '#fff',
+                  background: 'var(--stone-0)',
                   boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                  transition: 'left 0.2s cubic-bezier(0.2,0,0,1)',
+                  transition: 'left var(--dur-base) var(--ease)',
                 }}
               />
             </button>
@@ -352,7 +352,7 @@ export default function DashboardScreen() {
                   height: 52,
                   borderRadius: '50%',
                   background: 'var(--action)',
-                  color: '#fff',
+                  color: 'var(--action-fg)',
                   display: 'grid',
                   placeItems: 'center',
                   boxShadow: '0 4px 14px rgba(194,65,12,0.4)',
@@ -410,7 +410,7 @@ export default function DashboardScreen() {
                 padding: '10px 24px',
                 borderRadius: 10,
                 background: 'var(--action)',
-                color: '#fff',
+                color: 'var(--action-fg)',
                 fontSize: 13,
                 fontWeight: 700,
                 border: 'none',
