@@ -11,13 +11,13 @@ import { SkeletonRow } from '@/components/Skeleton';
 import { QK } from '@/api/queryKeys';
 import { useAuthStore } from '@/store/auth.store';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { OtpModal } from '@/components/OtpModal';
+import { GuestSignInModal } from '@/components/GuestSignInModal';
 
 export default function OrdersScreen() {
   const navigate = useNavigate();
   const [segment, setSegment] = useState<'active' | 'past'>('active');
-  const [showOtpModal, setShowOtpModal] = useState(false);
-  const { isAuthenticated, customerPhone } = useAuthStore();
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const { isAuthenticated, customerName, customerPhone } = useAuthStore();
 
   const { data: orders = [], isLoading, refetch } = useQuery<any[]>({
     queryKey: QK.myOrders,
@@ -212,10 +212,10 @@ export default function OrdersScreen() {
               Find Your Orders
             </h3>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: 260 }}>
-              Verify your phone number with a quick code to view all your past and live orders.
+              Enter your name and phone number to view all your past and live orders.
             </p>
             <button
-              onClick={() => setShowOtpModal(true)}
+              onClick={() => setShowGuestModal(true)}
               style={{
                 padding: '10px 24px',
                 borderRadius: 10,
@@ -282,12 +282,13 @@ export default function OrdersScreen() {
 
       <AppNav active="orders" />
 
-      <OtpModal
-        isOpen={showOtpModal}
+      <GuestSignInModal
+        isOpen={showGuestModal}
         phone={customerPhone || ''}
+        name={customerName || ''}
         title="Find My Orders"
-        subtitle="Enter your phone number to find your active and past orders."
-        onClose={() => setShowOtpModal(false)}
+        subtitle="Enter your name and phone number to find your active and past orders."
+        onClose={() => setShowGuestModal(false)}
         onSuccess={() => {
           void refetch();
         }}

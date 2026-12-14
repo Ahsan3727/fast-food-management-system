@@ -49,8 +49,7 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   const mockRedis: { isReady: boolean } = { isReady: true };
 
   const mockAuthService = {
-    sendOtp: jest.fn().mockResolvedValue({ ok: true, message: 'OTP sent' }),
-    verifyOtp: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
+    guestSignIn: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
     login: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.ADMIN } }),
     refresh: jest.fn().mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2' }),
     logout: jest.fn().mockResolvedValue({ ok: true }),
@@ -216,6 +215,26 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .post('/v1/auth/customer-session')
         .send({ phone: '+923001234567' })
         .expect(404);
+    });
+
+    it('returns 404 for removed SMS verification routes', async () => {
+      await request(app.getHttpServer())
+        .post('/v1/auth/otp/request')
+        .send({ phone: '03001234567' })
+        .expect(404);
+      await request(app.getHttpServer())
+        .post('/v1/auth/otp/verify')
+        .send({ phone: '03001234567', code: '123456' })
+        .expect(404);
+    });
+
+    it('signs in a guest with phone and name without a code', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/auth/guest')
+        .send({ phone: '03001234567', name: 'Ali' })
+        .expect(200);
+      expect(mockAuthService.guestSignIn).toHaveBeenCalledWith('03001234567', 'Ali');
+      expect(res.body.accessToken).toBe('a');
     });
 
     it('rejects unknown fields via forbidNonWhitelisted on login', async () => {

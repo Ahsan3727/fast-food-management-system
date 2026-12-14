@@ -47,13 +47,6 @@ import { JobsModule } from './jobs/jobs.module';
         CLOUDINARY_API_SECRET: Joi.string().optional().default(''),
         // Firebase FCM — optional; push disabled without it
         FCM_SERVICE_ACCOUNT_JSON: Joi.string().optional(),
-        // SMS / OTP delivery — Twilio or custom webhook (required in production unless ALLOW_DEV_OTP_LOG=true)
-        TWILIO_ACCOUNT_SID: Joi.string().optional().allow(''),
-        TWILIO_AUTH_TOKEN: Joi.string().optional().allow(''),
-        TWILIO_FROM_NUMBER: Joi.string().optional().allow(''),
-        SMS_WEBHOOK_URL: Joi.string().uri().optional().allow(''),
-        SMS_WEBHOOK_SECRET: Joi.string().optional().allow(''),
-        ALLOW_DEV_OTP_LOG: Joi.string().valid('true', 'false').optional(),
       }),
       validationOptions: { abortEarly: true },
     }),

@@ -50,30 +50,12 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
 
-      - key: TWILIO_ACCOUNT_SID
-        sync: false
-
-      - key: TWILIO_AUTH_TOKEN
-        sync: false
-
-      - key: TWILIO_FROM_NUMBER
-        sync: false
-
-      - key: SMS_WEBHOOK_URL
-        sync: false
-
-      - key: SMS_WEBHOOK_SECRET
-        sync: false
-
       # ── Non-secret config ──
       - key: JWT_EXPIRES_IN
         value: 15m
 
       - key: JWT_REFRESH_EXPIRES_IN
         value: 7d
-
-      - key: ALLOW_DEV_OTP_LOG
-        value: "false"
 
       # Exact origins only. Wildcards are ignored in production by the API.
       - key: CORS_ORIGINS

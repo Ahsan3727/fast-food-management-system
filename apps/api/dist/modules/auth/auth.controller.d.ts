@@ -3,12 +3,8 @@ declare class LoginDto {
     identifier: string;
     password: string;
 }
-declare class RequestOtpDto {
+declare class GuestSignInDto {
     phone: string;
-}
-declare class VerifyOtpDto {
-    phone: string;
-    code: string;
     name?: string;
 }
 declare class RefreshDto {
@@ -28,12 +24,7 @@ export declare class AuthController {
         accessToken: string;
         refreshToken: string;
     }>;
-    requestOtp(dto: RequestOtpDto): Promise<{
-        success: boolean;
-        message: string;
-        cooldownSeconds: number;
-    }>;
-    verifyOtp(dto: VerifyOtpDto): Promise<{
+    guestSignIn(dto: GuestSignInDto): Promise<{
         user: {
             _id: string;
             name: string;

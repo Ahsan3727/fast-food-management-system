@@ -31,18 +31,8 @@ __decorate([
     (0, class_validator_1.MinLength)(6),
     __metadata("design:type", String)
 ], LoginDto.prototype, "password", void 0);
-class RequestOtpDto {
+class GuestSignInDto {
     phone;
-}
-__decorate([
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(7),
-    (0, class_validator_1.MaxLength)(20),
-    __metadata("design:type", String)
-], RequestOtpDto.prototype, "phone", void 0);
-class VerifyOtpDto {
-    phone;
-    code;
     name;
 }
 __decorate([
@@ -50,19 +40,13 @@ __decorate([
     (0, class_validator_1.MinLength)(7),
     (0, class_validator_1.MaxLength)(20),
     __metadata("design:type", String)
-], VerifyOtpDto.prototype, "phone", void 0);
-__decorate([
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(4),
-    (0, class_validator_1.MaxLength)(10),
-    __metadata("design:type", String)
-], VerifyOtpDto.prototype, "code", void 0);
+], GuestSignInDto.prototype, "phone", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.MaxLength)(60),
     __metadata("design:type", String)
-], VerifyOtpDto.prototype, "name", void 0);
+], GuestSignInDto.prototype, "name", void 0);
 class RefreshDto {
     refreshToken;
 }
@@ -79,12 +63,9 @@ let AuthController = class AuthController {
     async login(dto) {
         return this.authService.login(dto.identifier, dto.password);
     }
-    // ── Phone OTP endpoints (Guest/Customer Identity) ─────
-    async requestOtp(dto) {
-        return this.authService.requestOtp(dto.phone);
-    }
-    async verifyOtp(dto) {
-        return this.authService.verifyOtp(dto.phone, dto.code, dto.name);
+    // ── Customer guest identity (no SMS verification) ────
+    async guestSignIn(dto) {
+        return this.authService.guestSignIn(dto.phone, dto.name);
     }
     async refresh(dto) {
         return this.authService.refresh(dto.refreshToken);
@@ -104,23 +85,14 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "login", null);
 __decorate([
-    (0, common_1.Post)('otp/request'),
+    (0, common_1.Post)('guest'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, throttler_1.Throttle)({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } }),
+    (0, throttler_1.Throttle)({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [RequestOtpDto]),
+    __metadata("design:paramtypes", [GuestSignInDto]),
     __metadata("design:returntype", Promise)
-], AuthController.prototype, "requestOtp", null);
-__decorate([
-    (0, common_1.Post)('otp/verify'),
-    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
-    (0, throttler_1.Throttle)({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } }),
-    __param(0, (0, common_1.Body)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [VerifyOtpDto]),
-    __metadata("design:returntype", Promise)
-], AuthController.prototype, "verifyOtp", null);
+], AuthController.prototype, "guestSignIn", null);
 __decorate([
     (0, common_1.Post)('refresh'),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),

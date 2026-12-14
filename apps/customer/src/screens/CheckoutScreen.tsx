@@ -15,7 +15,7 @@ import {
 } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { OtpModal } from '@/components/OtpModal';
+import { GuestSignInModal } from '@/components/GuestSignInModal';
 import { v4 as uuidv4 } from 'uuid';
 
 /** Pans the Leaflet map when markerPos changes (MapContainer ignores prop updates after mount). */
@@ -41,7 +41,7 @@ export default function CheckoutScreen() {
   const [loading, setLoading] = useState(false);
   const [markerPos, setMarkerPos] = useState<[number, number]>([RESTAURANT_LAT, RESTAURANT_LNG]);
   const [locConfirmed, setLocConfirmed] = useState(Boolean(defaultAddress));
-  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showGuestModal, setShowGuestModal] = useState(false);
   const [pendingValues, setPendingValues] = useState<CheckoutForm | null>(null);
 
   const { data: appConfig } = useQuery<{
@@ -160,11 +160,11 @@ export default function CheckoutScreen() {
 
     const token = useAuthStore.getState().accessToken;
     const currentUser = useAuthStore.getState().user;
-    const needsOtp = !token || currentUser?.phone !== values.customerPhone.trim();
+    const needsGuestSignIn = !token || currentUser?.phone !== values.customerPhone.trim();
 
-    if (needsOtp) {
+    if (needsGuestSignIn) {
       setPendingValues(values);
-      setShowOtpModal(true);
+      setShowGuestModal(true);
       return;
     }
 
@@ -649,13 +649,13 @@ export default function CheckoutScreen() {
         </div>
       </form>
 
-      <OtpModal
-        isOpen={showOtpModal}
+      <GuestSignInModal
+        isOpen={showGuestModal}
         phone={pendingValues?.customerPhone || watch('customerPhone') || ''}
         name={pendingValues?.customerName || watch('customerName') || ''}
-        title="Verify to Place Order"
-        subtitle="Please enter the verification code sent to your phone to confirm your order."
-        onClose={() => setShowOtpModal(false)}
+        title="Continue to Place Order"
+        subtitle="Enter your name and phone number to continue. No verification code is needed."
+        onClose={() => setShowGuestModal(false)}
         onSuccess={() => {
           if (pendingValues) {
             void placeOrder(pendingValues);

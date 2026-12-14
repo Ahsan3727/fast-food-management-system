@@ -9,13 +9,8 @@ class LoginDto {
   @IsString() @MinLength(6) password: string;
 }
 
-class RequestOtpDto {
+class GuestSignInDto {
   @IsString() @MinLength(7) @MaxLength(20) phone: string;
-}
-
-class VerifyOtpDto {
-  @IsString() @MinLength(7) @MaxLength(20) phone: string;
-  @IsString() @MinLength(4) @MaxLength(10) code: string;
   @IsOptional() @IsString() @MaxLength(60) name?: string;
 }
 
@@ -35,19 +30,12 @@ export class AuthController {
     return this.authService.login(dto.identifier, dto.password);
   }
 
-  // ── Phone OTP endpoints (Guest/Customer Identity) ─────
-  @Post('otp/request')
+  // ── Customer guest identity (no SMS verification) ────
+  @Post('guest')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
-  async requestOtp(@Body() dto: RequestOtpDto) {
-    return this.authService.requestOtp(dto.phone);
-  }
-
-  @Post('otp/verify')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
-  async verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.authService.verifyOtp(dto.phone, dto.code, dto.name);
+  @Throttle({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } })
+  async guestSignIn(@Body() dto: GuestSignInDto) {
+    return this.authService.guestSignIn(dto.phone, dto.name);
   }
 
   @Post('refresh')

@@ -65,13 +65,6 @@ exports.AppModule = AppModule = __decorate([
                     CLOUDINARY_API_SECRET: joi_1.default.string().optional().default(''),
                     // Firebase FCM — optional; push disabled without it
                     FCM_SERVICE_ACCOUNT_JSON: joi_1.default.string().optional(),
-                    // SMS / OTP delivery — Twilio or custom webhook (required in production unless ALLOW_DEV_OTP_LOG=true)
-                    TWILIO_ACCOUNT_SID: joi_1.default.string().optional().allow(''),
-                    TWILIO_AUTH_TOKEN: joi_1.default.string().optional().allow(''),
-                    TWILIO_FROM_NUMBER: joi_1.default.string().optional().allow(''),
-                    SMS_WEBHOOK_URL: joi_1.default.string().uri().optional().allow(''),
-                    SMS_WEBHOOK_SECRET: joi_1.default.string().optional().allow(''),
-                    ALLOW_DEV_OTP_LOG: joi_1.default.string().valid('true', 'false').optional(),
                 }),
                 validationOptions: { abortEarly: true },
             }),
