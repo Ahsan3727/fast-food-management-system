@@ -10,6 +10,7 @@ import { randomInt } from 'crypto';
 import { Order, OrderDocument } from './order.schema';
 import { OrderCounter, OrderCounterDocument } from './order-counter.schema';
 import { OrderStatus, PaymentMethod, PaymentStatus, Role, SocketEvents } from '@fastfood/shared-types';
+import { MAX_DELIVERY_RADIUS_KM, RESTAURANT_ADDRESS, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import { canTransition } from './order.state-machine';
 import { MenuService } from '../menu/menu.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -17,7 +18,7 @@ import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { UsersService } from '../users/users.service';
 import { RidersService } from '../riders/riders.module';
 import { RIDER_DISPATCH_QUEUE, JOB_DISPATCH_OFFER } from '../../jobs/rider-dispatch.processor';
-import { envFloat, envInt } from '../../common/env';
+import { envInt } from '../../common/env';
 
 function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371; // Earth radius in km
@@ -109,20 +110,16 @@ export class OrdersService {
       if (dup) return dup;
     }
 
-    // Validate delivery service area
-    const restaurantLat = envFloat(process.env.RESTAURANT_LAT, 31.72);
-    const restaurantLng = envFloat(process.env.RESTAURANT_LNG, 72.9789);
-    const maxRadiusKm = envFloat(process.env.MAX_DELIVERY_RADIUS_KM, 15);
-
+    // Validate delivery service area against the fixed Chiniot service area.
     const distanceKm = calculateHaversineDistanceKm(
-      restaurantLat,
-      restaurantLng,
+      RESTAURANT_LAT,
+      RESTAURANT_LNG,
       body.deliveryAddress.lat,
       body.deliveryAddress.lng,
     );
-    if (distanceKm > maxRadiusKm) {
+    if (distanceKm > MAX_DELIVERY_RADIUS_KM) {
       throw new BadRequestException(
-        `Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${maxRadiusKm} km)`,
+        `Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${MAX_DELIVERY_RADIUS_KM} km)`,
       );
     }
 
@@ -759,9 +756,9 @@ export class OrdersService {
         orderNumber,
         totalPaisa: order.totalPaisa,
         itemCount: order.items.length,
-        pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
-        restaurantLat: envFloat(process.env.RESTAURANT_LAT, 31.72),
-        restaurantLng: envFloat(process.env.RESTAURANT_LNG, 72.9789),
+        pickupAddress: RESTAURANT_ADDRESS,
+        restaurantLat: RESTAURANT_LAT,
+        restaurantLng: RESTAURANT_LNG,
         deliveryAddress: {
           lat: order.deliveryAddress?.lat,
           lng: order.deliveryAddress?.lng,

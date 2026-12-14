@@ -23,6 +23,17 @@ describe('GET /app-config numbers', () => {
     });
   });
 
+  it('ignores legacy Lahore location values from deployed environments', () => {
+    process.env.RESTAURANT_LAT = '31.5204';
+    process.env.RESTAURANT_LNG = '74.3587';
+    process.env.MAX_DELIVERY_RADIUS_KM = '25';
+    expect(config()).toMatchObject({
+      restaurantLat: 31.72,
+      restaurantLng: 72.9789,
+      maxDeliveryRadiusKm: 15,
+    });
+  });
+
   it('passes valid values through', () => {
     process.env.DELIVERY_FEE_PAISA = '15000';
     process.env.FREE_DELIVERY_OVER_PAISA = '200000';

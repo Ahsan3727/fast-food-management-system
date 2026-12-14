@@ -21,6 +21,7 @@ const crypto_1 = require("crypto");
 const order_schema_1 = require("./order.schema");
 const order_counter_schema_1 = require("./order-counter.schema");
 const shared_types_1 = require("@fastfood/shared-types");
+const utils_1 = require("@fastfood/utils");
 const order_state_machine_1 = require("./order.state-machine");
 const menu_service_1 = require("../menu/menu.service");
 const notifications_service_1 = require("../notifications/notifications.service");
@@ -103,13 +104,10 @@ let OrdersService = class OrdersService {
             if (dup)
                 return dup;
         }
-        // Validate delivery service area
-        const restaurantLat = (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.72);
-        const restaurantLng = (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 72.9789);
-        const maxRadiusKm = (0, env_1.envFloat)(process.env.MAX_DELIVERY_RADIUS_KM, 15);
-        const distanceKm = calculateHaversineDistanceKm(restaurantLat, restaurantLng, body.deliveryAddress.lat, body.deliveryAddress.lng);
-        if (distanceKm > maxRadiusKm) {
-            throw new common_1.BadRequestException(`Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${maxRadiusKm} km)`);
+        // Validate delivery service area against the fixed Chiniot service area.
+        const distanceKm = calculateHaversineDistanceKm(utils_1.RESTAURANT_LAT, utils_1.RESTAURANT_LNG, body.deliveryAddress.lat, body.deliveryAddress.lng);
+        if (distanceKm > utils_1.MAX_DELIVERY_RADIUS_KM) {
+            throw new common_1.BadRequestException(`Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${utils_1.MAX_DELIVERY_RADIUS_KM} km)`);
         }
         // Server calculates price — never trusting the client
         const { itemSnapshots, totalPaisa: subtotalPaisa } = await this.menuService.validateCartAndPrice(body.items);
@@ -642,9 +640,9 @@ let OrdersService = class OrdersService {
                 orderNumber,
                 totalPaisa: order.totalPaisa,
                 itemCount: order.items.length,
-                pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
-                restaurantLat: (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.72),
-                restaurantLng: (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 72.9789),
+                pickupAddress: utils_1.RESTAURANT_ADDRESS,
+                restaurantLat: utils_1.RESTAURANT_LAT,
+                restaurantLng: utils_1.RESTAURANT_LNG,
                 deliveryAddress: {
                     lat: order.deliveryAddress?.lat,
                     lng: order.deliveryAddress?.lng,

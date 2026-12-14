@@ -7,7 +7,12 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import api from '@/lib/api';
 import { useCartStore } from '@/store/cart.store';
 import { useAuthStore } from '@/store/auth.store';
-import { formatMoneyCompact } from '@fastfood/utils';
+import {
+  formatMoneyCompact,
+  MAX_DELIVERY_RADIUS_KM,
+  RESTAURANT_LAT,
+  RESTAURANT_LNG,
+} from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { OtpModal } from '@/components/OtpModal';
@@ -34,7 +39,7 @@ export default function CheckoutScreen() {
   const { items, clear, displayTotalPaisa } = useCartStore();
   const { customerName, customerPhone, defaultAddress, setCustomerProfile } = useAuthStore();
   const [loading, setLoading] = useState(false);
-  const [markerPos, setMarkerPos] = useState<[number, number]>([31.72, 72.9789]);
+  const [markerPos, setMarkerPos] = useState<[number, number]>([RESTAURANT_LAT, RESTAURANT_LNG]);
   const [locConfirmed, setLocConfirmed] = useState(Boolean(defaultAddress));
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [pendingValues, setPendingValues] = useState<CheckoutForm | null>(null);
@@ -69,8 +74,8 @@ export default function CheckoutScreen() {
       customerPhone: customerPhone || '',
       addressLine: defaultAddress || '',
       landmark: '',
-      lat: 31.72,
-      lng: 72.9789,
+      lat: RESTAURANT_LAT,
+      lng: RESTAURANT_LNG,
     },
   });
 
@@ -129,10 +134,10 @@ export default function CheckoutScreen() {
       return;
     }
 
-    // Client-side service area check
-    const restLat = appConfig?.restaurantLat ?? 31.72;
-    const restLng = appConfig?.restaurantLng ?? 72.9789;
-    const maxRadiusKm = appConfig?.maxDeliveryRadiusKm ?? 15;
+    // Client-side service area check uses the same fixed area as the server.
+    const restLat = RESTAURANT_LAT;
+    const restLng = RESTAURANT_LNG;
+    const maxRadiusKm = MAX_DELIVERY_RADIUS_KM;
 
     const R = 6371;
     const dLat = ((lat - restLat) * Math.PI) / 180;

@@ -128,6 +128,32 @@ describe('OrdersService (Phase 1)', () => {
       expect(order.status).toBe(OrderStatus.PLACED);
     });
 
+    it('accepts Chiniot addresses even when legacy Lahore env values are set', async () => {
+      const saved = {
+        RESTAURANT_LAT: process.env.RESTAURANT_LAT,
+        RESTAURANT_LNG: process.env.RESTAURANT_LNG,
+        MAX_DELIVERY_RADIUS_KM: process.env.MAX_DELIVERY_RADIUS_KM,
+      };
+      process.env.RESTAURANT_LAT = '31.5204';
+      process.env.RESTAURANT_LNG = '74.3587';
+      process.env.MAX_DELIVERY_RADIUS_KM = '25';
+
+      try {
+        const { service } = buildService({ subtotalPaisa: 50000 });
+        const order = await service.create('cust-1', {
+          items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
+          deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Railway Road, Chiniot' },
+          payment: { method: 'cod' },
+        });
+        expect(order.status).toBe(OrderStatus.PLACED);
+      } finally {
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+      }
+    });
+
     it('waives delivery fee when subtotal is at or above free threshold', async () => {
       const { service } = buildService({ subtotalPaisa: 120000 }); // Rs. 1200 (>= Rs. 1000)
 

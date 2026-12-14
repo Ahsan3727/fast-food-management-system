@@ -80,6 +80,8 @@ services:
         value: https://fastfood-customer.onrender.com,https://fastfood-admin.onrender.com,https://fastfood-rider.onrender.com,http://localhost:5173,http://localhost:5174,http://localhost:5175,https://localhost
 
       # ── Restaurant / delivery pricing (integer paisa) ──
+      # The service area (Chiniot, Punjab / 15 km) is fixed in code in
+      # packages/utils/src/restaurant.ts; the location keys below are legacy and ignored.
       - key: RESTAURANT_NAME
         value: FastFood
 

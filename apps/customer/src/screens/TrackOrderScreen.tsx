@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { useAuthStore } from '@/store/auth.store';
 import { SocketEvents, STATUS_META, OrderStatus } from '@fastfood/shared-types';
+import { RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import api, { SOCKET_URL } from '@/lib/api';
 import { Icon, IconName } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -114,8 +115,8 @@ export default function TrackOrderScreen() {
     };
   }, [accessToken, id, qc]);
 
-  const deliveryLat = order?.deliveryAddress?.lat ?? 31.72;
-  const deliveryLng = order?.deliveryAddress?.lng ?? 72.9789;
+  const deliveryLat = order?.deliveryAddress?.lat ?? RESTAURANT_LAT;
+  const deliveryLng = order?.deliveryAddress?.lng ?? RESTAURANT_LNG;
   const currentStep = order?.status ? STATUS_META[order.status as OrderStatus]?.step || 1 : 1;
   const statusMeta = order?.status ? STATUS_META[order.status as OrderStatus] : null;
 
@@ -210,7 +211,7 @@ export default function TrackOrderScreen() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution="&copy; OpenStreetMap"
             />
-            <Marker position={[31.72, 72.9789]} icon={storeIcon}>
+            <Marker position={[RESTAURANT_LAT, RESTAURANT_LNG]} icon={storeIcon}>
               <Popup>FastFood Kitchen</Popup>
             </Marker>
             <Marker position={[deliveryLat, deliveryLng]} icon={homeIcon}>

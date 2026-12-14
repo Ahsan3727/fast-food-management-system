@@ -5,7 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { useRiderAuthStore } from '@/store/auth.store';
 import { SocketEvents, OrderStatus } from '@fastfood/shared-types';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { formatMoneyCompact, RESTAURANT_ADDRESS, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import api, { SOCKET_URL } from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -28,9 +28,6 @@ const dropIcon = L.divIcon({
   iconAnchor: [17, 34],
   className: '',
 });
-
-const RESTAURANT_LAT = Number(import.meta.env.VITE_RESTAURANT_LAT) || 31.72;
-const RESTAURANT_LNG = Number(import.meta.env.VITE_RESTAURANT_LNG) || 72.9789;
 
 const FAILED_REASONS = [
   'Customer unreachable / Phone switched off',
@@ -337,7 +334,7 @@ export default function OrderAssignedScreen() {
               FastFood Kitchen
             </h2>
             <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
-              Chiniot, Punjab
+              {RESTAURANT_ADDRESS}
             </p>
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>

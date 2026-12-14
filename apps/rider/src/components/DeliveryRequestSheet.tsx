@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { formatMoneyCompact, RESTAURANT_ADDRESS } from '@fastfood/utils';
 import { Icon } from './Icon';
 
 interface DeliveryRequestData {
@@ -91,7 +91,7 @@ export function DeliveryRequestSheet({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (timeLeft / totalSeconds) * circumference;
   const cashPaisa = request.totalPaisa ?? 0;
-  const pickupText = request.pickupAddress || 'FastFood Kitchen, Chiniot';
+  const pickupText = request.pickupAddress || `FastFood Kitchen, ${RESTAURANT_ADDRESS}`;
   const dropoffText = request.deliveryAddress?.addressLine || 'Customer Delivery Address';
 
   return (
