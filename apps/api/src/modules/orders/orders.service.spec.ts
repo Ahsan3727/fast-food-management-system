@@ -117,7 +117,7 @@ describe('OrdersService (Phase 1)', () => {
 
       const order = await service.create('cust-1', {
         items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
-        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Railway Road, Chiniot' },
         payment: { method: 'cod' },
       });
 
@@ -133,7 +133,7 @@ describe('OrdersService (Phase 1)', () => {
 
       const order = await service.create('cust-1', {
         items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 2 }],
-        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'DHA Phase 5, Lahore' },
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Katchery Bazaar, Chiniot' },
         payment: { method: 'cod' },
       });
 
@@ -145,11 +145,11 @@ describe('OrdersService (Phase 1)', () => {
     it('rejects order when delivery address is outside the delivery radius', async () => {
       const { service } = buildService();
 
-      // Karachi coordinates (~1000 km away from Lahore restaurant)
+      // Jhang is outside the 15 km Chiniot service area
       await expect(
         service.create('cust-1', {
           items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
-          deliveryAddress: { lat: 24.8607, lng: 67.0011, addressLine: 'Clifton, Karachi' },
+          deliveryAddress: { lat: 31.27, lng: 72.33, addressLine: 'Jhang, Punjab' },
           payment: { method: 'cod' },
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
@@ -160,7 +160,7 @@ describe('OrdersService (Phase 1)', () => {
 
       await service.create('cust-1', {
         items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
-        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Railway Road, Chiniot' },
         payment: { method: 'cod' },
         idempotencyKey: 'idem-123',
       });
@@ -178,7 +178,7 @@ describe('OrdersService (Phase 1)', () => {
       await expect(
         service.create('cust-1', {
           items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
-          deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+          deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Railway Road, Chiniot' },
           payment: { method: 'cod' },
           idempotencyKey: 'x'.repeat(129),
         }),
@@ -200,7 +200,7 @@ describe('OrdersService (Phase 1)', () => {
 
       const result = await service.create('cust-1', {
         items: [{ menuItemId: '507f1f77bcf86cd799439011', quantity: 1 }],
-        deliveryAddress: { lat: 31.5204, lng: 74.3587, addressLine: 'Main Gulberg, Lahore' },
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Railway Road, Chiniot' },
         payment: { method: 'cod' },
         idempotencyKey: 'idem-race',
       });

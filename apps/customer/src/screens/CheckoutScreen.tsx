@@ -34,7 +34,7 @@ export default function CheckoutScreen() {
   const { items, clear, displayTotalPaisa } = useCartStore();
   const { customerName, customerPhone, defaultAddress, setCustomerProfile } = useAuthStore();
   const [loading, setLoading] = useState(false);
-  const [markerPos, setMarkerPos] = useState<[number, number]>([31.5204, 74.3587]);
+  const [markerPos, setMarkerPos] = useState<[number, number]>([31.72, 72.9789]);
   const [locConfirmed, setLocConfirmed] = useState(Boolean(defaultAddress));
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [pendingValues, setPendingValues] = useState<CheckoutForm | null>(null);
@@ -69,8 +69,8 @@ export default function CheckoutScreen() {
       customerPhone: customerPhone || '',
       addressLine: defaultAddress || '',
       landmark: '',
-      lat: 31.5204,
-      lng: 74.3587,
+      lat: 31.72,
+      lng: 72.9789,
     },
   });
 
@@ -95,7 +95,7 @@ export default function CheckoutScreen() {
         setMarkerPos([pos.coords.latitude, pos.coords.longitude]);
         setLocConfirmed(true);
         if (!addressValue) {
-          setValue('addressLine', 'Current GPS Location, Lahore');
+          setValue('addressLine', 'Current GPS Location, Chiniot');
         }
         toast.success('Location updated');
       },
@@ -130,9 +130,9 @@ export default function CheckoutScreen() {
     }
 
     // Client-side service area check
-    const restLat = appConfig?.restaurantLat ?? 31.5204;
-    const restLng = appConfig?.restaurantLng ?? 74.3587;
-    const maxRadiusKm = appConfig?.maxDeliveryRadiusKm ?? 25;
+    const restLat = appConfig?.restaurantLat ?? 31.72;
+    const restLng = appConfig?.restaurantLng ?? 72.9789;
+    const maxRadiusKm = appConfig?.maxDeliveryRadiusKm ?? 15;
 
     const R = 6371;
     const dLat = ((lat - restLat) * Math.PI) / 180;
@@ -464,7 +464,7 @@ export default function CheckoutScreen() {
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button
                 type="button"
-                onClick={() => handleFillSaved('House 14, Street 6, Gulberg III, Lahore')}
+                onClick={() => handleFillSaved('Mohalla Rajanpur, near Railway Road, Chiniot')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -483,7 +483,7 @@ export default function CheckoutScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => handleFillSaved('Office 3B, MM Alam Road, Gulberg, Lahore')}
+                onClick={() => handleFillSaved('Katchery Bazaar, Chiniot, Punjab')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

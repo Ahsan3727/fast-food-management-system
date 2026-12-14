@@ -91,7 +91,7 @@ export function DeliveryRequestSheet({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (timeLeft / totalSeconds) * circumference;
   const cashPaisa = request.totalPaisa ?? 0;
-  const pickupText = request.pickupAddress || 'FastFood Kitchen, Main Boulevard';
+  const pickupText = request.pickupAddress || 'FastFood Kitchen, Chiniot';
   const dropoffText = request.deliveryAddress?.addressLine || 'Customer Delivery Address';
 
   return (

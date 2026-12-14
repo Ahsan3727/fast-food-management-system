@@ -114,8 +114,8 @@ export default function TrackOrderScreen() {
     };
   }, [accessToken, id, qc]);
 
-  const deliveryLat = order?.deliveryAddress?.lat ?? 31.5204;
-  const deliveryLng = order?.deliveryAddress?.lng ?? 74.3587;
+  const deliveryLat = order?.deliveryAddress?.lat ?? 31.72;
+  const deliveryLng = order?.deliveryAddress?.lng ?? 72.9789;
   const currentStep = order?.status ? STATUS_META[order.status as OrderStatus]?.step || 1 : 1;
   const statusMeta = order?.status ? STATUS_META[order.status as OrderStatus] : null;
 
@@ -210,7 +210,7 @@ export default function TrackOrderScreen() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution="&copy; OpenStreetMap"
             />
-            <Marker position={[31.5204, 74.3587]} icon={storeIcon}>
+            <Marker position={[31.72, 72.9789]} icon={storeIcon}>
               <Popup>FastFood Kitchen</Popup>
             </Marker>
             <Marker position={[deliveryLat, deliveryLng]} icon={homeIcon}>

@@ -110,9 +110,9 @@ export class OrdersService {
     }
 
     // Validate delivery service area
-    const restaurantLat = envFloat(process.env.RESTAURANT_LAT, 31.5204);
-    const restaurantLng = envFloat(process.env.RESTAURANT_LNG, 74.3587);
-    const maxRadiusKm = envFloat(process.env.MAX_DELIVERY_RADIUS_KM, 25);
+    const restaurantLat = envFloat(process.env.RESTAURANT_LAT, 31.72);
+    const restaurantLng = envFloat(process.env.RESTAURANT_LNG, 72.9789);
+    const maxRadiusKm = envFloat(process.env.MAX_DELIVERY_RADIUS_KM, 15);
 
     const distanceKm = calculateHaversineDistanceKm(
       restaurantLat,
@@ -760,8 +760,8 @@ export class OrdersService {
         totalPaisa: order.totalPaisa,
         itemCount: order.items.length,
         pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
-        restaurantLat: envFloat(process.env.RESTAURANT_LAT, 31.5204),
-        restaurantLng: envFloat(process.env.RESTAURANT_LNG, 74.3587),
+        restaurantLat: envFloat(process.env.RESTAURANT_LAT, 31.72),
+        restaurantLng: envFloat(process.env.RESTAURANT_LNG, 72.9789),
         deliveryAddress: {
           lat: order.deliveryAddress?.lat,
           lng: order.deliveryAddress?.lng,

@@ -29,8 +29,8 @@ const dropIcon = L.divIcon({
   className: '',
 });
 
-const RESTAURANT_LAT = 31.5204;
-const RESTAURANT_LNG = 74.3587;
+const RESTAURANT_LAT = Number(import.meta.env.VITE_RESTAURANT_LAT) || 31.72;
+const RESTAURANT_LNG = Number(import.meta.env.VITE_RESTAURANT_LNG) || 72.9789;
 
 const FAILED_REASONS = [
   'Customer unreachable / Phone switched off',
@@ -337,7 +337,7 @@ export default function OrderAssignedScreen() {
               FastFood Kitchen
             </h2>
             <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
-              Main Boulevard, Gulberg, Lahore
+              Chiniot, Punjab
             </p>
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>

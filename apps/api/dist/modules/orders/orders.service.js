@@ -104,9 +104,9 @@ let OrdersService = class OrdersService {
                 return dup;
         }
         // Validate delivery service area
-        const restaurantLat = (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.5204);
-        const restaurantLng = (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 74.3587);
-        const maxRadiusKm = (0, env_1.envFloat)(process.env.MAX_DELIVERY_RADIUS_KM, 25);
+        const restaurantLat = (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.72);
+        const restaurantLng = (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 72.9789);
+        const maxRadiusKm = (0, env_1.envFloat)(process.env.MAX_DELIVERY_RADIUS_KM, 15);
         const distanceKm = calculateHaversineDistanceKm(restaurantLat, restaurantLng, body.deliveryAddress.lat, body.deliveryAddress.lng);
         if (distanceKm > maxRadiusKm) {
             throw new common_1.BadRequestException(`Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${maxRadiusKm} km)`);
@@ -643,8 +643,8 @@ let OrdersService = class OrdersService {
                 totalPaisa: order.totalPaisa,
                 itemCount: order.items.length,
                 pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
-                restaurantLat: (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.5204),
-                restaurantLng: (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 74.3587),
+                restaurantLat: (0, env_1.envFloat)(process.env.RESTAURANT_LAT, 31.72),
+                restaurantLng: (0, env_1.envFloat)(process.env.RESTAURANT_LNG, 72.9789),
                 deliveryAddress: {
                     lat: order.deliveryAddress?.lat,
                     lng: order.deliveryAddress?.lng,
