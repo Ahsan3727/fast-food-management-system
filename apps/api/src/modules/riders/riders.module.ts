@@ -117,6 +117,36 @@ export class RidersService {
     );
   }
 
+  async getSettlements(userId: string) {
+    const rider = await this.riderModel
+      .findOne({ userId })
+      .select('userId settlements unsettledCashPaisa fixedSalaryPaisa totalDeliveries')
+      .lean();
+    if (!rider) {
+      return { userId, unsettledCashPaisa: 0, fixedSalaryPaisa: 0, totalDeliveries: 0, settlements: [] as any[] };
+    }
+
+    const rows = (rider.settlements ?? []).slice().reverse();
+    const adminIds = [...new Set(rows.map((s: any) => String(s.settledBy)).filter(Boolean))];
+    const admins = adminIds.length > 0
+      ? await this.usersService.findManyByIds(adminIds)
+      : [];
+    const adminMap = new Map(admins.map((a) => [a._id, a]));
+
+    return {
+      userId,
+      unsettledCashPaisa: rider.unsettledCashPaisa ?? 0,
+      fixedSalaryPaisa: rider.fixedSalaryPaisa ?? 0,
+      totalDeliveries: rider.totalDeliveries ?? 0,
+      settlements: rows.map((s: any) => ({
+        amountPaisa: Number(s.amountPaisa ?? 0),
+        settledBy: String(s.settledBy ?? ''),
+        settledByName: adminMap.get(String(s.settledBy ?? ''))?.name ?? null,
+        note: s.note ?? '',
+        settledAt: s.settledAt ? new Date(s.settledAt).toISOString() : null,
+      })),
+    };
+  }
   async settleRider(userId: string, amountPaisa: number, adminId: string, note?: string) {
     const existing = await this.riderModel.findOne({ userId }).lean();
     if (!existing || (existing.unsettledCashPaisa ?? 0) <= 0) {
@@ -175,6 +205,14 @@ class RidersController {
   @Roles(Role.RIDER)
   setStatus(@Request() req: any, @Body() body: SetRiderStatusDto) {
     return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
+  }
+
+  @Get(':userId/settlements')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  async getSettlements(@Param('userId') userId: string) {
+    await this.usersService.findById(userId);
+    return this.ridersService.getSettlements(userId);
   }
 
   @Post(':userId/settle')

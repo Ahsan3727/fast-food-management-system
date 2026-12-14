@@ -43,6 +43,13 @@ export declare class RidersService {
         fixedSalaryPaisa: number;
     }>;
     addUnsettledCash(userId: string, amountPaisa: number): Promise<void>;
+    getSettlements(userId: string): Promise<{
+        userId: string;
+        unsettledCashPaisa: number;
+        fixedSalaryPaisa: number;
+        totalDeliveries: number;
+        settlements: any[];
+    }>;
     settleRider(userId: string, amountPaisa: number, adminId: string, note?: string): Promise<{
         userId: string;
         settledAmountPaisa: number;

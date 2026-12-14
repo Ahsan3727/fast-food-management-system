@@ -138,6 +138,34 @@ let RidersService = class RidersService {
     async addUnsettledCash(userId, amountPaisa) {
         await this.riderModel.findOneAndUpdate({ userId }, { $inc: { unsettledCashPaisa: amountPaisa, totalDeliveries: 1 } }, { upsert: true });
     }
+    async getSettlements(userId) {
+        const rider = await this.riderModel
+            .findOne({ userId })
+            .select('userId settlements unsettledCashPaisa fixedSalaryPaisa totalDeliveries')
+            .lean();
+        if (!rider) {
+            return { userId, unsettledCashPaisa: 0, fixedSalaryPaisa: 0, totalDeliveries: 0, settlements: [] };
+        }
+        const rows = (rider.settlements ?? []).slice().reverse();
+        const adminIds = [...new Set(rows.map((s) => String(s.settledBy)).filter(Boolean))];
+        const admins = adminIds.length > 0
+            ? await this.usersService.findManyByIds(adminIds)
+            : [];
+        const adminMap = new Map(admins.map((a) => [a._id, a]));
+        return {
+            userId,
+            unsettledCashPaisa: rider.unsettledCashPaisa ?? 0,
+            fixedSalaryPaisa: rider.fixedSalaryPaisa ?? 0,
+            totalDeliveries: rider.totalDeliveries ?? 0,
+            settlements: rows.map((s) => ({
+                amountPaisa: Number(s.amountPaisa ?? 0),
+                settledBy: String(s.settledBy ?? ''),
+                settledByName: adminMap.get(String(s.settledBy ?? ''))?.name ?? null,
+                note: s.note ?? '',
+                settledAt: s.settledAt ? new Date(s.settledAt).toISOString() : null,
+            })),
+        };
+    }
     async settleRider(userId, amountPaisa, adminId, note) {
         const existing = await this.riderModel.findOne({ userId }).lean();
         if (!existing || (existing.unsettledCashPaisa ?? 0) <= 0) {
@@ -186,6 +214,10 @@ let RidersController = class RidersController {
     setStatus(req, body) {
         return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
     }
+    async getSettlements(userId) {
+        await this.usersService.findById(userId);
+        return this.ridersService.getSettlements(userId);
+    }
     settleRider(req, userId, dto) {
         return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
     }
@@ -216,6 +248,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, SetRiderStatusDto]),
     __metadata("design:returntype", void 0)
 ], RidersController.prototype, "setStatus", null);
+__decorate([
+    (0, common_1.Get)(':userId/settlements'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], RidersController.prototype, "getSettlements", null);
 __decorate([
     (0, common_1.Post)(':userId/settle'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),

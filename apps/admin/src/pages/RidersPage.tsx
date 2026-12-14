@@ -45,6 +45,15 @@ export default function RidersPage() {
 
   const riders: any[] = useMemo(() => unwrapList(rawRiders), [rawRiders]);
 
+  const { data: settlementsData, isLoading: settlementsLoading } = useQuery({
+    queryKey: queryKeys.riders.settlements(settleTarget?._id ?? ''),
+    queryFn: async () => {
+      const res = await api.get(`/riders/${settleTarget?._id}/settlements`);
+      return res.data;
+    },
+    enabled: Boolean(settleTarget?._id),
+  });
+
   const settleMutation = useMutation({
     mutationFn: async ({ riderId, amountPaisa }: { riderId: string; amountPaisa: number }) => {
       return api.post(`/riders/${riderId}/settle`, { amountPaisa });
@@ -52,6 +61,7 @@ export default function RidersPage() {
     onSuccess: () => {
       toast.success('Rider cash settled successfully!');
       qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['riders', 'settlements'] });
       setSettleTarget(null);
     },
     onError: (err: any) => {
@@ -326,6 +336,13 @@ export default function RidersPage() {
                             )}
                             <button
                               type="button"
+                              onClick={() => setSettleTarget(r)}
+                              className="btn btn-ghost btn-sm"
+                            >
+                              History
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => setSuspendTarget(r)}
                               className={`btn btn-sm ${r.isSuspended ? 'btn-ghost' : 'btn-danger'}`}
                             >
@@ -403,6 +420,14 @@ export default function RidersPage() {
                       )}
                       <button
                         type="button"
+                        onClick={() => setSettleTarget(r)}
+                        className="btn btn-ghost btn-sm"
+                        style={{ flex: 1 }}
+                      >
+                        History
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setSuspendTarget(r)}
                         className={`btn btn-sm ${r.isSuspended ? 'btn-ghost' : 'btn-danger'}`}
                         style={{ flex: 1 }}
@@ -441,6 +466,8 @@ export default function RidersPage() {
         riderName={settleTarget?.name || 'Rider'}
         unsettledPaisa={settleTarget?.unsettledCashPaisa || 0}
         loading={settleMutation.isPending}
+        history={settlementsData?.settlements ?? []}
+        historyLoading={settlementsLoading}
       />
 
       {/* Set Fixed Salary Dialog */}

@@ -15,6 +15,7 @@ export const queryKeys = {
   riders: {
     all: ['riders'] as const,
     detail: (id: string) => ['riders', 'detail', id] as const,
+    settlements: (id: string) => ['riders', 'settlements', id] as const,
   },
   customers: {
     all: (q: string = '') => ['customers', 'list', { q }] as const,

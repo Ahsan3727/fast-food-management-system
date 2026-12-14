@@ -6,14 +6,22 @@ describe('RidersService', () => {
     existing: any = { userId: 'rider-1', unsettledCashPaisa: 50000, fixedSalaryPaisa: 2500000 },
     updated: any = null,
   ) {
+    const findOneResult: any = {
+      select: jest.fn(),
+      lean: jest.fn().mockResolvedValue(existing),
+    };
+    findOneResult.select.mockReturnValue(findOneResult);
     const riderModel: any = {
-      findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(existing) }),
+      findOne: jest.fn().mockReturnValue(findOneResult),
       findOneAndUpdate: jest.fn().mockReturnValue({
         lean: jest.fn().mockResolvedValue(updated),
       }),
     };
-    const usersService: any = { setOnlineStatus: jest.fn() };
-    return { service: new RidersService(riderModel, usersService), riderModel };
+    const usersService: any = {
+      setOnlineStatus: jest.fn(),
+      findManyByIds: jest.fn().mockResolvedValue([{ _id: 'admin-1', name: 'Boss' }]),
+    };
+    return { service: new RidersService(riderModel, usersService), riderModel, usersService };
   }
 
   describe('settleRider', () => {
@@ -74,6 +82,52 @@ describe('RidersService', () => {
       const { service } = build({ userId: 'rider-1', isOnline: true, unsettledCashPaisa: 12000, totalDeliveries: 3, fixedSalaryPaisa: 4000000 }, null);
       const dash = await service.getDashboard('rider-1');
       expect(dash).toEqual({ isOnline: true, unsettledCashPaisa: 12000, totalDeliveries: 3, fixedSalaryPaisa: 4000000 });
+    });
+  });
+
+  describe('getSettlements', () => {
+    it('returns settlements newest-first with the settling admin name', async () => {
+      const { service, usersService } = build(
+        {
+          userId: 'rider-1',
+          unsettledCashPaisa: 15000,
+          fixedSalaryPaisa: 2500000,
+          totalDeliveries: 7,
+          settlements: [
+            { amountPaisa: 10000, settledBy: 'admin-1', note: 'Morning', settledAt: new Date('2026-01-01T08:00:00.000Z') },
+            { amountPaisa: 25000, settledBy: 'admin-1', settledAt: new Date('2026-01-02T18:30:00.000Z') },
+          ],
+        },
+        null,
+      );
+
+      const res = await service.getSettlements('rider-1');
+
+      expect(res.unsettledCashPaisa).toBe(15000);
+      expect(res.fixedSalaryPaisa).toBe(2500000);
+      expect(res.totalDeliveries).toBe(7);
+      expect(res.settlements).toHaveLength(2);
+      expect(res.settlements[0]).toEqual({
+        amountPaisa: 25000,
+        settledBy: 'admin-1',
+        settledByName: 'Boss',
+        note: '',
+        settledAt: '2026-01-02T18:30:00.000Z',
+      });
+      expect(res.settlements[1].note).toBe('Morning');
+      expect(usersService.findManyByIds).toHaveBeenCalledWith(['admin-1']);
+    });
+
+    it('returns empty history for a rider with no ledger row', async () => {
+      const { service } = build(null, null);
+      const res = await service.getSettlements('rider-missing');
+      expect(res).toEqual({
+        userId: 'rider-missing',
+        unsettledCashPaisa: 0,
+        fixedSalaryPaisa: 0,
+        totalDeliveries: 0,
+        settlements: [],
+      });
     });
   });
 });
