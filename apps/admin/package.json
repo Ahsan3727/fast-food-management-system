@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "check:tokens": "node ../../scripts/check-tokens.mjs --app admin",
     "test": "vitest run",
-    "build": "tsc && vite build",
+    "build": "tsc -p tsconfig.build.json && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
