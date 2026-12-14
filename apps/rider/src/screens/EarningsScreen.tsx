@@ -31,8 +31,7 @@ export default function EarningsScreen() {
 
   const unsettledCash = dashboard?.unsettledCashPaisa ?? 0;
   const totalDeliveries = dashboard?.totalDeliveries ?? 0;
-  // Estimated earnings: Rs. 150 per completed run
-  const estimatedEarnings = totalDeliveries * 15000;
+  const fixedSalaryPaisa = dashboard?.fixedSalaryPaisa ?? 0;
   const payPeriod = getPayPeriodString();
 
   return (
@@ -78,10 +77,10 @@ export default function EarningsScreen() {
         </button>
         <div>
           <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>
-            Earnings & Cash
+            Salary &amp; Cash
           </h1>
           <div style={{ fontSize: 12, color: 'var(--subtle)', marginTop: 2 }}>
-            Pay Cycle: {payPeriod}
+            Week: {payPeriod}
           </div>
         </div>
       </header>
@@ -123,8 +122,35 @@ export default function EarningsScreen() {
           </p>
         </div>
 
-        {/* Deliveries & Payout Grid */}
+        {/* Fixed Salary & Deliveries */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+          <div
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              borderRadius: 14,
+              padding: 16,
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)' }}>
+              Fixed Salary
+            </div>
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 800,
+                color: 'var(--ok)',
+                marginTop: 4,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {fixedSalaryPaisa > 0 ? formatMoneyCompact(fixedSalaryPaisa) : 'Not set'}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+              Set by admin
+            </div>
+          </div>
+
           <div
             style={{
               background: 'var(--surface)',
@@ -149,33 +175,6 @@ export default function EarningsScreen() {
             </div>
             <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
               Verified with OTP
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 14,
-              padding: 16,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)' }}>
-              Estimated Payout
-            </div>
-            <div
-              style={{
-                fontSize: 24,
-                fontWeight: 800,
-                color: 'var(--ok)',
-                marginTop: 4,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {formatMoneyCompact(estimatedEarnings)}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-              Rs. 150 / delivery
             </div>
           </div>
         </div>

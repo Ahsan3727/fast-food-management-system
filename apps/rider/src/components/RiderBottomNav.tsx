@@ -15,7 +15,7 @@ interface TabItem {
 
 const TABS: TabItem[] = [
   { key: 'jobs', label: 'Jobs', icon: 'bike', path: '/' },
-  { key: 'earnings', label: 'Earnings', icon: 'cash', path: '/earnings' },
+  { key: 'earnings', label: 'Salary', icon: 'cash', path: '/earnings' },
   { key: 'profile', label: 'Profile', icon: 'user', path: '/profile' },
 ];
 

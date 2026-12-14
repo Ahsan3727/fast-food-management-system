@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail, MinLength, MaxLength, IsNumber, IsBoolean, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsEmail, MinLength, MaxLength, IsNumber, IsBoolean, IsIn, IsInt, Min } from 'class-validator';
 import { Role } from '@fastfood/shared-types';
 
 export class UpdateProfileDto {
@@ -76,4 +76,9 @@ export class CreateStaffDto {
 
   @IsIn([Role.RIDER, Role.STAFF, Role.ADMIN])
   role!: Role;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  fixedSalaryPaisa?: number;
 }

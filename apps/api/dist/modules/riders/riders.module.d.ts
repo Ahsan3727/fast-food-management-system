@@ -6,6 +6,7 @@ export declare class Rider {
     isOnline: boolean;
     totalDeliveries: number;
     unsettledCashPaisa: number;
+    fixedSalaryPaisa: number;
     settlements: {
         amountPaisa: number;
         settledBy: string;
@@ -35,6 +36,11 @@ export declare class RidersService {
         isOnline: boolean;
         unsettledCashPaisa: number;
         totalDeliveries: number;
+        fixedSalaryPaisa: number;
+    }>;
+    setFixedSalary(userId: string, fixedSalaryPaisa: number): Promise<{
+        userId: string;
+        fixedSalaryPaisa: number;
     }>;
     addUnsettledCash(userId: string, amountPaisa: number): Promise<void>;
     settleRider(userId: string, amountPaisa: number, adminId: string, note?: string): Promise<{

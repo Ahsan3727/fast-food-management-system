@@ -97,6 +97,7 @@ class CreateStaffDto {
     email;
     password;
     role;
+    fixedSalaryPaisa;
 }
 exports.CreateStaffDto = CreateStaffDto;
 __decorate([
@@ -126,4 +127,10 @@ __decorate([
     (0, class_validator_1.IsIn)([shared_types_1.Role.RIDER, shared_types_1.Role.STAFF, shared_types_1.Role.ADMIN]),
     __metadata("design:type", String)
 ], CreateStaffDto.prototype, "role", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CreateStaffDto.prototype, "fixedSalaryPaisa", void 0);
 //# sourceMappingURL=users.dto.js.map

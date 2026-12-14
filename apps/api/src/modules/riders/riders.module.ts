@@ -1,4 +1,4 @@
-import { Module, Controller, Get, Post, Param, Body, UseGuards, Request, BadRequestException } from '@nestjs/common';
+import { Module, Controller, Get, Post, Patch, Param, Body, UseGuards, Request, BadRequestException } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -29,6 +29,12 @@ class SettleRiderDto {
   note?: string;
 }
 
+class SetFixedSalaryDto {
+  @IsInt()
+  @Min(0)
+  fixedSalaryPaisa!: number;
+}
+
 // ── Rider Schema ────────────────────────────
 export type RiderDocument = Rider & Document;
 
@@ -37,7 +43,8 @@ export class Rider {
   @Prop({ required: true }) userId: string; // links to users collection
   @Prop({ default: false }) isOnline: boolean;
   @Prop({ default: 0 }) totalDeliveries: number;
-  @Prop({ default: 0 }) unsettledCashPaisa: number; // integer paisa
+  @Prop({ default: 0, min: 0 }) unsettledCashPaisa: number; // integer paisa (COD cash held by rider)
+  @Prop({ default: 0, min: 0 }) fixedSalaryPaisa: number; // integer paisa, admin-managed fixed salary (not payroll)
   @Prop({
     type: [
       {
@@ -83,6 +90,22 @@ export class RidersService {
       isOnline: rider?.isOnline ?? false,
       unsettledCashPaisa: rider?.unsettledCashPaisa ?? 0,
       totalDeliveries: rider?.totalDeliveries ?? 0,
+      fixedSalaryPaisa: rider?.fixedSalaryPaisa ?? 0,
+    };
+  }
+
+  async setFixedSalary(userId: string, fixedSalaryPaisa: number) {
+    const updated = await this.riderModel.findOneAndUpdate(
+      { userId },
+      {
+        $set: { fixedSalaryPaisa },
+        $setOnInsert: { userId, isOnline: false, totalDeliveries: 0, unsettledCashPaisa: 0, settlements: [] },
+      },
+      { upsert: true, new: true },
+    ).lean();
+    return {
+      userId,
+      fixedSalaryPaisa: updated?.fixedSalaryPaisa ?? 0,
     };
   }
 
@@ -135,7 +158,10 @@ export class RidersService {
 @UseGuards(JwtAuthGuard)
 @Controller('riders')
 class RidersController {
-  constructor(private readonly ridersService: RidersService) {}
+  constructor(
+    private readonly ridersService: RidersService,
+    private readonly usersService: UsersService,
+  ) {}
 
   @Get('dashboard')
   @UseGuards(RolesGuard)
@@ -160,6 +186,20 @@ class RidersController {
     @Body() dto: SettleRiderDto,
   ) {
     return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
+  }
+
+  @Patch(':userId/salary')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  async setFixedSalary(
+    @Param('userId') userId: string,
+    @Body() dto: SetFixedSalaryDto,
+  ) {
+    const user = await this.usersService.findById(userId);
+    if (user.role !== Role.RIDER) {
+      throw new BadRequestException('Fixed salary can only be set for rider accounts');
+    }
+    return this.ridersService.setFixedSalary(userId, dto.fixedSalaryPaisa);
   }
 }
 

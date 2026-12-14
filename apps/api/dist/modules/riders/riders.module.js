@@ -48,11 +48,20 @@ __decorate([
     (0, class_validator_1.MaxLength)(200),
     __metadata("design:type", String)
 ], SettleRiderDto.prototype, "note", void 0);
+class SetFixedSalaryDto {
+    fixedSalaryPaisa;
+}
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], SetFixedSalaryDto.prototype, "fixedSalaryPaisa", void 0);
 let Rider = class Rider {
     userId; // links to users collection
     isOnline;
     totalDeliveries;
-    unsettledCashPaisa; // integer paisa
+    unsettledCashPaisa; // integer paisa (COD cash held by rider)
+    fixedSalaryPaisa; // integer paisa, admin-managed fixed salary (not payroll)
     settlements;
 };
 exports.Rider = Rider;
@@ -69,9 +78,13 @@ __decorate([
     __metadata("design:type", Number)
 ], Rider.prototype, "totalDeliveries", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({ default: 0 }),
+    (0, mongoose_3.Prop)({ default: 0, min: 0 }),
     __metadata("design:type", Number)
 ], Rider.prototype, "unsettledCashPaisa", void 0);
+__decorate([
+    (0, mongoose_3.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], Rider.prototype, "fixedSalaryPaisa", void 0);
 __decorate([
     (0, mongoose_3.Prop)({
         type: [
@@ -109,6 +122,17 @@ let RidersService = class RidersService {
             isOnline: rider?.isOnline ?? false,
             unsettledCashPaisa: rider?.unsettledCashPaisa ?? 0,
             totalDeliveries: rider?.totalDeliveries ?? 0,
+            fixedSalaryPaisa: rider?.fixedSalaryPaisa ?? 0,
+        };
+    }
+    async setFixedSalary(userId, fixedSalaryPaisa) {
+        const updated = await this.riderModel.findOneAndUpdate({ userId }, {
+            $set: { fixedSalaryPaisa },
+            $setOnInsert: { userId, isOnline: false, totalDeliveries: 0, unsettledCashPaisa: 0, settlements: [] },
+        }, { upsert: true, new: true }).lean();
+        return {
+            userId,
+            fixedSalaryPaisa: updated?.fixedSalaryPaisa ?? 0,
         };
     }
     async addUnsettledCash(userId, amountPaisa) {
@@ -151,8 +175,10 @@ exports.RidersService = RidersService = __decorate([
 // ── Rider Controller ─────────────────────────
 let RidersController = class RidersController {
     ridersService;
-    constructor(ridersService) {
+    usersService;
+    constructor(ridersService, usersService) {
         this.ridersService = ridersService;
+        this.usersService = usersService;
     }
     getDashboard(req) {
         return this.ridersService.getDashboard(req.user.sub);
@@ -162,6 +188,13 @@ let RidersController = class RidersController {
     }
     settleRider(req, userId, dto) {
         return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
+    }
+    async setFixedSalary(userId, dto) {
+        const user = await this.usersService.findById(userId);
+        if (user.role !== shared_types_1.Role.RIDER) {
+            throw new common_1.BadRequestException('Fixed salary can only be set for rider accounts');
+        }
+        return this.ridersService.setFixedSalary(userId, dto.fixedSalaryPaisa);
     }
 };
 __decorate([
@@ -194,10 +227,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, SettleRiderDto]),
     __metadata("design:returntype", void 0)
 ], RidersController.prototype, "settleRider", null);
+__decorate([
+    (0, common_1.Patch)(':userId/salary'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Param)('userId')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, SetFixedSalaryDto]),
+    __metadata("design:returntype", Promise)
+], RidersController.prototype, "setFixedSalary", null);
 RidersController = __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Controller)('riders'),
-    __metadata("design:paramtypes", [RidersService])
+    __metadata("design:paramtypes", [RidersService,
+        users_service_1.UsersService])
 ], RidersController);
 // ── Riders Module ─────────────────────────────
 let RidersModule = class RidersModule {

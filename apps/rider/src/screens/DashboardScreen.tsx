@@ -430,7 +430,6 @@ export default function DashboardScreen() {
             orderId: pendingRequest.orderId,
             orderNumber: pendingRequest.orderNumber,
             totalPaisa: pendingRequest.totalPaisa,
-            riderPayoutPaisa: pendingRequest.estimatedEarningPaisa,
             pickupAddress: pendingRequest.restaurantAddress,
             deliveryAddress: pendingRequest.dropArea
               ? { addressLine: pendingRequest.dropArea }

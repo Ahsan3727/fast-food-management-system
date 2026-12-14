@@ -759,7 +759,6 @@ export class OrdersService {
         orderNumber,
         totalPaisa: order.totalPaisa,
         itemCount: order.items.length,
-        riderPayoutPaisa: envInt(process.env.RIDER_PAYOUT_PAISA, 15000),
         pickupAddress: process.env.RESTAURANT_ADDRESS ?? `${process.env.RESTAURANT_NAME ?? 'FastFood'} Kitchen`,
         restaurantLat: envFloat(process.env.RESTAURANT_LAT, 31.5204),
         restaurantLng: envFloat(process.env.RESTAURANT_LNG, 74.3587),

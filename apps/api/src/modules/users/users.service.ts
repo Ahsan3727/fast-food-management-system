@@ -67,7 +67,11 @@ export class UsersService {
             isOnline: false,
             totalDeliveries: 0,
             unsettledCashPaisa: 0,
+            fixedSalaryPaisa: 0,
             settlements: [],
+          },
+          $set: {
+            fixedSalaryPaisa: typeof dto.fixedSalaryPaisa === 'number' ? dto.fixedSalaryPaisa : 0,
           },
         },
         { upsert: true },
@@ -166,6 +170,7 @@ export class UsersService {
           isOnline: Boolean(ledger?.isOnline ?? u.isOnline ?? false),
           unsettledCashPaisa: Number(ledger?.unsettledCashPaisa ?? 0),
           totalDeliveries: Number(ledger?.totalDeliveries ?? 0),
+          fixedSalaryPaisa: Number(ledger?.fixedSalaryPaisa ?? 0),
         };
       });
     }

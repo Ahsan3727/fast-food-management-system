@@ -24,5 +24,6 @@ export declare class CreateStaffDto {
     email?: string;
     password: string;
     role: Role;
+    fixedSalaryPaisa?: number;
 }
 //# sourceMappingURL=users.dto.d.ts.map
