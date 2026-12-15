@@ -37,15 +37,7 @@ export declare class OrdersService {
         };
         notes?: string;
         idempotencyKey?: string;
-    }): Promise<(import("mongoose").Document<unknown, {}, OrderDocument, {}, {}> & Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
-        _id: import("mongoose").Types.ObjectId;
-    }> & {
-        __v: number;
-    }) | (import("mongoose").FlattenMaps<OrderDocument> & Required<{
-        _id: import("mongoose").Types.ObjectId;
-    }> & {
-        __v: number;
-    })>;
+    }): Promise<any>;
     private enrichOrders;
     listForCustomer(customerId: string, page?: number, limit?: number): Promise<(import("mongoose").FlattenMaps<OrderDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;

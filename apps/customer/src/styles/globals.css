@@ -19,6 +19,16 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  /* Mobile: remove the grey flash on tap; :active styles give the feedback. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+}
+
 /* ── Accessibility ───────────────────────────────────────── */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0;
@@ -29,11 +39,52 @@ html, body, #root {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* ── Utility classes ─────────────────────────────────────── */
 .container { max-width: 480px; margin: 0 auto; }
+
+/* Standard page shell: keeps phone layouts readable on laptops/desktop web
+   without changing the 16px rhythm on phones. */
+.app-container {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+@media (min-width: 900px) {
+  .app-container { padding: 24px; }
+}
+
+/* Card grid that grows columns instead of stretching phone cards. */
+.auto-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .auto-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 900px) {
+  .auto-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+}
+
+/* Interactive elevation for tappable cards. Only lifts on devices that hover. */
+.pressable {
+  box-shadow: var(--shadow-1);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+  .pressable:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+    border-color: var(--border-strong);
+  }
+}
+.pressable:active { transform: scale(0.99); }
 
 .card {
   background: var(--bg-surface);
@@ -72,6 +123,11 @@ html, body, #root {
   outline: none;
 }
 .input:focus { border-color: var(--focus); }
+/* Keyboard users get the ring; pointer users keep the border-only state. */
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 
 /* Prevent iOS Safari auto-zoom on inputs */
 @media (max-width: 767px) {
@@ -97,8 +153,8 @@ html, body, #root {
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
   display: flex;
-  z-index: 20;
-  box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  z-index: var(--z-nav);
+  box-shadow: var(--shadow-nav);
 }
 
 .bottom-nav-item {

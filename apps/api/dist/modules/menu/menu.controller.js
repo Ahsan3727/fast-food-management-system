@@ -14,12 +14,36 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MenuController = void 0;
 const common_1 = require("@nestjs/common");
+const class_validator_1 = require("class-validator");
 const menu_service_1 = require("./menu.service");
 const menu_dto_1 = require("./menu.dto");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../auth/decorators/roles.decorator");
 const shared_types_1 = require("@fastfood/shared-types");
+class ListMenuQueryDto {
+    categoryId;
+    includeUnavailable;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsMongoId)(),
+    __metadata("design:type", String)
+], ListMenuQueryDto.prototype, "categoryId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(['true', 'false']),
+    __metadata("design:type", String)
+], ListMenuQueryDto.prototype, "includeUnavailable", void 0);
+class SearchMenuQueryDto {
+    q;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(100),
+    __metadata("design:type", String)
+], SearchMenuQueryDto.prototype, "q", void 0);
 let MenuController = class MenuController {
     menuService;
     constructor(menuService) {
@@ -42,9 +66,9 @@ let MenuController = class MenuController {
         return this.menuService.deleteCategory(id);
     }
     // ── Menu Items ─────────────────────────────
-    getMenu(categoryId, includeUnavailable) {
-        const include = includeUnavailable === 'true';
-        return this.menuService.getMenu(categoryId, include);
+    getMenu(query) {
+        const include = query.includeUnavailable === 'true';
+        return this.menuService.getMenu(query.categoryId, include);
     }
     create(dto) {
         return this.menuService.createMenuItem(dto);
@@ -55,8 +79,8 @@ let MenuController = class MenuController {
     toggleAvailability(id) {
         return this.menuService.toggleAvailability(id);
     }
-    search(q) {
-        return this.menuService.searchMenu(q ?? '');
+    search(query) {
+        return this.menuService.searchMenu(query.q ?? '');
     }
     getItem(id) {
         return this.menuService.getItemById(id);
@@ -115,10 +139,9 @@ __decorate([
 ], MenuController.prototype, "deleteCategory", null);
 __decorate([
     (0, common_1.Get)(),
-    __param(0, (0, common_1.Query)('categoryId')),
-    __param(1, (0, common_1.Query)('includeUnavailable')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [ListMenuQueryDto]),
     __metadata("design:returntype", void 0)
 ], MenuController.prototype, "getMenu", null);
 __decorate([
@@ -150,9 +173,9 @@ __decorate([
 ], MenuController.prototype, "toggleAvailability", null);
 __decorate([
     (0, common_1.Get)('search'),
-    __param(0, (0, common_1.Query)('q')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [SearchMenuQueryDto]),
     __metadata("design:returntype", void 0)
 ], MenuController.prototype, "search", null);
 __decorate([

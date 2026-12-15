@@ -53,7 +53,7 @@ export function OrderTicket({
       aria-label={`Order #${order.orderNumber}, ${order.customerName || 'Customer'}, ${formatMoneyCompact(order.totalPaisa)}`}
       onKeyDown={handleKeyDown}
       onClick={() => onOpen(order)}
-      className="card animate-fade-in"
+      className="card order-ticket animate-fade-in"
       style={{
         padding: 'var(--space-4)',
         cursor: 'pointer',
@@ -61,7 +61,6 @@ export function OrderTicket({
         flexDirection: 'column',
         gap: 10,
         position: 'relative',
-        outline: 'none',
         transition: 'transform var(--dur-press), box-shadow var(--dur-fast), border-color var(--dur-fast)',
         borderLeft: isRed ? '3px solid var(--danger)' : isAmber ? '3px solid var(--warning)' : '1px solid var(--border)',
       }}

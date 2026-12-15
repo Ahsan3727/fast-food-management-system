@@ -23,6 +23,15 @@ html, body, #root {
   scroll-padding-top: var(--header-h);
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+}
+
 kbd {
   display: inline-flex;
   align-items: center;
@@ -223,6 +232,17 @@ kbd {
   margin-bottom: var(--space-4);
 }
 
+/* Kanban order ticket: the card already has a transition; this gives it the
+   matching hover/press feedback on devices with a pointer. */
+.order-ticket:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+.order-ticket:active {
+  transform: scale(0.995);
+}
+
 /* ── Stat Card ───────────────────────────────────────────── */
 .stat-grid {
   display: grid;
@@ -328,7 +348,7 @@ tr:hover td {
   cursor: pointer;
   border: 1px solid transparent;
   font-family: var(--font);
-  transition: all var(--dur-fast);
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
   min-height: 40px;
 }
 .btn:disabled {
@@ -386,6 +406,8 @@ tr:hover td {
 }
 .input:focus {
   border-color: var(--focus);
+}
+.input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }

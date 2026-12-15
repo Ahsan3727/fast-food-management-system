@@ -285,7 +285,6 @@ export declare const DeliveryRequestSchema: z.ZodObject<{
     orderNumber: z.ZodString;
     totalPaisa: z.ZodNumber;
     itemCount: z.ZodNumber;
-    riderPayoutPaisa: z.ZodNumber;
     pickupAddress: z.ZodString;
     restaurantLat: z.ZodNumber;
     restaurantLng: z.ZodNumber;
@@ -309,7 +308,6 @@ export declare const DeliveryRequestSchema: z.ZodObject<{
     totalPaisa: number;
     itemCount: number;
     orderId: string;
-    riderPayoutPaisa: number;
     pickupAddress: string;
     restaurantLat: number;
     restaurantLng: number;
@@ -323,7 +321,6 @@ export declare const DeliveryRequestSchema: z.ZodObject<{
     totalPaisa: number;
     itemCount: number;
     orderId: string;
-    riderPayoutPaisa: number;
     pickupAddress: string;
     restaurantLat: number;
     restaurantLng: number;

@@ -1,12 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { formatMoneyCompact, RESTAURANT_ADDRESS } from '@fastfood/utils';
 import { Icon } from './Icon';
 
 interface DeliveryRequestData {
   orderId: string;
   orderNumber: string;
   totalPaisa: number;
-  riderPayoutPaisa?: number;
   pickupAddress?: string;
   deliveryAddress?: {
     addressLine: string;
@@ -91,10 +90,8 @@ export function DeliveryRequestSheet({
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (timeLeft / totalSeconds) * circumference;
-
-  const earningPaisa = request.riderPayoutPaisa ?? 15000;
   const cashPaisa = request.totalPaisa ?? 0;
-  const pickupText = request.pickupAddress || 'FastFood Kitchen, Main Boulevard';
+  const pickupText = request.pickupAddress || `FastFood Kitchen, ${RESTAURANT_ADDRESS}`;
   const dropoffText = request.deliveryAddress?.addressLine || 'Customer Delivery Address';
 
   return (
@@ -109,7 +106,7 @@ export function DeliveryRequestSheet({
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'center',
-        zIndex: 40,
+        zIndex: 'var(--z-sheet)',
         padding: 0,
       }}
     >
@@ -225,32 +222,8 @@ export function DeliveryRequestSheet({
           </div>
         </div>
 
-        {/* Earnings & Cash Callout Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <div
-            style={{
-              background: 'var(--sunken)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '12px 14px',
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--subtle)', textTransform: 'uppercase' }}>
-              Your Earning
-            </div>
-            <div
-              style={{
-                fontSize: 20,
-                fontWeight: 800,
-                color: 'var(--ok)',
-                marginTop: 2,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              +{formatMoneyCompact(earningPaisa)}
-            </div>
-          </div>
-
+        {/* Cash to collect */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
           <div
             style={{
               background: 'var(--sunken)',
@@ -371,8 +344,8 @@ export function DeliveryRequestSheet({
             }}
           >
             <Icon name="check" size={20} />
-            <span>{loading ? 'Accepting...' : `Accept Delivery · +${formatMoneyCompact(earningPaisa)}`}</span>
-          </button>
+            <span>{loading ? 'Accepting...' : 'Accept Delivery'}</span>
+            </button>
 
           <button
             type="button"

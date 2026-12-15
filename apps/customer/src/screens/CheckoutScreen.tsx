@@ -7,10 +7,15 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import api from '@/lib/api';
 import { useCartStore } from '@/store/cart.store';
 import { useAuthStore } from '@/store/auth.store';
-import { formatMoneyCompact } from '@fastfood/utils';
+import {
+  formatMoneyCompact,
+  MAX_DELIVERY_RADIUS_KM,
+  RESTAURANT_LAT,
+  RESTAURANT_LNG,
+} from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { OtpModal } from '@/components/OtpModal';
+import { GuestSignInModal } from '@/components/GuestSignInModal';
 import { v4 as uuidv4 } from 'uuid';
 
 /** Pans the Leaflet map when markerPos changes (MapContainer ignores prop updates after mount). */
@@ -34,9 +39,9 @@ export default function CheckoutScreen() {
   const { items, clear, displayTotalPaisa } = useCartStore();
   const { customerName, customerPhone, defaultAddress, setCustomerProfile } = useAuthStore();
   const [loading, setLoading] = useState(false);
-  const [markerPos, setMarkerPos] = useState<[number, number]>([31.5204, 74.3587]);
+  const [markerPos, setMarkerPos] = useState<[number, number]>([RESTAURANT_LAT, RESTAURANT_LNG]);
   const [locConfirmed, setLocConfirmed] = useState(Boolean(defaultAddress));
-  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showGuestModal, setShowGuestModal] = useState(false);
   const [pendingValues, setPendingValues] = useState<CheckoutForm | null>(null);
 
   const { data: appConfig } = useQuery<{
@@ -69,8 +74,8 @@ export default function CheckoutScreen() {
       customerPhone: customerPhone || '',
       addressLine: defaultAddress || '',
       landmark: '',
-      lat: 31.5204,
-      lng: 74.3587,
+      lat: RESTAURANT_LAT,
+      lng: RESTAURANT_LNG,
     },
   });
 
@@ -95,7 +100,7 @@ export default function CheckoutScreen() {
         setMarkerPos([pos.coords.latitude, pos.coords.longitude]);
         setLocConfirmed(true);
         if (!addressValue) {
-          setValue('addressLine', 'Current GPS Location, Lahore');
+          setValue('addressLine', 'Current GPS Location, Chiniot');
         }
         toast.success('Location updated');
       },
@@ -129,10 +134,10 @@ export default function CheckoutScreen() {
       return;
     }
 
-    // Client-side service area check
-    const restLat = appConfig?.restaurantLat ?? 31.5204;
-    const restLng = appConfig?.restaurantLng ?? 74.3587;
-    const maxRadiusKm = appConfig?.maxDeliveryRadiusKm ?? 25;
+    // Client-side service area check uses the same fixed area as the server.
+    const restLat = RESTAURANT_LAT;
+    const restLng = RESTAURANT_LNG;
+    const maxRadiusKm = MAX_DELIVERY_RADIUS_KM;
 
     const R = 6371;
     const dLat = ((lat - restLat) * Math.PI) / 180;
@@ -155,11 +160,11 @@ export default function CheckoutScreen() {
 
     const token = useAuthStore.getState().accessToken;
     const currentUser = useAuthStore.getState().user;
-    const needsOtp = !token || currentUser?.phone !== values.customerPhone.trim();
+    const needsGuestSignIn = !token || currentUser?.phone !== values.customerPhone.trim();
 
-    if (needsOtp) {
+    if (needsGuestSignIn) {
       setPendingValues(values);
-      setShowOtpModal(true);
+      setShowGuestModal(true);
       return;
     }
 
@@ -257,7 +262,7 @@ export default function CheckoutScreen() {
       </header>
 
       <form onSubmit={handleSubmit(onSubmit)} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+        <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
           {/* Contact Information */}
           <div style={{ marginBottom: 20 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px', color: 'var(--text)' }}>
@@ -282,7 +287,6 @@ export default function CheckoutScreen() {
                     background: 'var(--surface)',
                     color: 'var(--text)',
                     fontSize: 16,
-                    outline: 'none',
                   }}
                   {...register('customerName', {
                     required: 'Name is required',
@@ -313,7 +317,6 @@ export default function CheckoutScreen() {
                     background: 'var(--surface)',
                     color: 'var(--text)',
                     fontSize: 16,
-                    outline: 'none',
                   }}
                   {...register('customerPhone', {
                     required: 'Phone number is required',
@@ -423,7 +426,6 @@ export default function CheckoutScreen() {
                   background: 'var(--surface)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                   resize: 'none',
                 }}
                 {...register('addressLine', {
@@ -458,7 +460,6 @@ export default function CheckoutScreen() {
                   background: 'var(--surface)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                 }}
                 {...register('landmark')}
               />
@@ -468,7 +469,7 @@ export default function CheckoutScreen() {
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button
                 type="button"
-                onClick={() => handleFillSaved('House 14, Street 6, Gulberg III, Lahore')}
+                onClick={() => handleFillSaved('Mohalla Rajanpur, near Railway Road, Chiniot')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -487,7 +488,7 @@ export default function CheckoutScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => handleFillSaved('Office 3B, MM Alam Road, Gulberg, Lahore')}
+                onClick={() => handleFillSaved('Katchery Bazaar, Chiniot, Punjab')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -531,7 +532,7 @@ export default function CheckoutScreen() {
                     height: 36,
                     borderRadius: 10,
                     background: 'var(--action)',
-                    color: '#fff',
+                    color: 'var(--action-fg)',
                     display: 'grid',
                     placeItems: 'center',
                   }}
@@ -553,7 +554,7 @@ export default function CheckoutScreen() {
                   height: 20,
                   borderRadius: '50%',
                   background: 'var(--action)',
-                  color: '#fff',
+                  color: 'var(--action-fg)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
@@ -618,7 +619,7 @@ export default function CheckoutScreen() {
             padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
             background: 'var(--surface)',
             borderTop: '1px solid var(--border)',
-            boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
+            boxShadow: 'var(--shadow-nav)',
           }}
         >
           <button
@@ -626,6 +627,8 @@ export default function CheckoutScreen() {
             disabled={loading}
             style={{
               width: '100%',
+              maxWidth: 688,
+              margin: '0 auto',
               height: 52,
               borderRadius: 12,
               background: 'var(--action-bg)',
@@ -646,13 +649,13 @@ export default function CheckoutScreen() {
         </div>
       </form>
 
-      <OtpModal
-        isOpen={showOtpModal}
+      <GuestSignInModal
+        isOpen={showGuestModal}
         phone={pendingValues?.customerPhone || watch('customerPhone') || ''}
         name={pendingValues?.customerName || watch('customerName') || ''}
-        title="Verify to Place Order"
-        subtitle="Please enter the verification code sent to your phone to confirm your order."
-        onClose={() => setShowOtpModal(false)}
+        title="Continue to Place Order"
+        subtitle="Enter your name and phone number to continue. No verification code is needed."
+        onClose={() => setShowGuestModal(false)}
         onSuccess={() => {
           if (pendingValues) {
             void placeOrder(pendingValues);

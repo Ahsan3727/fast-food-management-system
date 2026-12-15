@@ -168,6 +168,44 @@ __decorate([
     (0, class_validator_1.MaxLength)(300),
     __metadata("design:type", String)
 ], CancelDto.prototype, "reason", void 0);
+class PaginationQueryDto {
+    page;
+    limit;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    __metadata("design:type", Number)
+], PaginationQueryDto.prototype, "page", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(100),
+    __metadata("design:type", Number)
+], PaginationQueryDto.prototype, "limit", void 0);
+class ListOrdersQueryDto extends PaginationQueryDto {
+    status;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(shared_types_1.OrderStatus),
+    __metadata("design:type", String)
+], ListOrdersQueryDto.prototype, "status", void 0);
+class AnalyticsQueryDto {
+    days;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(365),
+    __metadata("design:type", Number)
+], AnalyticsQueryDto.prototype, "days", void 0);
 let OrdersController = class OrdersController {
     ordersService;
     constructor(ordersService) {
@@ -178,8 +216,8 @@ let OrdersController = class OrdersController {
         return this.ordersService.create(req.user.sub, { ...dto, idempotencyKey });
     }
     // ── Customer: list my orders ──────────────────────────
-    listMyOrders(req, page = 1, limit = 20) {
-        return this.ordersService.listForCustomer(req.user.sub, +page, +limit);
+    listMyOrders(req, query) {
+        return this.ordersService.listForCustomer(req.user.sub, query.page ?? 1, query.limit ?? 20);
     }
     // ── Customer: get delivery OTP (tracking screen only) ─
     getOtp(req, id) {
@@ -210,16 +248,16 @@ let OrdersController = class OrdersController {
         return this.ordersService.assignRider(id, dto.riderId, req.user.sub);
     }
     // ── Admin / Staff: all orders ─────────────────────────
-    listAll(status, page = 1, limit = 50) {
-        return this.ordersService.listAll(status, +page, +limit);
+    listAll(query) {
+        return this.ordersService.listAll(query.status, query.page ?? 1, query.limit ?? 50);
     }
     // ── Admin / Staff: transition status ─────────────────
     transition(req, id, dto) {
         return this.ordersService.transition(id, dto.status, req.user.sub, req.user.role, dto.note ?? dto.reason);
     }
     // ── Admin / Staff: analytics summary ─────────────────
-    getAnalytics(days = 30) {
-        return this.ordersService.getAnalytics(+days);
+    getAnalytics(query) {
+        return this.ordersService.getAnalytics(query.days ?? 30);
     }
     // ── Any authenticated: get by ID ──────────────────────
     getById(req, id) {
@@ -229,6 +267,7 @@ let OrdersController = class OrdersController {
 exports.OrdersController = OrdersController;
 __decorate([
     (0, common_1.Post)(),
+    (0, throttler_1.Throttle)({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } }),
     (0, common_1.HttpCode)(common_1.HttpStatus.CREATED),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Body)()),
@@ -240,10 +279,9 @@ __decorate([
 __decorate([
     (0, common_1.Get)('my'),
     __param(0, (0, common_1.Request)()),
-    __param(1, (0, common_1.Query)('page')),
-    __param(2, (0, common_1.Query)('limit')),
+    __param(1, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object, Object]),
+    __metadata("design:paramtypes", [Object, PaginationQueryDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "listMyOrders", null);
 __decorate([
@@ -292,7 +330,8 @@ __decorate([
 ], OrdersController.prototype, "getActiveOrder", null);
 __decorate([
     (0, common_1.Post)(':id/deliver'),
-    (0, common_1.UseGuards)(roles_guard_1.RolesGuard, throttler_1.ThrottlerGuard),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, throttler_1.Throttle)({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } }),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.RIDER),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Param)('id')),
@@ -316,11 +355,9 @@ __decorate([
     (0, common_1.Get)(),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
-    __param(0, (0, common_1.Query)('status')),
-    __param(1, (0, common_1.Query)('page')),
-    __param(2, (0, common_1.Query)('limit')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:paramtypes", [ListOrdersQueryDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "listAll", null);
 __decorate([
@@ -338,9 +375,9 @@ __decorate([
     (0, common_1.Get)('analytics'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
-    __param(0, (0, common_1.Query)('days')),
+    __param(0, (0, common_1.Query)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [AnalyticsQueryDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "getAnalytics", null);
 __decorate([

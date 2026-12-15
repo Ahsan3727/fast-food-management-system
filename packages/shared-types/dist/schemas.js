@@ -100,7 +100,6 @@ exports.DeliveryRequestSchema = zod_1.z.object({
     orderNumber: zod_1.z.string(),
     totalPaisa: zod_1.z.number().int(),
     itemCount: zod_1.z.number().int(),
-    riderPayoutPaisa: zod_1.z.number().int(),
     pickupAddress: zod_1.z.string(),
     restaurantLat: zod_1.z.number(),
     restaurantLng: zod_1.z.number(),

@@ -1,4 +1,5 @@
 import { Model, Document } from 'mongoose';
+import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
 export type RiderDocument = Rider & Document;
 export declare class Rider {
@@ -6,6 +7,7 @@ export declare class Rider {
     isOnline: boolean;
     totalDeliveries: number;
     unsettledCashPaisa: number;
+    fixedSalaryPaisa: number;
     settlements: {
         amountPaisa: number;
         settledBy: string;
@@ -25,7 +27,8 @@ export declare const RiderSchema: import("mongoose").Schema<Rider, Model<Rider, 
 export declare class RidersService {
     private riderModel;
     private usersService;
-    constructor(riderModel: Model<RiderDocument>, usersService: UsersService);
+    private config;
+    constructor(riderModel: Model<RiderDocument>, usersService: UsersService, config: ConfigService);
     setOnlineStatus(userId: string, isOnline: boolean): Promise<Document<unknown, {}, RiderDocument, {}, {}> & Rider & Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
@@ -35,13 +38,45 @@ export declare class RidersService {
         isOnline: boolean;
         unsettledCashPaisa: number;
         totalDeliveries: number;
+        fixedSalaryPaisa: number;
+    }>;
+    setFixedSalary(userId: string, fixedSalaryPaisa: number): Promise<{
+        userId: string;
+        fixedSalaryPaisa: number;
     }>;
     addUnsettledCash(userId: string, amountPaisa: number): Promise<void>;
+    getSettlements(userId: string): Promise<{
+        userId: string;
+        unsettledCashPaisa: number;
+        fixedSalaryPaisa: number;
+        totalDeliveries: number;
+        settlements: any[];
+    }>;
     settleRider(userId: string, amountPaisa: number, adminId: string, note?: string): Promise<{
         userId: string;
         settledAmountPaisa: number;
         unsettledCashPaisa: number;
         totalDeliveries: number;
+    }>;
+    private signSettlementQr;
+    createSettlementQr(userId: string): {
+        token: string;
+        expiresAt: string;
+    };
+    private riderIdFromSettlementQr;
+    previewSettlementQr(token: string): Promise<{
+        userId: string;
+        name: string;
+        phone: string | null;
+        unsettledCashPaisa: number;
+        fixedSalaryPaisa: number;
+        totalDeliveries: number;
+    }>;
+    settleBySettlementQr(token: string, adminId: string): Promise<{
+        userId: string;
+        settledAmountPaisa: number;
+        unsettledCashPaisa: number;
+        alreadySettled: boolean;
     }>;
 }
 export declare class RidersModule {

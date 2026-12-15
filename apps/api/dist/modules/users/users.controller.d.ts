@@ -1,5 +1,11 @@
 import { UsersService } from './users.service';
+import { Role } from '@fastfood/shared-types';
 import { UpdateProfileDto, UpdateAddressDto, UpdateFcmTokenDto, UpdateUserStatusDto, CreateStaffDto } from './users.dto';
+declare class ListUsersQueryDto {
+    role?: Role;
+    page?: number;
+    limit?: number;
+}
 export declare class UsersController {
     private readonly usersService;
     constructor(usersService: UsersService);
@@ -19,7 +25,7 @@ export declare class UsersController {
     createStaff(dto: CreateStaffDto): Promise<{
         user: Record<string, any>;
     }>;
-    listUsers(role?: string, page?: number, limit?: number): Promise<{
+    listUsers(query: ListUsersQueryDto): Promise<{
         items: Record<string, any>[];
         users: Record<string, any>[];
         total: number;
@@ -30,4 +36,5 @@ export declare class UsersController {
         user: import("./user.schema").UserDocument;
     }>;
 }
+export {};
 //# sourceMappingURL=users.controller.d.ts.map

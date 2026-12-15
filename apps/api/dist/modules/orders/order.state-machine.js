@@ -18,7 +18,9 @@ exports.ORDER_TRANSITIONS = {
         { to: shared_types_1.OrderStatus.CANCELLED, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
     ],
     [shared_types_1.OrderStatus.READY]: [
-        { to: shared_types_1.OrderStatus.RIDER_ASSIGNED, roles: [shared_types_1.Role.RIDER] },
+        // RIDER_ASSIGNED is intentionally NOT reachable through the generic
+        // transition endpoint: rider assignment must be atomic and also set
+        // riderId. Use POST /orders/:id/accept (rider) or /assign-rider (staff).
         { to: shared_types_1.OrderStatus.CANCELLED, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
     ],
     [shared_types_1.OrderStatus.RIDER_ASSIGNED]: [

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import QRCode from 'react-qr-code';
 import api from '@/lib/api';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
@@ -29,10 +30,16 @@ export default function EarningsScreen() {
     queryFn: () => api.get('/riders/dashboard').then(r => r.data),
   });
 
+  const { data: settlementQr } = useQuery({
+    queryKey: ['rider-settlement-qr'],
+    queryFn: () => api.get('/riders/settlement-qr').then(r => r.data),
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
+  });
+
   const unsettledCash = dashboard?.unsettledCashPaisa ?? 0;
   const totalDeliveries = dashboard?.totalDeliveries ?? 0;
-  // Estimated earnings: Rs. 150 per completed run
-  const estimatedEarnings = totalDeliveries * 15000;
+  const fixedSalaryPaisa = dashboard?.fixedSalaryPaisa ?? 0;
   const payPeriod = getPayPeriodString();
 
   return (
@@ -78,10 +85,10 @@ export default function EarningsScreen() {
         </button>
         <div>
           <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>
-            Earnings & Cash
+            Salary &amp; Cash
           </h1>
           <div style={{ fontSize: 12, color: 'var(--subtle)', marginTop: 2 }}>
-            Pay Cycle: {payPeriod}
+            Week: {payPeriod}
           </div>
         </div>
       </header>
@@ -123,8 +130,78 @@ export default function EarningsScreen() {
           </p>
         </div>
 
-        {/* Deliveries & Payout Grid */}
+        {/* Settlement QR */}
+        <div
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: 20,
+            marginBottom: 16,
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--subtle)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <Icon name="qr" size={16} />
+            <span>Cash Settlement QR</span>
+          </div>
+
+          {settlementQr?.token ? (
+            <>
+              <div
+                style={{
+                  background: '#fff',
+                  padding: 12,
+                  borderRadius: 12,
+                  display: 'inline-block',
+                  marginTop: 12,
+                }}
+              >
+                <QRCode value={settlementQr.token} size={170} />
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '12px 0 0', lineHeight: 1.45 }}>
+                {unsettledCash > 0
+                  ? 'Show this QR to the manager when handing over cash. They scan it and your exact balance is settled — no counting or typing.'
+                  : 'No cash to settle right now. You can still show this QR to confirm your balance is clear.'}
+              </p>
+              <div style={{ fontSize: 11, color: 'var(--subtle)', marginTop: 6 }}>
+                Code refreshes automatically. If the manager scans an old screenshot, ask them to scan again.
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--subtle)', marginTop: 12 }}>Loading QR…</div>
+          )}
+        </div>
+
+        {/* Fixed Salary & Deliveries */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+          <div
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              borderRadius: 14,
+              padding: 16,
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)' }}>
+              Fixed Salary
+            </div>
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 800,
+                color: 'var(--ok)',
+                marginTop: 4,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {fixedSalaryPaisa > 0 ? formatMoneyCompact(fixedSalaryPaisa) : 'Not set'}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+              Set by admin
+            </div>
+          </div>
+
           <div
             style={{
               background: 'var(--surface)',
@@ -151,33 +228,6 @@ export default function EarningsScreen() {
               Verified with OTP
             </div>
           </div>
-
-          <div
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 14,
-              padding: 16,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)' }}>
-              Estimated Payout
-            </div>
-            <div
-              style={{
-                fontSize: 24,
-                fontWeight: 800,
-                color: 'var(--ok)',
-                marginTop: 4,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {formatMoneyCompact(estimatedEarnings)}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-              Rs. 150 / delivery
-            </div>
-          </div>
         </div>
 
         {/* Cash Settlement Policy Card */}
@@ -199,9 +249,9 @@ export default function EarningsScreen() {
           <p style={{ fontSize: 13, color: 'var(--subtle)', margin: 0, lineHeight: 1.5 }}>
             1. Every time you enter a customer's OTP, the cash collected is logged in your ledger.
             <br />
-            2. When returning to the restaurant, hand the cash to the store manager.
+            2. When returning to the restaurant, show your Settlement QR to the manager.
             <br />
-            3. The manager clicks "Settle Cash" in the Admin Portal, resetting your cash ledger to Rs. 0.
+            3. The manager scans it and your cash ledger resets to Rs. 0 automatically.
           </p>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { useRiderAuthStore } from '@/store/auth.store';
 import { SocketEvents, OrderStatus } from '@fastfood/shared-types';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { formatMoneyCompact, RESTAURANT_ADDRESS, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import api, { SOCKET_URL } from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -28,9 +28,6 @@ const dropIcon = L.divIcon({
   iconAnchor: [17, 34],
   className: '',
 });
-
-const RESTAURANT_LAT = 31.5204;
-const RESTAURANT_LNG = 74.3587;
 
 const FAILED_REASONS = [
   'Customer unreachable / Phone switched off',
@@ -155,7 +152,7 @@ export default function OrderAssignedScreen() {
       queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       toast.success('Order Delivered & Cash Collected!', {
         icon: '🎉',
-        style: { background: 'var(--ok)', color: '#fff', fontWeight: 700 },
+        style: { background: 'var(--ok)', color: 'var(--on-success)', fontWeight: 700 },
       });
       navigate('/', { replace: true });
     } catch (err: any) {
@@ -295,9 +292,9 @@ export default function OrderAssignedScreen() {
               position: 'absolute',
               top: 10,
               left: 10,
-              zIndex: 1000,
-              background: 'rgba(28,25,23,0.85)',
-              color: '#fff',
+              zIndex: 1,
+              background: 'var(--toast-bg)',
+              color: 'var(--toast-fg)',
               padding: '4px 10px',
               borderRadius: 8,
               fontSize: 11,
@@ -312,7 +309,7 @@ export default function OrderAssignedScreen() {
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: '#4ade80',
+                background: 'var(--ok)',
               }}
             />
             {isPickedUp ? 'Heading to Customer Drop' : 'Heading to Kitchen Pickup'}
@@ -337,7 +334,7 @@ export default function OrderAssignedScreen() {
               FastFood Kitchen
             </h2>
             <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
-              Main Boulevard, Gulberg, Lahore
+              {RESTAURANT_ADDRESS}
             </p>
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
@@ -374,7 +371,7 @@ export default function OrderAssignedScreen() {
             <div
               style={{
                 background: 'var(--action)',
-                color: '#fff',
+                color: 'var(--action-fg)',
                 borderRadius: 16,
                 padding: 18,
                 marginBottom: 16,
@@ -490,7 +487,6 @@ export default function OrderAssignedScreen() {
                     fontSize: 16,
                     fontWeight: 700,
                     padding: '0 14px',
-                    outline: 'none',
                   }}
                 />
               </div>
@@ -508,7 +504,7 @@ export default function OrderAssignedScreen() {
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
-          boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
+          boxShadow: 'var(--shadow-nav)',
         }}
       >
         {!isPickedUp ? (
@@ -564,7 +560,7 @@ export default function OrderAssignedScreen() {
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            zIndex: 1000,
+            zIndex: 'var(--z-sheet)',
           }}
         >
           <div
@@ -575,7 +571,7 @@ export default function OrderAssignedScreen() {
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               padding: 24,
-              boxShadow: '0 -12px 32px rgba(0,0,0,0.3)',
+              boxShadow: 'var(--shadow-3)',
             }}
           >
             <h2 id="fail-dialog-title" style={{ fontSize: 18, fontWeight: 800, margin: '0 0 6px', color: 'var(--text)' }}>
@@ -632,7 +628,7 @@ export default function OrderAssignedScreen() {
                   borderRadius: 12,
                   border: 'none',
                   background: 'var(--bad)',
-                  color: '#fff',
+                  color: 'var(--on-danger)',
                   fontSize: 14,
                   fontWeight: 800,
                   cursor: 'pointer',

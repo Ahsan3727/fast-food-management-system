@@ -2,7 +2,7 @@ import {
   Controller, Post, Get, Patch, Body, Param, Query,
   UseGuards, Request, Headers, HttpCode, HttpStatus,
 } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -100,6 +100,19 @@ class CancelDto {
   @IsString() @MinLength(2) @MaxLength(300) reason: string;
 }
 
+class PaginationQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
+}
+
+class ListOrdersQueryDto extends PaginationQueryDto {
+  @IsOptional() @IsEnum(OrderStatus) status?: OrderStatus;
+}
+
+class AnalyticsQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(365) days?: number;
+}
+
 @UseGuards(JwtAuthGuard)
 @Controller('orders')
 export class OrdersController {
@@ -107,6 +120,7 @@ export class OrdersController {
 
   // ── Customer: place order ─────────────────────────────
   @Post()
+  @Throttle({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } })
   @HttpCode(HttpStatus.CREATED)
   createOrder(
     @Request() req: any,
@@ -118,8 +132,8 @@ export class OrdersController {
 
   // ── Customer: list my orders ──────────────────────────
   @Get('my')
-  listMyOrders(@Request() req: any, @Query('page') page = 1, @Query('limit') limit = 20) {
-    return this.ordersService.listForCustomer(req.user.sub, +page, +limit);
+  listMyOrders(@Request() req: any, @Query() query: PaginationQueryDto) {
+    return this.ordersService.listForCustomer(req.user.sub, query.page ?? 1, query.limit ?? 20);
   }
 
   // ── Customer: get delivery OTP (tracking screen only) ─
@@ -160,7 +174,8 @@ export class OrdersController {
 
   // ── Rider: deliver with OTP ───────────────────────────
   @Post(':id/deliver')
-  @UseGuards(RolesGuard, ThrottlerGuard)
+  @UseGuards(RolesGuard)
+  @Throttle({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } })
   @Roles(Role.RIDER)
   deliver(@Request() req: any, @Param('id') id: string, @Body() dto: DeliverDto) {
     return this.ordersService.verifyOtpAndDeliver(id, req.user.sub, dto.otp, dto.cashCollectedPaisa);
@@ -178,8 +193,8 @@ export class OrdersController {
   @Get()
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF)
-  listAll(@Query('status') status?: OrderStatus, @Query('page') page = 1, @Query('limit') limit = 50) {
-    return this.ordersService.listAll(status, +page, +limit);
+  listAll(@Query() query: ListOrdersQueryDto) {
+    return this.ordersService.listAll(query.status, query.page ?? 1, query.limit ?? 50);
   }
 
   // ── Admin / Staff: transition status ─────────────────
@@ -200,8 +215,8 @@ export class OrdersController {
   @Get('analytics')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF)
-  getAnalytics(@Query('days') days = 30) {
-    return this.ordersService.getAnalytics(+days);
+  getAnalytics(@Query() query: AnalyticsQueryDto) {
+    return this.ordersService.getAnalytics(query.days ?? 30);
   }
 
   // ── Any authenticated: get by ID ──────────────────────

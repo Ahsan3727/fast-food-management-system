@@ -115,7 +115,7 @@ export default function ProfileScreen() {
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      <div style={{ flex: 1, padding: '24px 20px', overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 20px', color: 'var(--text)' }}>
           Profile
         </h1>
@@ -215,7 +215,6 @@ export default function ProfileScreen() {
                   background: 'var(--bg)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                 }}
               />
             </div>
@@ -237,7 +236,6 @@ export default function ProfileScreen() {
                   background: 'var(--bg)',
                   color: 'var(--text)',
                   fontSize: 16,
-                  outline: 'none',
                 }}
               />
             </div>
@@ -349,8 +347,8 @@ export default function ProfileScreen() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 6,
-                      boxShadow: active ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.15s ease',
+                      boxShadow: active ? 'var(--shadow-1)' : 'none',
+                      transition: 'background var(--dur-fast), color var(--dur-fast)',
                       textTransform: 'capitalize',
                     }}
                   >

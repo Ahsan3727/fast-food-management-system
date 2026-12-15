@@ -42,15 +42,15 @@ export function ConnectionBanner() {
         width: '100%',
         padding: '10px 16px',
         background: isSuccess ? 'var(--ok)' : 'var(--bad)',
-        color: '#ffffff',
+        color: isSuccess ? 'var(--on-success)' : 'var(--on-danger)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
         fontSize: 13,
         fontWeight: 700,
-        zIndex: 50,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+        zIndex: 'var(--z-toast)',
+        boxShadow: 'var(--shadow-2)',
         animation: 'bannerSlideDown 200ms ease-out',
       }}
     >

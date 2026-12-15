@@ -49,8 +49,7 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   const mockRedis: { isReady: boolean } = { isReady: true };
 
   const mockAuthService = {
-    sendOtp: jest.fn().mockResolvedValue({ ok: true, message: 'OTP sent' }),
-    verifyOtp: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
+    guestSignIn: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
     login: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.ADMIN } }),
     refresh: jest.fn().mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2' }),
     logout: jest.fn().mockResolvedValue({ ok: true }),
@@ -88,7 +87,26 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   };
 
   const mockUsersService = {
-    findById: jest.fn().mockResolvedValue({ _id: 'u1', name: 'Test User', role: Role.CUSTOMER }),
+    // JwtStrategy now hydrates the role/suspension state from the database on
+    // every request, so the mock must return the role that matches the token
+    // subject. Returning a fixed CUSTOMER role would make every admin/staff
+    // route fail with 403.
+    findById: jest.fn().mockImplementation(async (id: string) => {
+      const roles: Record<string, Role> = {
+        'admin-1': Role.ADMIN,
+        'staff-1': Role.STAFF,
+        'rider-1': Role.RIDER,
+        'cust-1': Role.CUSTOMER,
+        'u1': Role.CUSTOMER,
+      };
+      return {
+        _id: id,
+        name: 'Test User',
+        role: roles[id] ?? Role.CUSTOMER,
+        isSuspended: false,
+        isActive: true,
+      };
+    }),
     updateProfile: jest.fn().mockResolvedValue({ _id: 'u1', name: 'Updated' }),
     addAddress: jest.fn().mockResolvedValue({ _id: 'u1', savedAddresses: [] }),
     updateFcmToken: jest.fn().mockResolvedValue({ ok: true }),
@@ -197,6 +215,26 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .post('/v1/auth/customer-session')
         .send({ phone: '+923001234567' })
         .expect(404);
+    });
+
+    it('returns 404 for removed SMS verification routes', async () => {
+      await request(app.getHttpServer())
+        .post('/v1/auth/otp/request')
+        .send({ phone: '03001234567' })
+        .expect(404);
+      await request(app.getHttpServer())
+        .post('/v1/auth/otp/verify')
+        .send({ phone: '03001234567', code: '123456' })
+        .expect(404);
+    });
+
+    it('signs in a guest with phone and name without a code', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/auth/guest')
+        .send({ phone: '03001234567', name: 'Ali' })
+        .expect(200);
+      expect(mockAuthService.guestSignIn).toHaveBeenCalledWith('03001234567', 'Ali');
+      expect(res.body.accessToken).toBe('a');
     });
 
     it('rejects unknown fields via forbidNonWhitelisted on login', async () => {
@@ -364,6 +402,19 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   });
 
   describe('Users, Riders, and Uploads RBAC & validation', () => {
+    it('rejects NoSQL operator injection in query parameters', async () => {
+      const adminAuth = authHeader('admin-1', Role.ADMIN);
+
+      // Without DTO validation, qs parses this to { role: { $ne: null } } and it
+      // would be passed straight into the Mongo filter.
+      await request(app.getHttpServer())
+        .get('/v1/users?role[$ne]=x')
+        .set('Authorization', adminAuth)
+        .expect(400);
+
+      await request(app.getHttpServer()).get('/v1/menu?categoryId[$ne]=x').expect(400);
+    });
+
     it('enforces admin-only staff creation, suspension, and FCM token cleanup', async () => {
       const staffAuth = authHeader('staff-1', Role.STAFF);
       const adminAuth = authHeader('admin-1', Role.ADMIN);

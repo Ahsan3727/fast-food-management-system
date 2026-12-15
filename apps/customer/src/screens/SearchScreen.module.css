@@ -53,6 +53,7 @@
   transition: border-color var(--dur-fast) var(--ease);
 }
 .input:focus { border-color: var(--action-bg); }
+.input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .input::placeholder { color: var(--subtle); }
 
 .clear {

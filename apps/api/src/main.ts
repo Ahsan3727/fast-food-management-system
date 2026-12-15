@@ -7,6 +7,7 @@ import helmet from 'helmet';
 const compression = require('compression');
 import { AppModule } from './app.module';
 import { isOriginAllowed, parseCorsOrigins } from './common/cors';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
 
 
 async function bootstrap() {
@@ -22,16 +23,19 @@ async function bootstrap() {
   const proxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (isProduction ? 1 : 0));
   if (Number.isInteger(proxyHops) && proxyHops > 0) app.set('trust proxy', proxyHops);
 
-  // ── Security headers ──────────────────────────
+  // ── Security headers + input sanitization ────
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
+  // NOTE: Mongo operator sanitization is registered as module middleware in
+  // AppModule, because app.use() here runs *before* Nest registers the body
+  // parser, so req.body would still be undefined at this point.
 
   // ── CORS ─────────────────────────────────────
   // Only origins listed in CORS_ORIGINS (plus the Capacitor app origins) are allowed.
   // Requests without an Origin header (mobile native, curl, server-to-server) pass.
   const rawCors =
     process.env.CORS_ORIGINS ??
-    'http://localhost:5173,http://localhost:5174,http://localhost:5175,https://*.vercel.app,https://*.onrender.com';
+    'http://localhost:5173,http://localhost:5174,http://localhost:5175';
   const cors = parseCorsOrigins(rawCors, isProduction);
   if (cors.wildcardIgnored) {
     console.warn('⚠️  CORS_ORIGINS contains "*", which is ignored in production. List exact origins instead.');
@@ -57,6 +61,11 @@ async function bootstrap() {
     }),
   );
 
+  app.useGlobalFilters(new AllExceptionsFilter());
+
+  // Drain Mongo/Redis/BullMQ connections on SIGTERM instead of dropping them.
+  app.enableShutdownHooks();
+
   // ── API versioning prefix ─────────────────────
   app.setGlobalPrefix('v1');
 
@@ -73,6 +82,11 @@ async function bootstrap() {
     proxyServer.listen(secondaryPort, '0.0.0.0', () => {
       console.log(`🚀 Also listening on secondary port ${secondaryPort}`);
     });
+    // enableShutdownHooks() closes the primary server. Close this extra listener
+    // too, otherwise it keeps the event loop alive and Render has to SIGKILL us.
+    for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+      process.once(signal, () => proxyServer.close());
+    }
   } catch {
     // Ignore if secondary port is already in use
   }

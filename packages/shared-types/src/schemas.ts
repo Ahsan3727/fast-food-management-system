@@ -117,7 +117,6 @@ export const DeliveryRequestSchema = z.object({
   orderNumber: z.string(),
   totalPaisa: z.number().int(),
   itemCount: z.number().int(),
-  riderPayoutPaisa: z.number().int(),
   pickupAddress: z.string(),
   restaurantLat: z.number(),
   restaurantLng: z.number(),

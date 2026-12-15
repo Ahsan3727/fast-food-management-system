@@ -197,8 +197,8 @@ export default function ProfileScreen() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 6,
-                      boxShadow: active ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.15s ease',
+                      boxShadow: active ? 'var(--shadow-1)' : 'none',
+                      transition: 'background var(--dur-fast), color var(--dur-fast)',
                       textTransform: 'capitalize',
                     }}
                   >

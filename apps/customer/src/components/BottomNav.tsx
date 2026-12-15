@@ -51,8 +51,8 @@ export default function BottomNav({ active }: Props) {
         gridTemplateColumns: 'repeat(4, 1fr)',
         background: 'var(--bg-surface)',
         borderTop: '1px solid var(--border)',
-        zIndex: 20,
-        boxShadow: '0 -2px 10px rgba(0,0,0,0.06)',
+        zIndex: 'var(--z-nav)',
+        boxShadow: 'var(--shadow-nav)',
       }}
     >
       {NAV_ITEMS.map((item) => {

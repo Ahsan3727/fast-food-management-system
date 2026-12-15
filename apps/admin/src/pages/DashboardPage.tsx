@@ -171,7 +171,7 @@ export default function DashboardPage() {
                   fontSize: 13,
                   cursor: 'pointer',
                   boxShadow: viewMode === 'board' ? 'var(--shadow-1)' : 'none',
-                  transition: 'all var(--dur-fast)',
+                  transition: 'background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast)',
                 }}
               >
                 <Icon name="grid" size={14} />
@@ -195,7 +195,7 @@ export default function DashboardPage() {
                   fontSize: 13,
                   cursor: 'pointer',
                   boxShadow: viewMode === 'table' ? 'var(--shadow-1)' : 'none',
-                  transition: 'all var(--dur-fast)',
+                  transition: 'background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast)',
                 }}
               >
                 <Icon name="list" size={14} />
@@ -437,7 +437,7 @@ export default function DashboardPage() {
                               e.stopPropagation();
                               setSelectedOrderId(order._id);
                             }}
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-ghost btn-sm"
                             style={{ minHeight: 30, padding: '0 10px', fontSize: 12 }}
                           >
                             View

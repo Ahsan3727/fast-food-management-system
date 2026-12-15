@@ -106,7 +106,7 @@ export default function ProductDetailScreen() {
     toast.success(`${item.name} added to cart`, {
       style: {
         background: 'var(--action)',
-        color: '#fff',
+        color: 'var(--action-fg)',
         borderRadius: 10,
         fontWeight: 600,
       },
@@ -146,7 +146,7 @@ export default function ProductDetailScreen() {
             onClick={() => navigate(-1)}
             style={{
               position: 'absolute',
-              top: 14,
+              top: 'calc(var(--safe-top) + 14px)',
               left: 14,
               width: 40,
               height: 40,
@@ -158,7 +158,7 @@ export default function ProductDetailScreen() {
               color: 'var(--text)',
               cursor: 'pointer',
               zIndex: 10,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+              boxShadow: 'var(--shadow-2)',
             }}
             aria-label="Back"
           >
@@ -177,7 +177,7 @@ export default function ProductDetailScreen() {
         </div>
 
         {/* Content */}
-        <div style={{ padding: '20px 16px' }}>
+        <div className="app-container">
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 6px', color: 'var(--text)' }}>
             {item.name}
           </h1>
@@ -220,7 +220,7 @@ export default function ProductDetailScreen() {
                         background: !selectedSize ? 'var(--action)' : 'transparent',
                         display: 'grid',
                         placeItems: 'center',
-                        color: '#fff',
+                        color: 'var(--action-fg)',
                       }}
                     >
                       {!selectedSize && <Icon name="check" size={12} />}
@@ -264,7 +264,7 @@ export default function ProductDetailScreen() {
                             background: isSelected ? 'var(--action)' : 'transparent',
                             display: 'grid',
                             placeItems: 'center',
-                            color: '#fff',
+                            color: 'var(--action-fg)',
                           }}
                         >
                           {isSelected && <Icon name="check" size={12} />}
@@ -320,7 +320,7 @@ export default function ProductDetailScreen() {
                             background: isSelected ? 'var(--action)' : 'transparent',
                             display: 'grid',
                             placeItems: 'center',
-                            color: '#fff',
+                            color: 'var(--action-fg)',
                           }}
                         >
                           {isSelected && <Icon name="check" size={12} />}
@@ -357,7 +357,6 @@ export default function ProductDetailScreen() {
                 color: 'var(--text)',
                 fontSize: 14,
                 resize: 'none',
-                outline: 'none',
               }}
             />
             <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--subtle)', marginTop: 4 }}>
@@ -373,10 +372,10 @@ export default function ProductDetailScreen() {
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
+          padding: '12px max(16px, calc((100% - 688px) / 2)) calc(12px + env(safe-area-inset-bottom, 0px))',
           background: 'var(--surface)',
           borderTop: '1px solid var(--border)',
-          boxShadow: '0 -4px 16px rgba(0,0,0,0.06)',
+          boxShadow: 'var(--shadow-nav)',
           zIndex: 20,
         }}
       >
@@ -445,7 +444,7 @@ export default function ProductDetailScreen() {
             fontSize: 15,
             fontWeight: 700,
             cursor: item.isAvailable ? 'pointer' : 'not-allowed',
-            transition: 'all 0.15s ease',
+            transition: 'background var(--dur-fast), transform var(--dur-press), opacity var(--dur-fast)',
           }}
         >
           {item.isAvailable

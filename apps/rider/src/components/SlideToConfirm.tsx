@@ -127,7 +127,6 @@ export function SlideToConfirm({
         justifyContent: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.6 : 1,
-        outline: 'none',
         boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.1)',
       }}
     >
@@ -178,7 +177,7 @@ export function SlideToConfirm({
           height: thumbSize,
           borderRadius: '50%',
           background: thumbBg,
-          color: '#ffffff',
+          color: 'var(--action-fg)',
           display: 'grid',
           placeItems: 'center',
           boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
@@ -193,8 +192,8 @@ export function SlideToConfirm({
             style={{
               width: 20,
               height: 20,
-              border: '2.5px solid rgba(255,255,255,0.3)',
-              borderTopColor: '#ffffff',
+              border: '2.5px solid transparent',
+              borderTopColor: 'var(--action-fg)',
               borderRadius: '50%',
               animation: 'spin 0.8s linear infinite',
             }}

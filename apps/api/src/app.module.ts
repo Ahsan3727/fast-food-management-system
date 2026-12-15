@@ -1,10 +1,13 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bullmq';
 import Joi from 'joi';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mongoSanitize = require('express-mongo-sanitize');
 
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -29,12 +32,12 @@ import { JobsModule } from './jobs/jobs.module';
         PORT: Joi.number().default(5000),
         NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
         MONGO_URI: Joi.string().required(),
-        JWT_SECRET: Joi.string().min(16).required(),
-        JWT_REFRESH_SECRET: Joi.string().min(16).required(),
+        JWT_SECRET: Joi.string().min(48).required(),
+        JWT_REFRESH_SECRET: Joi.string().min(48).required(),
         JWT_EXPIRES_IN: Joi.string().default('15m'),
         JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
         CORS_ORIGINS: Joi.string().default(
-          'http://localhost:5173,http://localhost:5174,http://localhost:5175,https://*.vercel.app,https://*.onrender.com',
+          'http://localhost:5173,http://localhost:5174,http://localhost:5175',
         ),
         // Redis — optional; features degrade gracefully without it
         REDIS_URL: Joi.string().uri().optional(),
@@ -44,13 +47,6 @@ import { JobsModule } from './jobs/jobs.module';
         CLOUDINARY_API_SECRET: Joi.string().optional().default(''),
         // Firebase FCM — optional; push disabled without it
         FCM_SERVICE_ACCOUNT_JSON: Joi.string().optional(),
-        // SMS / OTP delivery — Twilio or custom webhook (required in production unless ALLOW_DEV_OTP_LOG=true)
-        TWILIO_ACCOUNT_SID: Joi.string().optional().allow(''),
-        TWILIO_AUTH_TOKEN: Joi.string().optional().allow(''),
-        TWILIO_FROM_NUMBER: Joi.string().optional().allow(''),
-        SMS_WEBHOOK_URL: Joi.string().uri().optional().allow(''),
-        SMS_WEBHOOK_SECRET: Joi.string().optional().allow(''),
-        ALLOW_DEV_OTP_LOG: Joi.string().valid('true', 'false').optional(),
       }),
       validationOptions: { abortEarly: true },
     }),
@@ -121,5 +117,18 @@ import { JobsModule } from './jobs/jobs.module';
     AppConfigModule,
     UploadsModule,
   ],
+  providers: [
+    // Global per-IP throttling. The limits in ThrottlerModule above apply to
+    // every HTTP route; auth/login/OTP and order creation tighten them with
+    // @Throttle decorators. Without this provider the module config was dead.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
-export class AppModule { }
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // Strip Mongo operators ($ / .) from body, query and params so filters like
+    // ?status[$ne]=x cannot inject. This must be module middleware (not app.use
+    // in main.ts) so it runs after Nest's body parser has populated req.body.
+    consumer.apply(mongoSanitize()).forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}
