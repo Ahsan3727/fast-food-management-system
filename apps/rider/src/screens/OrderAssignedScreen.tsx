@@ -16,14 +16,14 @@ import toast from 'react-hot-toast';
 import L from 'leaflet';
 
 const restaurantIcon = L.divIcon({
-  html: '<div style="width:34px;height:34px;border-radius:50%;background:#c2410c;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);font-size:16px">🏪</div>',
+  html: '<div class="ff-map-marker ff-map-marker--store" aria-hidden="true">🏪</div>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
   className: '',
 });
 
 const dropIcon = L.divIcon({
-  html: '<div style="width:34px;height:34px;border-radius:50% 50% 50% 4px;background:#1d4ed8;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);transform:rotate(-45deg)"><span style="transform:rotate(45deg);font-size:16px">🏠</span></div>',
+  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>🏠</span></div>',
   iconSize: [34, 34],
   iconAnchor: [17, 34],
   className: '',
@@ -189,7 +189,7 @@ export default function OrderAssignedScreen() {
           justifyContent: 'center',
           height: '100vh',
           background: 'var(--bg)',
-          color: 'var(--subtle)',
+          color: 'var(--text-subtle)',
         }}
       >
         Loading assignment details...
@@ -222,7 +222,7 @@ export default function OrderAssignedScreen() {
           justifyContent: 'space-between',
           padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -247,7 +247,7 @@ export default function OrderAssignedScreen() {
             <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>
               Order #{order.orderNumber}
             </h1>
-            <div style={{ fontSize: 12, color: 'var(--subtle)', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-subtle)', marginTop: 2 }}>
               {isPickedUp ? 'Phase 2: Delivering to Customer' : 'Phase 1: Head to Restaurant'}
             </div>
           </div>
@@ -320,25 +320,25 @@ export default function OrderAssignedScreen() {
         {!isPickedUp && (
           <div
             style={{
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 16,
               padding: 16,
               marginBottom: 16,
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--action)', letterSpacing: '0.04em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--action-bg)', letterSpacing: '0.04em' }}>
               Pickup Location
             </div>
             <h2 style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 2px', color: 'var(--text)' }}>
               FastFood Kitchen
             </h2>
-            <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 12px' }}>
               {RESTAURANT_ADDRESS}
             </p>
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--subtle)', marginBottom: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)', marginBottom: 6 }}>
                 Items to Pick Up ({order.items?.length || 0}):
               </div>
               {order.items?.map((item: any, i: number) => (
@@ -355,7 +355,7 @@ export default function OrderAssignedScreen() {
                   <span style={{ fontWeight: 600 }}>
                     {item.quantity}x {item.name}
                   </span>
-                  <span style={{ color: 'var(--muted)' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>
                     {item.sizeLabel ? `(${item.sizeLabel})` : ''}
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export default function OrderAssignedScreen() {
             {/* COD Cash Banner */}
             <div
               style={{
-                background: 'var(--action)',
+                background: 'var(--action-bg)',
                 color: 'var(--action-fg)',
                 borderRadius: 16,
                 padding: 18,
@@ -393,7 +393,7 @@ export default function OrderAssignedScreen() {
             {/* Customer Address Details */}
             <div
               style={{
-                background: 'var(--surface)',
+                background: 'var(--bg-surface)',
                 border: '1px solid var(--border)',
                 borderRadius: 16,
                 padding: 16,
@@ -402,17 +402,17 @@ export default function OrderAssignedScreen() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)', letterSpacing: '0.04em' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-subtle)', letterSpacing: '0.04em' }}>
                     Customer Destination
                   </div>
                   <h3 style={{ fontSize: 15, fontWeight: 700, margin: '4px 0 2px', color: 'var(--text)' }}>
                     {order.customer?.name || 'Customer'}
                   </h3>
-                  <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
                     {order.deliveryAddress?.addressLine}
                   </p>
                   {order.deliveryAddress?.landmark && (
-                    <p style={{ fontSize: 12, color: 'var(--subtle)', marginTop: 2 }}>
+                    <p style={{ fontSize: 12, color: 'var(--text-subtle)', marginTop: 2 }}>
                       Landmark: {order.deliveryAddress.landmark}
                     </p>
                   )}
@@ -424,7 +424,7 @@ export default function OrderAssignedScreen() {
                     style={{
                       padding: '8px 12px',
                       borderRadius: 10,
-                      background: 'var(--sunken)',
+                      background: 'var(--bg-sunken)',
                       border: '1px solid var(--border)',
                       color: 'var(--text)',
                       fontSize: 12,
@@ -444,7 +444,7 @@ export default function OrderAssignedScreen() {
             {/* Doorstep OTP Verification & Cash Input */}
             <div
               style={{
-                background: 'var(--surface)',
+                background: 'var(--bg-surface)',
                 border: '1px solid var(--border)',
                 borderRadius: 16,
                 padding: 18,
@@ -468,7 +468,7 @@ export default function OrderAssignedScreen() {
                 >
                   Cash Amount Collected (Rs.)
                 </label>
-                <p style={{ fontSize: 12, color: 'var(--subtle)', margin: '0 0 8px' }}>
+                <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '0 0 8px' }}>
                   Expected COD cash: {formatMoneyCompact(order.totalPaisa)}
                 </p>
                 <input
@@ -482,7 +482,7 @@ export default function OrderAssignedScreen() {
                     height: 48,
                     borderRadius: 10,
                     border: '1.5px solid var(--border-strong)',
-                    background: 'var(--surface)',
+                    background: 'var(--bg-surface)',
                     color: 'var(--text)',
                     fontSize: 16,
                     fontWeight: 700,
@@ -499,7 +499,7 @@ export default function OrderAssignedScreen() {
       <div
         style={{
           padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
           borderTop: '1px solid var(--border)',
           display: 'flex',
           flexDirection: 'column',
@@ -577,7 +577,7 @@ export default function OrderAssignedScreen() {
             <h2 id="fail-dialog-title" style={{ fontSize: 18, fontWeight: 800, margin: '0 0 6px', color: 'var(--text)' }}>
               Report Delivery Issue
             </h2>
-            <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '0 0 16px' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '0 0 16px' }}>
               Select the exact reason why this order could not be handed over.
             </p>
 
@@ -612,7 +612,7 @@ export default function OrderAssignedScreen() {
                   borderRadius: 12,
                   border: '1px solid var(--border)',
                   background: 'transparent',
-                  color: 'var(--muted)',
+                  color: 'var(--text-muted)',
                   fontSize: 14,
                   fontWeight: 600,
                   cursor: 'pointer',

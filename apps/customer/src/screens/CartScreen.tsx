@@ -41,17 +41,17 @@ export default function CartScreen() {
             width: 80,
             height: 80,
             borderRadius: '50%',
-            background: 'var(--sunken)',
+            background: 'var(--bg-sunken)',
             display: 'grid',
             placeItems: 'center',
-            color: 'var(--action)',
+            color: 'var(--action-bg)',
             marginBottom: 16,
           }}
         >
           <Icon name="bag" size={36} />
         </div>
         <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>Your cart is empty</h2>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 24px', maxWidth: 260 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 24px', maxWidth: 260 }}>
           Add something tasty from the menu and it will show up here.
         </p>
         <button
@@ -94,7 +94,7 @@ export default function CartScreen() {
           justifyContent: 'space-between',
           padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -125,7 +125,7 @@ export default function CartScreen() {
           style={{
             background: 'none',
             border: 'none',
-            color: 'var(--subtle)',
+            color: 'var(--text-subtle)',
             fontSize: 13,
             fontWeight: 600,
             cursor: 'pointer',
@@ -158,7 +158,7 @@ export default function CartScreen() {
                     width: 56,
                     height: 56,
                     borderRadius: 12,
-                    background: 'var(--sunken)',
+                    background: 'var(--bg-sunken)',
                     display: 'grid',
                     placeItems: 'center',
                     fontSize: 26,
@@ -183,16 +183,16 @@ export default function CartScreen() {
                     {item.name}
                   </h3>
                   {item.sizeLabel && (
-                    <p style={{ fontSize: 12, color: 'var(--subtle)', margin: 0 }}>
+                    <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
                       Size: {item.sizeLabel}
                     </p>
                   )}
                   {item.addOns.length > 0 && (
-                    <p style={{ fontSize: 12, color: 'var(--subtle)', margin: 0 }}>
+                    <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
                       + {item.addOns.join(', ')}
                     </p>
                   )}
-                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--action)', marginTop: 4 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--action-bg)', marginTop: 4 }}>
                     {formatMoneyCompact(lineTotal)}
                   </div>
                 </div>
@@ -204,7 +204,7 @@ export default function CartScreen() {
                     alignItems: 'center',
                     border: '1px solid var(--border)',
                     borderRadius: 999,
-                    background: 'var(--sunken)',
+                    background: 'var(--bg-sunken)',
                     height: 42,
                     padding: '0 4px',
                     flexShrink: 0,
@@ -260,18 +260,18 @@ export default function CartScreen() {
         <div
           style={{
             marginTop: 20,
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 14,
             padding: 16,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
             <span>Subtotal</span>
             <span style={{ fontWeight: 600, color: 'var(--text)' }}>{formatMoneyCompact(subtotalPaisa)}</span>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
             <span>Delivery fee</span>
             <span style={{ fontWeight: 600, color: deliveryPaisa === 0 ? 'var(--ok)' : 'var(--text)' }}>
               {deliveryPaisa === 0 ? 'FREE' : formatMoneyCompact(deliveryPaisa)}
@@ -285,7 +285,7 @@ export default function CartScreen() {
                 style={{
                   height: 6,
                   borderRadius: 3,
-                  background: 'var(--sunken)',
+                  background: 'var(--bg-sunken)',
                   overflow: 'hidden',
                 }}
               >
@@ -293,12 +293,12 @@ export default function CartScreen() {
                   style={{
                     height: '100%',
                     width: `${delivery.progress * 100}%`,
-                    background: 'var(--action)',
+                    background: 'var(--action-bg)',
                     borderRadius: 3,
                   }}
                 />
               </div>
-              <p style={{ fontSize: 12, color: 'var(--subtle)', margin: '6px 0 0' }}>
+              <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '6px 0 0' }}>
                 Add {formatMoneyCompact(freeThresholdRemaining)} more for free delivery
               </p>
             </div>
@@ -317,10 +317,10 @@ export default function CartScreen() {
             }}
           >
             <span>Total (est.)</span>
-            <span style={{ color: 'var(--action)' }}>{formatMoneyCompact(totalWithDelivery)}</span>
+            <span style={{ color: 'var(--action-bg)' }}>{formatMoneyCompact(totalWithDelivery)}</span>
           </div>
 
-          <p style={{ fontSize: 11, color: 'var(--subtle)', margin: '8px 0 0', lineHeight: 1.4 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-subtle)', margin: '8px 0 0', lineHeight: 1.4 }}>
             Final price and delivery confirmed at checkout.
           </p>
         </div>
@@ -330,7 +330,7 @@ export default function CartScreen() {
       <div
         style={{
           padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
           borderTop: '1px solid var(--border)',
           boxShadow: 'var(--shadow-nav)',
         }}

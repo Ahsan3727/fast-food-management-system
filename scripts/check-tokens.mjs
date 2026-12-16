@@ -3,12 +3,6 @@
  * check-tokens.mjs
  * Scans src/ for CSS custom property references (var(--...)) and verifies
  * each token is defined in the tokens.css file for that app.
- *
- * Usage:
- *   node scripts/check-tokens.mjs [--app admin|customer|rider]
- *   Default: checks all apps.
- *
- * Exit code 0 = all tokens defined. Exit code 1 = missing tokens found.
  */
 
 import { readFileSync, readdirSync, statSync } from 'fs';
@@ -23,17 +17,11 @@ const args = process.argv.slice(2);
 const appArg = args.find((a, i) => args[i - 1] === '--app');
 const appsToCheck = appArg ? [appArg] : APPS;
 
-// Regex: matches var(--token-name) capturing the name
 const TOKEN_REF_RE = /var\(\s*(--[\w-]+)/g;
 
-/** Recursively collect all .ts/.tsx/.css files under a dir */
 function collectFiles(dir, results = []) {
   let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return results;
-  }
+  try { entries = readdirSync(dir); } catch { return results; }
   for (const e of entries) {
     const full = join(dir, e);
     let stat;
@@ -48,17 +36,25 @@ function collectFiles(dir, results = []) {
   return results;
 }
 
-/** Parse all --name: definitions from a CSS file */
-function parseDefinedTokens(cssPath) {
+/** Parse --name definitions from a CSS file, following local @import files. */
+function parseDefinedTokens(cssPath, seen = new Set()) {
+  const real = resolve(cssPath);
+  if (seen.has(real)) return new Set();
+  seen.add(real);
   let src;
-  try { src = readFileSync(cssPath, 'utf8'); } catch { return new Set(); }
+  try { src = readFileSync(real, 'utf8'); } catch { return new Set(); }
   const defined = new Set();
-  // Match property declarations: --foo-bar: ...
+
+  const importRe = /@import\s+['"]([^'"]+\.css)['"]/g;
+  let im;
+  while ((im = importRe.exec(src)) !== null) {
+    const target = resolve(dirname(real), im[1]);
+    for (const t of parseDefinedTokens(target, seen)) defined.add(t);
+  }
+
   const defRe = /(--[\w-]+)\s*:/g;
   let m;
-  while ((m = defRe.exec(src)) !== null) {
-    defined.add(m[1]);
-  }
+  while ((m = defRe.exec(src)) !== null) defined.add(m[1]);
   return defined;
 }
 
@@ -75,15 +71,12 @@ for (const app of appsToCheck) {
   }
 
   const files = collectFiles(appDir);
-  const missing = []; // { file, line, token }
+  const missing = [];
 
   for (const file of files) {
-    // Skip tokens.css itself (it defines, not references)
     if (file === tokensPath) continue;
-
     let src;
     try { src = readFileSync(file, 'utf8'); } catch { continue; }
-
     const lines = src.split('\n');
     lines.forEach((line, idx) => {
       let m;
@@ -91,21 +84,16 @@ for (const app of appsToCheck) {
       while ((m = TOKEN_REF_RE.exec(line)) !== null) {
         const token = m[1];
         if (!defined.has(token)) {
-          missing.push({
-            file: file.replace(ROOT + '\\', '').replace(ROOT + '/', ''),
-            line: idx + 1,
-            token,
-          });
+          missing.push({ file: file.replace(ROOT + '\\', '').replace(ROOT + '/', ''), line: idx + 1, token });
         }
       }
     });
   }
 
   if (missing.length === 0) {
-    console.log(`[${app}] ✅  All tokens defined (${defined.size} tokens, ${files.length} files scanned)`);
+    console.log(`[${app}] ?  All tokens defined (${defined.size} tokens, ${files.length} files scanned)`);
   } else {
-    console.error(`\n[${app}] ❌  ${missing.length} undefined token reference(s):\n`);
-    // Group by token name for readability
+    console.error(`\n[${app}] ?  ${missing.length} undefined token reference(s):\n`);
     const byToken = {};
     for (const { file, line, token } of missing) {
       if (!byToken[token]) byToken[token] = [];

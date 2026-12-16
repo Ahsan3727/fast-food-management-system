@@ -136,14 +136,14 @@ export default function DashboardScreen() {
           justifyContent: 'space-between',
           padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
         }}
       >
         <div>
           <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
             Hi, {firstName}
           </h1>
-          <p style={{ fontSize: 12, color: 'var(--subtle)', margin: '2px 0 0' }}>
+          <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '2px 0 0' }}>
             FastFood Dispatch Fleet
           </p>
         </div>
@@ -156,8 +156,8 @@ export default function DashboardScreen() {
             gap: 6,
             padding: '4px 10px',
             borderRadius: 999,
-            background: isOnline ? 'var(--ok-bg)' : 'var(--sunken)',
-            color: isOnline ? 'var(--ok)' : 'var(--subtle)',
+            background: isOnline ? 'var(--ok-bg)' : 'var(--bg-sunken)',
+            color: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
             fontSize: 12,
             fontWeight: 700,
           }}
@@ -167,7 +167,7 @@ export default function DashboardScreen() {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              background: isOnline ? 'var(--ok)' : 'var(--subtle)',
+              background: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
               boxShadow: isOnline ? '0 0 8px var(--ok)' : 'none',
             }}
           />
@@ -185,7 +185,7 @@ export default function DashboardScreen() {
             justifyContent: 'space-between',
             padding: '18px 20px',
             borderRadius: 16,
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: `2px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
             marginBottom: 16,
             boxShadow: 'var(--shadow-1)',
@@ -195,7 +195,7 @@ export default function DashboardScreen() {
             <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)', marginBottom: 2 }}>
               {isOnline ? 'Ready for Deliveries' : 'You are Offline'}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--subtle)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
               {isOnline
                 ? 'System is routing incoming customer orders to you'
                 : 'Toggle switch to go online and receive jobs'}
@@ -226,8 +226,8 @@ export default function DashboardScreen() {
                 width: 68,
                 height: 40,
                 borderRadius: 20,
-                background: isOnline ? 'var(--action)' : 'var(--sunken)',
-                border: `2px solid ${isOnline ? 'var(--action)' : 'var(--strong)'}`,
+                background: isOnline ? 'var(--action-bg)' : 'var(--bg-sunken)',
+                border: `2px solid ${isOnline ? 'var(--action-bg)' : 'var(--strong)'}`,
                 position: 'relative',
                 cursor: 'pointer',
                 flexShrink: 0,
@@ -257,30 +257,30 @@ export default function DashboardScreen() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
           <div
             style={{
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 14,
               padding: 16,
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)', letterSpacing: '0.04em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-subtle)', letterSpacing: '0.04em' }}>
               Completed Jobs
             </div>
             <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>
               {totalDeliveries}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>Total deliveries</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Total deliveries</div>
           </div>
 
           <div
             style={{
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 14,
               padding: 16,
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--subtle)', letterSpacing: '0.04em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-subtle)', letterSpacing: '0.04em' }}>
               Cash in Hand
             </div>
             <div
@@ -293,7 +293,7 @@ export default function DashboardScreen() {
             >
               {formatMoneyCompact(unsettledCash)}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
               {unsettledCash > 0 ? 'Unsettled COD cash' : 'All cash settled'}
             </div>
           </div>
@@ -309,7 +309,7 @@ export default function DashboardScreen() {
               justifyContent: 'center',
               padding: '40px 20px',
               textAlign: 'center',
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 16,
               marginBottom: 16,
@@ -331,7 +331,7 @@ export default function DashboardScreen() {
                   position: 'absolute',
                   inset: 0,
                   borderRadius: '50%',
-                  border: '2px solid var(--action)',
+                  border: '2px solid var(--action-bg)',
                   opacity: 0.3,
                   animation: 'ping 2s cubic-bezier(0,0,0.2,1) infinite',
                 }}
@@ -341,7 +341,7 @@ export default function DashboardScreen() {
                   position: 'absolute',
                   inset: 14,
                   borderRadius: '50%',
-                  border: '2px solid var(--action)',
+                  border: '2px solid var(--action-bg)',
                   opacity: 0.5,
                   animation: 'ping 2s cubic-bezier(0,0,0.2,1) infinite 0.6s',
                 }}
@@ -351,7 +351,7 @@ export default function DashboardScreen() {
                   width: 52,
                   height: 52,
                   borderRadius: '50%',
-                  background: 'var(--action)',
+                  background: 'var(--action-bg)',
                   color: 'var(--action-fg)',
                   display: 'grid',
                   placeItems: 'center',
@@ -365,7 +365,7 @@ export default function DashboardScreen() {
             <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 4px', color: 'var(--text)' }}>
               Looking for orders...
             </h3>
-            <p style={{ fontSize: 13, color: 'var(--subtle)', margin: 0, maxWidth: 260 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: 0, maxWidth: 260 }}>
               Stay on this screen. Nearby delivery orders will pop up here with sound.
             </p>
           </div>
@@ -378,7 +378,7 @@ export default function DashboardScreen() {
               justifyContent: 'center',
               padding: '40px 20px',
               textAlign: 'center',
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 16,
               marginBottom: 16,
@@ -389,8 +389,8 @@ export default function DashboardScreen() {
                 width: 64,
                 height: 64,
                 borderRadius: '50%',
-                background: 'var(--sunken)',
-                color: 'var(--subtle)',
+                background: 'var(--bg-sunken)',
+                color: 'var(--text-subtle)',
                 display: 'grid',
                 placeItems: 'center',
                 marginBottom: 14,
@@ -401,7 +401,7 @@ export default function DashboardScreen() {
             <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 4px', color: 'var(--text)' }}>
               You are offline
             </h3>
-            <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '0 0 16px', maxWidth: 260 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '0 0 16px', maxWidth: 260 }}>
               Turn your switch ON above when you are on your bike and ready for runs.
             </p>
             <button
@@ -409,7 +409,7 @@ export default function DashboardScreen() {
               style={{
                 padding: '10px 24px',
                 borderRadius: 10,
-                background: 'var(--action)',
+                background: 'var(--action-bg)',
                 color: 'var(--action-fg)',
                 fontSize: 13,
                 fontWeight: 700,

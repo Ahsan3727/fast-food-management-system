@@ -14,21 +14,21 @@ import toast from 'react-hot-toast';
 import L from 'leaflet';
 
 const storeIcon = L.divIcon({
-  html: '<div style="width:34px;height:34px;border-radius:50%;background:#9a3412;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);font-size:16px">🏪</div>',
+  html: '<div class="ff-map-marker ff-map-marker--store" aria-hidden="true">🏪</div>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
   className: '',
 });
 
 const riderIcon = L.divIcon({
-  html: '<div style="width:34px;height:34px;border-radius:50%;background:#7e22ce;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);font-size:16px">🏍️</div>',
+  html: '<div class="ff-map-marker ff-map-marker--rider" aria-hidden="true">🏍️</div>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
   className: '',
 });
 
 const homeIcon = L.divIcon({
-  html: '<div style="width:34px;height:34px;border-radius:50% 50% 50% 4px;background:#1d4ed8;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);transform:rotate(-45deg)"><span style="transform:rotate(45deg);font-size:16px">🏠</span></div>',
+  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>🏠</span></div>',
   iconSize: [34, 34],
   iconAnchor: [17, 34],
   className: '',
@@ -143,7 +143,7 @@ export default function TrackOrderScreen() {
           justifyContent: 'space-between',
           padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -178,7 +178,7 @@ export default function TrackOrderScreen() {
                   boxShadow: '0 0 6px var(--ok)',
                 }}
               />
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtle)' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-subtle)' }}>
                 {statusMeta?.label || 'Live Tracking'}
               </span>
             </div>
@@ -261,18 +261,18 @@ export default function TrackOrderScreen() {
             <div
               style={{
                 textAlign: 'center',
-                border: '2px dashed var(--action)',
+                border: '2px dashed var(--action-bg)',
                 borderRadius: 16,
                 padding: 20,
                 marginBottom: 16,
-                background: 'var(--surface)',
+                background: 'var(--bg-surface)',
               }}
             >
               <div
                 style={{
                   fontSize: 13,
                   fontWeight: 700,
-                  color: 'var(--action)',
+                  color: 'var(--action-bg)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                 }}
@@ -292,7 +292,7 @@ export default function TrackOrderScreen() {
               >
                 {otpCode}
               </div>
-              <p style={{ fontSize: 12, color: 'var(--subtle)', margin: 0 }}>
+              <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
                 Show this code to the rider at delivery. Don't share it with anyone else.
               </p>
             </div>
@@ -301,7 +301,7 @@ export default function TrackOrderScreen() {
         {/* 5-Step Progress Tracker */}
         <div
           style={{
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 16,
             padding: 20,
@@ -344,9 +344,9 @@ export default function TrackOrderScreen() {
                       width: 36,
                       height: 36,
                       borderRadius: '50%',
-                      background: isCompleted ? 'var(--action-bg)' : 'var(--surface)',
-                      border: `2px solid ${isCompleted ? 'var(--action)' : 'var(--border)'}`,
-                      color: isCompleted ? 'var(--action-fg)' : 'var(--subtle)',
+                      background: isCompleted ? 'var(--action-bg)' : 'var(--bg-surface)',
+                      border: `2px solid ${isCompleted ? 'var(--action-bg)' : 'var(--border)'}`,
+                      color: isCompleted ? 'var(--action-fg)' : 'var(--text-subtle)',
                       display: 'grid',
                       placeItems: 'center',
                       boxShadow: isCurrent ? '0 0 0 5px var(--ring-brand)' : 'none',
@@ -359,7 +359,7 @@ export default function TrackOrderScreen() {
                     style={{
                       fontSize: 11,
                       fontWeight: isCurrent ? 700 : 500,
-                      color: isCurrent ? 'var(--text)' : 'var(--subtle)',
+                      color: isCurrent ? 'var(--text)' : 'var(--text-subtle)',
                       textAlign: 'center',
                     }}
                   >
@@ -374,14 +374,14 @@ export default function TrackOrderScreen() {
             style={{
               padding: 12,
               borderRadius: 10,
-              background: 'var(--sunken)',
+              background: 'var(--bg-sunken)',
               border: '1px solid var(--border)',
             }}
           >
             <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>
               {statusMeta?.label}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--subtle)', lineHeight: 1.4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-subtle)', lineHeight: 1.4 }}>
               {statusMeta?.customerDescription}
             </div>
           </div>
@@ -391,7 +391,7 @@ export default function TrackOrderScreen() {
         {order?.rider && (
           <div
             style={{
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 16,
               padding: 16,
@@ -407,12 +407,12 @@ export default function TrackOrderScreen() {
                   width: 44,
                   height: 44,
                   borderRadius: '50%',
-                  background: 'var(--sunken)',
+                  background: 'var(--bg-sunken)',
                   display: 'grid',
                   placeItems: 'center',
                   fontWeight: 800,
                   fontSize: 16,
-                  color: 'var(--action)',
+                  color: 'var(--action-bg)',
                 }}
               >
                 {order.rider.name?.[0] || 'R'}
@@ -421,7 +421,7 @@ export default function TrackOrderScreen() {
                 <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
                   {order.rider.name || 'Assigned Rider'}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--subtle)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
                   {order.rider.vehicleInfo || 'FastFood Delivery Partner'}
                 </div>
               </div>
@@ -433,7 +433,7 @@ export default function TrackOrderScreen() {
                 style={{
                   padding: '8px 14px',
                   borderRadius: 10,
-                  background: 'var(--sunken)',
+                  background: 'var(--bg-sunken)',
                   border: '1px solid var(--border)',
                   color: 'var(--text)',
                   fontSize: 13,
@@ -505,8 +505,8 @@ export default function TrackOrderScreen() {
                   style={{
                     padding: '12px 16px',
                     borderRadius: 10,
-                    border: `1px solid ${cancelReason === r ? 'var(--action)' : 'var(--border)'}`,
-                    background: cancelReason === r ? 'var(--sunken)' : 'transparent',
+                    border: `1px solid ${cancelReason === r ? 'var(--action-bg)' : 'var(--border)'}`,
+                    background: cancelReason === r ? 'var(--bg-sunken)' : 'transparent',
                     color: 'var(--text)',
                     fontSize: 14,
                     fontWeight: cancelReason === r ? 700 : 500,
@@ -528,7 +528,7 @@ export default function TrackOrderScreen() {
                   borderRadius: 10,
                   border: '1px solid var(--border)',
                   background: 'transparent',
-                  color: 'var(--muted)',
+                  color: 'var(--text-muted)',
                   fontWeight: 600,
                   fontSize: 14,
                   cursor: 'pointer',

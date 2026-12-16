@@ -1,3 +1,5 @@
+@import '../../../../packages/ui/src/tokens/status-tones.css';
+@import '../../../../packages/ui/src/tokens/map-markers.css';
 /* ============================================================
    FastFood — Ember Design System Tokens (design.md §3, §11)
    Rider App Canonical Token Specification
@@ -227,14 +229,4 @@
   --strong: var(--stone-600);
 }
 
-/* ── Order Status Tone Class Mappings ─────────────────────── */
-[data-tone='blue']   { --b-fg: var(--tone-blue-fg);   --b-bg: var(--tone-blue-bg); }
-[data-tone='indigo'] { --b-fg: var(--tone-indigo-fg); --b-bg: var(--tone-indigo-bg); }
-[data-tone='amber']  { --b-fg: var(--tone-amber-fg);  --b-bg: var(--tone-amber-bg); }
-[data-tone='teal']   { --b-fg: var(--tone-teal-fg);   --b-bg: var(--tone-teal-bg); }
-[data-tone='purple'] { --b-fg: var(--tone-purple-fg); --b-bg: var(--tone-purple-bg); }
-[data-tone='orange'] { --b-fg: var(--tone-orange-fg); --b-bg: var(--tone-orange-bg); }
-[data-tone='green']  { --b-fg: var(--tone-green-fg);  --b-bg: var(--tone-green-bg); }
-[data-tone='stone']  { --b-fg: var(--tone-stone-fg);  --b-bg: var(--tone-stone-bg); }
-[data-tone='red']    { --b-fg: var(--tone-red-fg);    --b-bg: var(--tone-red-bg); }
-[data-tone='rose']   { --b-fg: var(--tone-rose-fg);   --b-bg: var(--tone-rose-bg); }
+/* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

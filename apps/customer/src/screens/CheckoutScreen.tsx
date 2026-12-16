@@ -238,7 +238,7 @@ export default function CheckoutScreen() {
           gap: 10,
           padding: '16px 20px',
           borderBottom: '1px solid var(--border)',
-          background: 'var(--surface)',
+          background: 'var(--bg-surface)',
         }}
       >
         <button
@@ -272,7 +272,7 @@ export default function CheckoutScreen() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
               {/* Customer Name */}
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
                   Full Name *
                 </label>
                 <input
@@ -284,7 +284,7 @@ export default function CheckoutScreen() {
                     padding: '0 14px',
                     borderRadius: 10,
                     border: `1px solid ${errors.customerName ? 'var(--bad)' : 'var(--border)'}`,
-                    background: 'var(--surface)',
+                    background: 'var(--bg-surface)',
                     color: 'var(--text)',
                     fontSize: 16,
                   }}
@@ -302,7 +302,7 @@ export default function CheckoutScreen() {
 
               {/* Customer Phone */}
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
                   Phone Number *
                 </label>
                 <input
@@ -314,7 +314,7 @@ export default function CheckoutScreen() {
                     padding: '0 14px',
                     borderRadius: 10,
                     border: `1px solid ${errors.customerPhone ? 'var(--bad)' : 'var(--border)'}`,
-                    background: 'var(--surface)',
+                    background: 'var(--bg-surface)',
                     color: 'var(--text)',
                     fontSize: 16,
                   }}
@@ -389,7 +389,7 @@ export default function CheckoutScreen() {
                   padding: '8px 14px',
                   borderRadius: 10,
                   border: '1px solid var(--border)',
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   color: 'var(--text)',
                   fontSize: 13,
                   fontWeight: 600,
@@ -412,7 +412,7 @@ export default function CheckoutScreen() {
 
             {/* Address Input */}
             <div style={{ marginTop: 14 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
                 Street Address *
               </label>
               <textarea
@@ -423,7 +423,7 @@ export default function CheckoutScreen() {
                   padding: 12,
                   borderRadius: 10,
                   border: `1px solid ${errors.addressLine ? 'var(--bad)' : 'var(--border)'}`,
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   color: 'var(--text)',
                   fontSize: 16,
                   resize: 'none',
@@ -445,8 +445,8 @@ export default function CheckoutScreen() {
 
             {/* Landmark Input */}
             <div style={{ marginTop: 10 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
-                Landmark <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--subtle)' }}>(optional)</span>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
+                Landmark <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-subtle)' }}>(optional)</span>
               </label>
               <input
                 type="text"
@@ -457,7 +457,7 @@ export default function CheckoutScreen() {
                   padding: '0 14px',
                   borderRadius: 10,
                   border: '1px solid var(--border)',
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   color: 'var(--text)',
                   fontSize: 16,
                 }}
@@ -477,7 +477,7 @@ export default function CheckoutScreen() {
                   padding: '6px 12px',
                   borderRadius: 999,
                   border: '1px solid var(--border)',
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   color: 'var(--text)',
                   fontSize: 12,
                   fontWeight: 600,
@@ -496,7 +496,7 @@ export default function CheckoutScreen() {
                   padding: '6px 12px',
                   borderRadius: 999,
                   border: '1px solid var(--border)',
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   color: 'var(--text)',
                   fontSize: 12,
                   fontWeight: 600,
@@ -521,8 +521,8 @@ export default function CheckoutScreen() {
                 justifyContent: 'space-between',
                 padding: '14px 16px',
                 borderRadius: 12,
-                border: '2px solid var(--action)',
-                background: 'var(--sunken)',
+                border: '2px solid var(--action-bg)',
+                background: 'var(--bg-sunken)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -531,7 +531,7 @@ export default function CheckoutScreen() {
                     width: 36,
                     height: 36,
                     borderRadius: 10,
-                    background: 'var(--action)',
+                    background: 'var(--action-bg)',
                     color: 'var(--action-fg)',
                     display: 'grid',
                     placeItems: 'center',
@@ -543,7 +543,7 @@ export default function CheckoutScreen() {
                   <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
                     Cash on Delivery (COD)
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--subtle)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
                     Pay {formatMoneyCompact(totalWithDelivery)} in cash upon delivery
                   </div>
                 </div>
@@ -553,7 +553,7 @@ export default function CheckoutScreen() {
                   width: 20,
                   height: 20,
                   borderRadius: '50%',
-                  background: 'var(--action)',
+                  background: 'var(--action-bg)',
                   color: 'var(--action-fg)',
                   display: 'grid',
                   placeItems: 'center',
@@ -567,7 +567,7 @@ export default function CheckoutScreen() {
           {/* Order Summary */}
           <div
             style={{
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               borderRadius: 14,
               padding: 16,
@@ -585,7 +585,7 @@ export default function CheckoutScreen() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   fontSize: 13,
-                  color: 'var(--muted)',
+                  color: 'var(--text-muted)',
                   marginBottom: 6,
                 }}
               >
@@ -599,7 +599,7 @@ export default function CheckoutScreen() {
               </div>
             ))}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--muted)', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
               <span>Delivery Fee</span>
               <span style={{ fontWeight: 600, color: deliveryPaisa === 0 ? 'var(--ok)' : 'var(--text)' }}>
                 {deliveryPaisa === 0 ? 'FREE' : formatMoneyCompact(deliveryPaisa)}
@@ -608,7 +608,7 @@ export default function CheckoutScreen() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 800, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', color: 'var(--text)' }}>
               <span>Total to Pay</span>
-              <span style={{ color: 'var(--action)' }}>{formatMoneyCompact(totalWithDelivery)}</span>
+              <span style={{ color: 'var(--action-bg)' }}>{formatMoneyCompact(totalWithDelivery)}</span>
             </div>
           </div>
         </div>
@@ -617,7 +617,7 @@ export default function CheckoutScreen() {
         <div
           style={{
             padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             borderTop: '1px solid var(--border)',
             boxShadow: 'var(--shadow-nav)',
           }}

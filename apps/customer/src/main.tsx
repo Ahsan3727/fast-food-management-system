@@ -3,11 +3,14 @@ import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { applyThemeChoice, readThemeChoice, toastStyle } from '@fastfood/ui';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/globals.css';
 import './styles/motion.css';
+
+applyThemeChoice(readThemeChoice('ff-customer-theme', 'system'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,19 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <ErrorBoundary>
           <App />
         </ErrorBoundary>
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            style: {
-              background: 'var(--toast-bg)',
-              color: 'var(--toast-fg)',
-              borderRadius: 'var(--radius-md, 12px)',
-              fontFamily: 'var(--font, Inter, sans-serif)',
-              fontSize: '14px',
-              boxShadow: 'var(--shadow-2)',
-            },
-          }}
-        />
+        <Toaster position="top-center" toastOptions={{ style: toastStyle }} />
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>,

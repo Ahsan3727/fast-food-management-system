@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/store/admin.store';
 import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
+import type { ThemeChoice } from '@fastfood/ui';
 
-export type ThemeChoice = 'system' | 'light' | 'dark';
+export type { ThemeChoice };
 
 interface MobileNavProps {
   themeChoice: ThemeChoice;

@@ -5,38 +5,23 @@ import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 
-type ThemeChoice = 'system' | 'light' | 'dark';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
   const { rider, logout } = useRiderAuthStore();
 
-  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => {
-    const saved = localStorage.getItem('ff-rider-theme') || localStorage.getItem('ember_rider_theme');
-    if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
-    return 'system';
-  });
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-rider-theme', 'system'));
 
   useEffect(() => {
-    localStorage.setItem('ff-rider-theme', themeChoice);
-
-    const applyTheme = () => {
-      let resolved = themeChoice;
-      if (themeChoice === 'system') {
-        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.setAttribute('data-theme', resolved);
-    };
-
-    applyTheme();
-
-    if (themeChoice === 'system') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = () => applyTheme();
-      mq.addEventListener('change', handler);
-      return () => mq.removeEventListener('change', handler);
-    }
+    persistThemeChoice('ff-rider-theme', themeChoice);
+    applyThemeChoice(themeChoice);
+    if (themeChoice !== 'system') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => applyThemeChoice('system');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
   }, [themeChoice]);
 
   const handleLogout = async () => {
@@ -78,7 +63,7 @@ export default function ProfileScreen() {
             gap: 16,
             padding: 16,
             borderRadius: 16,
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             marginBottom: 24,
           }}
@@ -89,7 +74,7 @@ export default function ProfileScreen() {
               height: 56,
               borderRadius: '50%',
               background: 'var(--tint-bg)',
-              color: 'var(--action)',
+              color: 'var(--action-bg)',
               display: 'grid',
               placeItems: 'center',
               fontWeight: 800,
@@ -103,7 +88,7 @@ export default function ProfileScreen() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text)' }}>
               {rider?.name || 'Rider'}
             </h2>
-            <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '2px 0 0' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '2px 0 0' }}>
               {rider?.phone || 'Delivery Partner'}
             </p>
           </div>
@@ -112,7 +97,7 @@ export default function ProfileScreen() {
         {/* Actions Menu */}
         <div
           style={{
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 16,
             overflow: 'hidden',
@@ -138,10 +123,10 @@ export default function ProfileScreen() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Icon name="cash" size={18} style={{ color: 'var(--action)' }} />
+              <Icon name="cash" size={18} style={{ color: 'var(--action-bg)' }} />
               <span>Earnings History & Ledger</span>
             </div>
-            <Icon name="right" size={16} style={{ color: 'var(--subtle)' }} />
+            <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />
           </button>
 
           {/* 3-Choice Theme Switcher Segmented Control */}
@@ -153,12 +138,12 @@ export default function ProfileScreen() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon name="sun" size={18} style={{ color: 'var(--muted)' }} />
+                <Icon name="sun" size={18} style={{ color: 'var(--text-muted)' }} />
                 <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
                   Theme Appearance
                 </span>
               </div>
-              <span style={{ fontSize: 12, color: 'var(--subtle)', textTransform: 'capitalize' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-subtle)', textTransform: 'capitalize' }}>
                 {themeChoice}
               </span>
             </div>
@@ -171,7 +156,7 @@ export default function ProfileScreen() {
                 gridTemplateColumns: '1fr 1fr 1fr',
                 gap: 4,
                 padding: 4,
-                background: 'var(--sunken)',
+                background: 'var(--bg-sunken)',
                 borderRadius: 'var(--radius-md, 10px)',
                 border: '1px solid var(--border)',
               }}
@@ -188,8 +173,8 @@ export default function ProfileScreen() {
                       height: 36,
                       borderRadius: 8,
                       border: 'none',
-                      background: active ? 'var(--surface)' : 'transparent',
-                      color: active ? 'var(--action)' : 'var(--muted)',
+                      background: active ? 'var(--bg-surface)' : 'transparent',
+                      color: active ? 'var(--action-bg)' : 'var(--text-muted)',
                       fontSize: 13,
                       fontWeight: active ? 700 : 500,
                       cursor: 'pointer',
@@ -235,7 +220,7 @@ export default function ProfileScreen() {
           </button>
         </div>
 
-        <p style={{ fontSize: 12, color: 'var(--subtle)', textAlign: 'center' }}>
+        <p style={{ fontSize: 12, color: 'var(--text-subtle)', textAlign: 'center' }}>
           FastFood Rider Portal · Ember Design System v1.0
         </p>
       </div>

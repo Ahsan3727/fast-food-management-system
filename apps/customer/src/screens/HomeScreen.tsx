@@ -132,7 +132,7 @@ export default function HomeScreen() {
             border: '1px solid var(--border)',
             borderRadius: 12,
             background: 'var(--surface)',
-            color: 'var(--subtle)',
+            color: 'var(--text-subtle)',
             fontSize: 14,
             cursor: 'pointer',
             marginBottom: 16,
@@ -170,7 +170,7 @@ export default function HomeScreen() {
                 </span>
                 <StatusBadge status={activeOrder.status} size="sm" />
               </div>
-              <p style={{ fontSize: 12, color: 'var(--subtle)', margin: 0, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+              <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                 {activeOrder.items?.map((i: any) => `${i.quantity}x ${i.name}`).join(', ') || 'In progress'}
               </p>
             </div>

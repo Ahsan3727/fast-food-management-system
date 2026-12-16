@@ -12,9 +12,10 @@
       "@/*": ["./src/*"],
       "zod": ["./node_modules/zod"],
       "@fastfood/shared-types": ["../../packages/shared-types/src/index.ts"],
-      "@fastfood/utils": ["../../packages/utils/src/index.ts"]
+      "@fastfood/utils": ["../../packages/utils/src/index.ts"],
+      "@fastfood/ui": ["../../packages/ui/src/index.ts"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "../../packages/ui/src"],
   "exclude": ["node_modules", "dist"]
 }

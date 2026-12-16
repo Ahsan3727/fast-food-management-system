@@ -7,8 +7,8 @@ import { useAuthStore } from '@/store/auth.store';
 import AppNav from '@/components/AppNav';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 
-type ThemeChoice = 'system' | 'light' | 'dark';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -22,31 +22,16 @@ export default function ProfileScreen() {
     isAuthenticated,
   } = useAuthStore();
 
-  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => {
-    const saved = localStorage.getItem('ff-customer-theme');
-    if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
-    return 'system';
-  });
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-customer-theme', 'system'));
 
   useEffect(() => {
-    localStorage.setItem('ff-customer-theme', themeChoice);
-
-    const applyTheme = () => {
-      let resolved = themeChoice;
-      if (themeChoice === 'system') {
-        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.setAttribute('data-theme', resolved);
-    };
-
-    applyTheme();
-
-    if (themeChoice === 'system') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = () => applyTheme();
-      mq.addEventListener('change', handler);
-      return () => mq.removeEventListener('change', handler);
-    }
+    persistThemeChoice('ff-customer-theme', themeChoice);
+    applyThemeChoice(themeChoice);
+    if (themeChoice !== 'system') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => applyThemeChoice('system');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
   }, [themeChoice]);
 
 
@@ -154,7 +139,7 @@ export default function ProfileScreen() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text)' }}>
               {currentName}
             </h2>
-            <p style={{ fontSize: 13, color: 'var(--subtle)', margin: '2px 0 0' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '2px 0 0' }}>
               {currentPhone}
             </p>
           </div>
@@ -291,7 +276,7 @@ export default function ProfileScreen() {
               <Icon name="receipt" size={18} style={{ color: 'var(--action)' }} />
               <span>My Orders</span>
             </div>
-            <Icon name="right" size={16} style={{ color: 'var(--subtle)' }} />
+            <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />
           </button>
 
           {/* 3-Choice Theme Switcher Segmented Control */}
@@ -308,7 +293,7 @@ export default function ProfileScreen() {
                   Theme Appearance
                 </span>
               </div>
-              <span style={{ fontSize: 12, color: 'var(--subtle)', textTransform: 'capitalize' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-subtle)', textTransform: 'capitalize' }}>
                 {themeChoice}
               </span>
             </div>
@@ -385,7 +370,7 @@ export default function ProfileScreen() {
           </button>
         </div>
 
-        <p style={{ fontSize: 12, color: 'var(--subtle)', textAlign: 'center', lineHeight: 1.5, padding: '0 10px' }}>
+        <p style={{ fontSize: 12, color: 'var(--text-subtle)', textAlign: 'center', lineHeight: 1.5, padding: '0 10px' }}>
           FastFood Ember Design System · Clean Architecture
         </p>
       </div>

@@ -1,0 +1,5 @@
+.ff-map-marker{width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--bg-surface);box-shadow:var(--shadow-2);font-size:16px;line-height:1}
+.ff-map-marker--store{border-radius:50%;background:var(--action-bg);color:var(--action-fg)}
+.ff-map-marker--rider{border-radius:50%;background:var(--tone-purple-fg, #7E22CE);color:var(--bg-surface)}
+.ff-map-marker--home{border-radius:50% 50% 50% 4px;background:var(--info);color:#fff;transform:rotate(-45deg)}
+.ff-map-marker--home>span{transform:rotate(45deg)}

@@ -192,7 +192,7 @@ export function DeliveryRequestSheet({
                 cy="26"
                 r={radius}
                 fill="none"
-                stroke="var(--sunken)"
+                stroke="var(--bg-sunken)"
                 strokeWidth={strokeWidth}
               />
               <circle
@@ -226,13 +226,13 @@ export function DeliveryRequestSheet({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
           <div
             style={{
-              background: 'var(--sunken)',
+              background: 'var(--bg-sunken)',
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
               padding: '12px 14px',
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--subtle)', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
               Cash to Collect
             </div>
             <div
@@ -252,7 +252,7 @@ export function DeliveryRequestSheet({
         {/* Route Details Card */}
         <div
           style={{
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: 16,
@@ -279,7 +279,7 @@ export function DeliveryRequestSheet({
               <Icon name="store" size={16} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--subtle)', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
                 Pickup {request.pickupDistance ? `· ${request.pickupDistance}` : ''}
               </div>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
@@ -309,7 +309,7 @@ export function DeliveryRequestSheet({
               <Icon name="pin" size={16} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--subtle)', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
                 Drop-off {request.dropoffDistance ? `· ${request.dropoffDistance}` : ''}
               </div>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>
@@ -355,7 +355,7 @@ export function DeliveryRequestSheet({
               width: '100%',
               height: 56,
               borderRadius: 'var(--radius-md)',
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               color: 'var(--text)',
               border: '1px solid var(--border-strong)',
               fontSize: 16,

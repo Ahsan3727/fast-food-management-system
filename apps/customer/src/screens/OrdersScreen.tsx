@@ -129,7 +129,7 @@ export default function OrdersScreen() {
                       <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>
                         #{order.orderNumber}
                       </span>
-                      <span style={{ fontSize: 12, color: 'var(--subtle)', marginLeft: 8 }}>
+                      <span style={{ fontSize: 12, color: 'var(--text-subtle)', marginLeft: 8 }}>
                         {timeAgo(order.createdAt)}
                       </span>
                     </div>

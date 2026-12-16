@@ -15,6 +15,7 @@
   "dependencies": {
     "@fastfood/shared-types": "file:../../packages/shared-types",
     "@fastfood/utils": "file:../../packages/utils",
+    "@fastfood/ui": "file:../../packages/ui",
     "@tanstack/react-query": "^5.59.16",
     "axios": "^1.7.7",
     "jsqr": "^1.4.0",
