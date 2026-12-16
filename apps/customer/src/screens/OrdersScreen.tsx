@@ -60,7 +60,7 @@ export default function OrdersScreen() {
             gridTemplateColumns: '1fr 1fr',
             padding: 4,
             borderRadius: 12,
-            background: 'var(--sunken)',
+            background: 'var(--bg-sunken)',
             marginBottom: 16,
             border: '1px solid var(--border)',
           }}
@@ -72,8 +72,8 @@ export default function OrdersScreen() {
               minHeight: 40,
               borderRadius: 8,
               border: 'none',
-              background: segment === 'active' ? 'var(--surface)' : 'transparent',
-              color: segment === 'active' ? 'var(--text)' : 'var(--muted)',
+              background: segment === 'active' ? 'var(--bg-surface)' : 'transparent',
+              color: segment === 'active' ? 'var(--text)' : 'var(--text-muted)',
               fontWeight: segment === 'active' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
@@ -89,8 +89,8 @@ export default function OrdersScreen() {
               minHeight: 40,
               borderRadius: 8,
               border: 'none',
-              background: segment === 'past' ? 'var(--surface)' : 'transparent',
-              color: segment === 'past' ? 'var(--text)' : 'var(--muted)',
+              background: segment === 'past' ? 'var(--bg-surface)' : 'transparent',
+              color: segment === 'past' ? 'var(--text)' : 'var(--text-muted)',
               fontWeight: segment === 'past' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
@@ -116,9 +116,9 @@ export default function OrdersScreen() {
                   onClick={() => navigate(`/orders/${order._id}`)}
                   className="pressable"
                   style={{
-                    background: 'var(--surface)',
+                    background: 'var(--bg-surface)',
                     border: '1px solid var(--border)',
-                    borderLeft: isActive ? '4px solid var(--action)' : '1px solid var(--border)',
+                    borderLeft: isActive ? '4px solid var(--action-bg)' : '1px solid var(--border)',
                     borderRadius: 14,
                     padding: 16,
                     cursor: 'pointer',
@@ -139,7 +139,7 @@ export default function OrdersScreen() {
                   <p
                     style={{
                       fontSize: 13,
-                      color: 'var(--muted)',
+                      color: 'var(--text-muted)',
                       margin: '0 0 10px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -167,8 +167,8 @@ export default function OrdersScreen() {
                           padding: '6px 14px',
                           borderRadius: 10,
                           border: '1px solid var(--border)',
-                          background: 'var(--sunken)',
-                          color: 'var(--action)',
+                          background: 'var(--bg-sunken)',
+                          color: 'var(--action-bg)',
                           fontWeight: 700,
                           fontSize: 12,
                           cursor: 'pointer',

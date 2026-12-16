@@ -113,7 +113,7 @@ export default function ProfileScreen() {
             gap: 16,
             padding: 16,
             borderRadius: 16,
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             marginBottom: 24,
           }}
@@ -123,8 +123,8 @@ export default function ProfileScreen() {
               width: 56,
               height: 56,
               borderRadius: '50%',
-              background: 'var(--sunken)',
-              color: 'var(--action)',
+              background: 'var(--bg-sunken)',
+              color: 'var(--action-bg)',
               border: '2px solid var(--border)',
               display: 'grid',
               placeItems: 'center',
@@ -154,7 +154,7 @@ export default function ProfileScreen() {
               padding: '6px 12px',
               borderRadius: 8,
               border: '1px solid var(--border)',
-              background: 'var(--sunken)',
+              background: 'var(--bg-sunken)',
               color: 'var(--text)',
               fontSize: 12,
               fontWeight: 600,
@@ -171,7 +171,7 @@ export default function ProfileScreen() {
             style={{
               padding: 16,
               borderRadius: 16,
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               marginBottom: 20,
               display: 'flex',
@@ -183,7 +183,7 @@ export default function ProfileScreen() {
               Update Saved Details
             </h3>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 4 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>
                 Your Name
               </label>
               <input
@@ -204,7 +204,7 @@ export default function ProfileScreen() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 4 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>
                 Phone Number
               </label>
               <input
@@ -247,7 +247,7 @@ export default function ProfileScreen() {
         {/* Menu rows */}
         <div
           style={{
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: 16,
             overflow: 'hidden',
@@ -273,7 +273,7 @@ export default function ProfileScreen() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Icon name="receipt" size={18} style={{ color: 'var(--action)' }} />
+              <Icon name="receipt" size={18} style={{ color: 'var(--action-bg)' }} />
               <span>My Orders</span>
             </div>
             <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />
@@ -288,7 +288,7 @@ export default function ProfileScreen() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon name="sun" size={18} style={{ color: 'var(--muted)' }} />
+                <Icon name="sun" size={18} style={{ color: 'var(--text-muted)' }} />
                 <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
                   Theme Appearance
                 </span>
@@ -306,7 +306,7 @@ export default function ProfileScreen() {
                 gridTemplateColumns: '1fr 1fr 1fr',
                 gap: 4,
                 padding: 4,
-                background: 'var(--sunken)',
+                background: 'var(--bg-sunken)',
                 borderRadius: 'var(--radius-md, 10px)',
                 border: '1px solid var(--border)',
               }}
@@ -323,8 +323,8 @@ export default function ProfileScreen() {
                       height: 38,
                       borderRadius: 8,
                       border: 'none',
-                      background: active ? 'var(--surface)' : 'transparent',
-                      color: active ? 'var(--action)' : 'var(--muted)',
+                      background: active ? 'var(--bg-surface)' : 'transparent',
+                      color: active ? 'var(--action-bg)' : 'var(--text-muted)',
                       fontSize: 13,
                       fontWeight: active ? 700 : 500,
                       cursor: 'pointer',

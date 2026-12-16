@@ -92,7 +92,7 @@ export default function CheckoutScreen() {
       toast.error('Geolocation is not supported by your browser');
       return;
     }
-    toast('Detecting location...', { icon: '📍' });
+    toast('Detecting location...', { icon: '??' });
     navigator.geolocation.getCurrentPosition(
       pos => {
         setValue('lat', pos.coords.latitude);

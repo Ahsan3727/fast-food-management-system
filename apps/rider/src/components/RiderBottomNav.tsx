@@ -27,7 +27,7 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(3, 1fr)',
-        background: 'var(--surface)',
+        background: 'var(--bg-surface)',
         borderTop: '1px solid var(--border)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         position: 'sticky',
@@ -57,7 +57,7 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
               border: 'none',
               fontSize: 12,
               fontWeight: isCurrent ? 700 : 500,
-              color: isCurrent ? 'var(--action)' : 'var(--subtle)',
+              color: isCurrent ? 'var(--action-bg)' : 'var(--text-subtle)',
               cursor: 'pointer',
               padding: 0,
             }}
@@ -71,7 +71,7 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
                   right: '25%',
                   height: 3,
                   borderRadius: '0 0 3px 3px',
-                  background: 'var(--action)',
+                  background: 'var(--action-bg)',
                 }}
               />
             )}
@@ -80,7 +80,7 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
               <Icon
                 name={tab.icon}
                 size={22}
-                style={{ color: isCurrent ? 'var(--action)' : 'var(--subtle)' }}
+                style={{ color: isCurrent ? 'var(--action-bg)' : 'var(--text-subtle)' }}
               />
               {tab.key === 'jobs' && hasActiveJob && (
                 <span
@@ -91,8 +91,8 @@ export default function RiderBottomNav({ active, hasActiveJob }: Props) {
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    background: 'var(--action)',
-                    border: '2px solid var(--surface)',
+                    background: 'var(--action-bg)',
+                    border: '2px solid var(--bg-surface)',
                   }}
                 />
               )}

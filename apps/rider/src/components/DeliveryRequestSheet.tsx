@@ -155,7 +155,7 @@ export function DeliveryRequestSheet({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: 'var(--action)',
+                color: 'var(--action-bg)',
               }}
             >
               New delivery request
@@ -200,7 +200,7 @@ export function DeliveryRequestSheet({
                 cy="26"
                 r={radius}
                 fill="none"
-                stroke={timeLeft <= 8 ? 'var(--bad)' : 'var(--action)'}
+                stroke={timeLeft <= 8 ? 'var(--bad)' : 'var(--action-bg)'}
                 strokeWidth={strokeWidth}
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
@@ -269,7 +269,7 @@ export function DeliveryRequestSheet({
                 height: 28,
                 borderRadius: '50%',
                 background: 'var(--tint-bg)',
-                color: 'var(--action)',
+                color: 'var(--action-bg)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,

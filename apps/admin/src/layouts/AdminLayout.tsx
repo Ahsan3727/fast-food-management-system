@@ -544,7 +544,7 @@ export default function AdminLayout() {
             }}
           >
             <Icon name="wifi-off" size={16} />
-            <span>Connection lost. Reconnecting to live server???</span>
+            <span>Connection lost. Reconnecting to live server...</span>
           </div>
         )}
 

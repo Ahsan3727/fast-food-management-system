@@ -14,7 +14,7 @@
 .modal {
   width: 100%;
   max-width: 400px;
-  background: var(--surface);
+  background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   padding: var(--space-6);

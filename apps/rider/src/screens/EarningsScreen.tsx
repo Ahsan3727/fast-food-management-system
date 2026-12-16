@@ -19,7 +19,7 @@ function getPayPeriodString(): string {
   const startDay = monday.getDate();
   const endDay = sunday.getDate();
   const month = sunday.toLocaleString('en-US', { month: 'short' });
-  return `${startDay}â€“${endDay} ${month}`;
+  return `${startDay}–${endDay} ${month}`;
 }
 
 export default function EarningsScreen() {

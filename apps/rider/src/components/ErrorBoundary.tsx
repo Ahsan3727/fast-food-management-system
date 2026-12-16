@@ -33,7 +33,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           }}
         >
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Something went wrong</h1>
-          <p style={{ fontSize: 14, color: 'var(--muted)', maxWidth: 340, margin: '0 0 20px' }}>
+          <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 340, margin: '0 0 20px' }}>
             An unexpected error occurred in the Rider app. Reload to recover.
           </p>
           <button

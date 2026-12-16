@@ -16,7 +16,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: calc(env(safe-area-inset-top, 0px) + 10px) var(--space-4) 10px;
-  background: var(--surface);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   position: sticky;
@@ -45,7 +45,7 @@
   padding: 0 var(--space-3);
   border-radius: var(--r-md);
   border: 1.5px solid var(--border);
-  background: var(--sunken);
+  background: var(--bg-sunken);
   color: var(--text);
   font-size: 16px;
   font-family: var(--font);
@@ -54,7 +54,7 @@
 }
 .input:focus { border-color: var(--action-bg); }
 .input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.input::placeholder { color: var(--subtle); }
+.input::placeholder { color: var(--text-subtle); }
 
 .clear {
   width: 36px;
@@ -64,7 +64,7 @@
   background: none;
   display: grid;
   place-items: center;
-  color: var(--subtle);
+  color: var(--text-subtle);
   font-size: 20px;
   cursor: pointer;
   flex-shrink: 0;
@@ -91,12 +91,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--subtle);
+  color: var(--text-subtle);
 }
 .clearRecentBtn {
   font-size: 12px;
   font-weight: 600;
-  color: var(--action);
+  color: var(--action-bg);
   background: none;
   border: none;
   cursor: pointer;
@@ -113,7 +113,7 @@
   padding: var(--space-2) 0;
   border: none;
   background: none;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 14px;
   cursor: pointer;
   border-bottom: 1px solid var(--border);
@@ -121,7 +121,7 @@
   transition: color var(--dur-fast) var(--ease);
 }
 .recentRow:last-child { border-bottom: none; }
-.recentRow:hover { color: var(--action); }
+.recentRow:hover { color: var(--action-bg); }
 
 /* ── Empty / first-visit states ──────────────────────────────── */
 .emptyState {
@@ -135,13 +135,13 @@
 }
 .emptyIcon  { font-size: 52px; line-height: 1; }
 .emptyTitle { font-size: 18px; font-weight: 700; color: var(--text);  margin: 0; }
-.emptyText  { font-size: 14px; color: var(--muted); margin: 0; }
+.emptyText  { font-size: 14px; color: var(--text-muted); margin: 0; }
 
 /* ── Result count ────────────────────────────────────────────── */
 .resultCount {
   font-size: 12px;
   font-weight: 600;
-  color: var(--subtle);
+  color: var(--text-subtle);
   margin: 0 0 var(--space-2);
 }
 
@@ -167,7 +167,7 @@
   width: 56px;
   height: 56px;
   border-radius: var(--r-md);
-  background: var(--sunken);
+  background: var(--bg-sunken);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -194,7 +194,7 @@
 }
 .resultDesc {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -210,7 +210,7 @@
 .resultPrice {
   font-size: 13px;
   font-weight: 700;
-  color: var(--action);
+  color: var(--action-bg);
   flex-shrink: 0;
   padding-left: var(--space-2);
 }

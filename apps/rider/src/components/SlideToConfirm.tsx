@@ -100,7 +100,7 @@ export function SlideToConfirm({
 
   const maxTravel = getMaxTravel();
   const progressPct = maxTravel > 0 ? Math.round((dragX / maxTravel) * 100) : 0;
-  const thumbBg = variant === 'success' ? 'var(--ok)' : 'var(--action)';
+  const thumbBg = variant === 'success' ? 'var(--ok)' : 'var(--action-bg)';
 
   return (
     <div
@@ -117,7 +117,7 @@ export function SlideToConfirm({
         width: '100%',
         height: 60,
         borderRadius: 'var(--radius-pill)',
-        background: 'var(--sunken)',
+        background: 'var(--bg-sunken)',
         border: '1px solid var(--border)',
         overflow: 'hidden',
         userSelect: 'none',
@@ -160,7 +160,7 @@ export function SlideToConfirm({
         }}
       >
         <span>{loading ? 'Confirming...' : label}</span>
-        {!loading && <Icon name="right" size={16} style={{ color: 'var(--subtle)' }} />}
+        {!loading && <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />}
       </div>
 
       {/* Draggable 52px Round Thumb */}

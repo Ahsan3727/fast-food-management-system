@@ -27,7 +27,7 @@ export function DeliveryOtpInput({
         style={{
           fontSize: 13,
           fontWeight: 700,
-          color: 'var(--muted)',
+          color: 'var(--text-muted)',
           display: 'block',
         }}
       >
@@ -53,7 +53,7 @@ export function DeliveryOtpInput({
             height: 56,
             borderRadius: 'var(--radius-md)',
             border: error ? '2px solid var(--danger)' : '1.5px solid var(--border-strong)',
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             color: 'var(--text)',
             fontSize: 28,
             lineHeight: '36px',
@@ -83,7 +83,7 @@ export function DeliveryOtpInput({
         </p>
       )}
 
-      <p style={{ fontSize: 12, color: 'var(--subtle)', margin: 0 }}>
+      <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
         Ask the customer to show the 6-digit code on their order tracking screen.
       </p>
     </div>

@@ -73,7 +73,7 @@ export default function HomeScreen() {
             <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Hi, {firstName}
             </h1>
-            <p style={{ fontSize: 13, color: 'var(--muted)', margin: '2px 0 0' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '2px 0 0' }}>
               What are you craving today?
             </p>
           </div>
@@ -85,7 +85,7 @@ export default function HomeScreen() {
               width: 44,
               height: 44,
               borderRadius: '50%',
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
               display: 'grid',
               placeItems: 'center',
@@ -104,7 +104,7 @@ export default function HomeScreen() {
                   minWidth: 18,
                   height: 18,
                   borderRadius: 9,
-                  background: 'var(--action)',
+                  background: 'var(--action-bg)',
                   color: 'var(--action-fg)',
                   fontSize: 11,
                   fontWeight: 700,
@@ -131,7 +131,7 @@ export default function HomeScreen() {
             padding: '0 14px',
             border: '1px solid var(--border)',
             borderRadius: 12,
-            background: 'var(--surface)',
+            background: 'var(--bg-surface)',
             color: 'var(--text-subtle)',
             fontSize: 14,
             cursor: 'pointer',
@@ -155,9 +155,9 @@ export default function HomeScreen() {
               width: '100%',
               padding: '12px 16px',
               borderRadius: 14,
-              background: 'var(--surface)',
+              background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
-              borderLeft: '4px solid var(--action)',
+              borderLeft: '4px solid var(--action-bg)',
               marginBottom: 16,
               cursor: 'pointer',
               textAlign: 'left',
@@ -179,7 +179,7 @@ export default function HomeScreen() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                color: 'var(--action)',
+                color: 'var(--action-bg)',
                 fontWeight: 700,
                 fontSize: 13,
                 flexShrink: 0,
@@ -199,7 +199,7 @@ export default function HomeScreen() {
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--action)',
+                color: 'var(--action-bg)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -230,7 +230,7 @@ export default function HomeScreen() {
                   height: 38,
                   padding: '0 14px',
                   borderRadius: 999,
-                  background: 'var(--surface)',
+                  background: 'var(--bg-surface)',
                   border: '1px solid var(--border)',
                   color: 'var(--text)',
                   fontSize: 13,
@@ -264,7 +264,7 @@ export default function HomeScreen() {
                   key={item._id}
                   className="pressable"
                   style={{
-                    background: 'var(--surface)',
+                    background: 'var(--bg-surface)',
                     border: '1px solid var(--border)',
                     borderRadius: 14,
                     padding: 8,
@@ -289,7 +289,7 @@ export default function HomeScreen() {
                         position: 'relative',
                         aspectRatio: '4/3',
                         borderRadius: 10,
-                        background: 'var(--sunken)',
+                        background: 'var(--bg-sunken)',
                         display: 'grid',
                         placeItems: 'center',
                         fontSize: 40,
@@ -349,7 +349,7 @@ export default function HomeScreen() {
                       marginTop: 6,
                     }}
                   >
-                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--action)' }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--action-bg)' }}>
                       {formatMoneyCompact(item.basePrice)}
                     </span>
 

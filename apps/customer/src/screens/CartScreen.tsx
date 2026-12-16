@@ -355,7 +355,7 @@ export default function CartScreen() {
             cursor: 'pointer',
           }}
         >
-          <span>Proceed to Checkout Â· {formatMoneyCompact(totalWithDelivery)}</span>
+          <span>Proceed to Checkout · {formatMoneyCompact(totalWithDelivery)}</span>
           <Icon name="right" size={16} />
         </button>
       </div>

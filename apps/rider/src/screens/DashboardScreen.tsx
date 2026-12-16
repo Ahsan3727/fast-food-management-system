@@ -54,9 +54,9 @@ export default function DashboardScreen() {
       setIsOnline(newStatus);
       queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       if (newStatus) {
-        toast.success('Online · Ready for delivery jobs', { icon: '🟢' });
+        toast.success('Online - Ready for delivery jobs', { icon: '??' });
       } else {
-        toast('Offline · Paused receiving orders', { icon: '⏸️' });
+        toast('Offline - Paused receiving orders', { icon: '??' });
       }
     } catch {
       toast.error('Failed to update status');
@@ -106,7 +106,7 @@ export default function DashboardScreen() {
 
   const declineRequest = (reason?: string) => {
     if (reason === 'expired') {
-      toast('Delivery offer expired', { icon: '⏳' });
+      toast('Delivery offer expired', { icon: '??' });
     }
     setPendingRequest(null);
   };

@@ -51,7 +51,7 @@ body {
 
 /* Utility Card */
 .card {
-  background: var(--surface);
+  background: var(--bg-surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-1);
@@ -94,7 +94,7 @@ body {
 .btn-secondary {
   min-height: 44px;
   height: 52px;
-  background: var(--surface);
+  background: var(--bg-surface);
   color: var(--text);
   border: 1px solid var(--border-strong);
   padding: 0 24px;
@@ -148,7 +148,7 @@ body {
   border-radius: var(--radius-md);
   font-size: 16px;
   font-family: var(--font);
-  background: var(--surface);
+  background: var(--bg-surface);
   color: var(--text);
   outline: none;
   transition: border-color var(--dur-fast);
