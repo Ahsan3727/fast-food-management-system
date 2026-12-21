@@ -51,6 +51,12 @@ let MenuItem = class MenuItem {
     image;
     emoji;
     isAvailable;
+    // Optional inventory count (null = unlimited)
+    stockCount;
+    prepTimeMinutes;
+    ratingAvg;
+    ratingCount;
+    ratingSum;
     sizes;
     addOns;
 };
@@ -83,6 +89,26 @@ __decorate([
     (0, mongoose_1.Prop)({ default: true }),
     __metadata("design:type", Boolean)
 ], MenuItem.prototype, "isAvailable", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Number, default: null, min: 0 }),
+    __metadata("design:type", Object)
+], MenuItem.prototype, "stockCount", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 15, min: 1, max: 180 }),
+    __metadata("design:type", Number)
+], MenuItem.prototype, "prepTimeMinutes", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 0, min: 0, max: 5 }),
+    __metadata("design:type", Number)
+], MenuItem.prototype, "ratingAvg", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], MenuItem.prototype, "ratingCount", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], MenuItem.prototype, "ratingSum", void 0);
 __decorate([
     (0, mongoose_1.Prop)({
         type: [{ label: String, price: { type: Number, min: 0 } }],

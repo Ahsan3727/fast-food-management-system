@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RefreshToken, RefreshTokenSchema } from './refresh-token.schema';
+import { PhoneOtp, PhoneOtpSchema } from './phone-otp.schema';
 import { UsersModule } from '../users/users.module';
 
 @Module({
@@ -14,9 +15,6 @@ import { UsersModule } from '../users/users.module';
     UsersModule,
     PassportModule,
     ConfigModule,
-    // Rate limits are configured globally in AppModule and tightened per route
-    // with @Throttle. Do not register a second ThrottlerModule here: it makes
-    // one config win unpredictably and leaves the other routes unthrottled.
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (cfg: ConfigService) => ({
@@ -27,6 +25,7 @@ import { UsersModule } from '../users/users.module';
     }),
     MongooseModule.forFeature([
       { name: RefreshToken.name, schema: RefreshTokenSchema },
+      { name: PhoneOtp.name, schema: PhoneOtpSchema },
     ]),
   ],
   providers: [AuthService, JwtStrategy],

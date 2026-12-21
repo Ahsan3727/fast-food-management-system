@@ -23,7 +23,9 @@ let User = class User {
     suspensionReason;
     isOnline;
     fcmToken;
+    loyaltyPointsBalance;
     savedAddress;
+    savedAddresses;
 };
 exports.User = User;
 __decorate([
@@ -67,9 +69,17 @@ __decorate([
     __metadata("design:type", String)
 ], User.prototype, "fcmToken", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], User.prototype, "loyaltyPointsBalance", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ type: Object }),
     __metadata("design:type", Object)
 ], User.prototype, "savedAddress", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Array, default: [] }),
+    __metadata("design:type", Array)
+], User.prototype, "savedAddresses", void 0);
 exports.User = User = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true })
 ], User);

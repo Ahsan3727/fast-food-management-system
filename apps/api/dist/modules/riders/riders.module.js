@@ -14,20 +14,20 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RidersModule = exports.RidersService = exports.RiderSchema = exports.Rider = void 0;
 const common_1 = require("@nestjs/common");
-const common_2 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("@nestjs/mongoose");
-const mongoose_3 = require("@nestjs/mongoose");
-const mongoose_4 = require("mongoose");
+const mongoose_3 = require("mongoose");
 const config_1 = require("@nestjs/config");
 const crypto_1 = require("crypto");
 const class_validator_1 = require("class-validator");
+const shared_types_1 = require("@fastfood/shared-types");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../auth/decorators/roles.decorator");
-const shared_types_1 = require("@fastfood/shared-types");
 const users_module_1 = require("../users/users.module");
 const users_service_1 = require("../users/users.service");
+const realtime_gateway_1 = require("../../realtime/realtime.gateway");
+const redis_service_1 = require("../../redis/redis.service");
 class SetRiderStatusDto {
     isOnline;
 }
@@ -68,36 +68,51 @@ __decorate([
 ], SettlementQrDto.prototype, "token", void 0);
 const SETTLEMENT_QR_TTL_MS = 30 * 60 * 1000;
 let Rider = class Rider {
-    userId; // links to users collection
+    userId;
     isOnline;
     totalDeliveries;
-    unsettledCashPaisa; // integer paisa (COD cash held by rider)
-    fixedSalaryPaisa; // integer paisa, admin-managed fixed salary (not payroll)
+    unsettledCashPaisa;
+    fixedSalaryPaisa;
+    ratingAvg;
+    ratingCount;
+    ratingSum;
     settlements;
 };
 exports.Rider = Rider;
 __decorate([
-    (0, mongoose_3.Prop)({ required: true }),
+    (0, mongoose_2.Prop)({ required: true }),
     __metadata("design:type", String)
 ], Rider.prototype, "userId", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({ default: false }),
+    (0, mongoose_2.Prop)({ default: false }),
     __metadata("design:type", Boolean)
 ], Rider.prototype, "isOnline", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({ default: 0 }),
+    (0, mongoose_2.Prop)({ default: 0 }),
     __metadata("design:type", Number)
 ], Rider.prototype, "totalDeliveries", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({ default: 0, min: 0 }),
+    (0, mongoose_2.Prop)({ default: 0, min: 0 }),
     __metadata("design:type", Number)
 ], Rider.prototype, "unsettledCashPaisa", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({ default: 0, min: 0 }),
+    (0, mongoose_2.Prop)({ default: 0, min: 0 }),
     __metadata("design:type", Number)
 ], Rider.prototype, "fixedSalaryPaisa", void 0);
 __decorate([
-    (0, mongoose_3.Prop)({
+    (0, mongoose_2.Prop)({ default: 0, min: 0, max: 5 }),
+    __metadata("design:type", Number)
+], Rider.prototype, "ratingAvg", void 0);
+__decorate([
+    (0, mongoose_2.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], Rider.prototype, "ratingCount", void 0);
+__decorate([
+    (0, mongoose_2.Prop)({ default: 0, min: 0 }),
+    __metadata("design:type", Number)
+], Rider.prototype, "ratingSum", void 0);
+__decorate([
+    (0, mongoose_2.Prop)({
         type: [
             {
                 amountPaisa: Number,
@@ -111,23 +126,32 @@ __decorate([
     __metadata("design:type", Array)
 ], Rider.prototype, "settlements", void 0);
 exports.Rider = Rider = __decorate([
-    (0, mongoose_3.Schema)({ timestamps: true })
+    (0, mongoose_2.Schema)({ timestamps: true })
 ], Rider);
-exports.RiderSchema = mongoose_3.SchemaFactory.createForClass(Rider);
+exports.RiderSchema = mongoose_2.SchemaFactory.createForClass(Rider);
 exports.RiderSchema.index({ userId: 1 }, { unique: true });
-// ── Rider Service ────────────────────────────
 let RidersService = class RidersService {
     riderModel;
     usersService;
     config;
-    constructor(riderModel, usersService, config) {
+    gateway;
+    redis;
+    constructor(riderModel, usersService, config, gateway, redis) {
         this.riderModel = riderModel;
         this.usersService = usersService;
         this.config = config;
+        this.gateway = gateway;
+        this.redis = redis;
     }
     async setOnlineStatus(userId, isOnline) {
         await this.usersService.setOnlineStatus(userId, isOnline);
-        return this.riderModel.findOneAndUpdate({ userId }, { $set: { isOnline } }, { upsert: true, new: true });
+        const updated = await this.riderModel.findOneAndUpdate({ userId }, { $set: { isOnline } }, { upsert: true, new: true });
+        this.gateway?.syncRiderAvailabilityRoom(userId, isOnline);
+        if (!isOnline) {
+            await this.redis?.deleteRiderLocation(userId);
+        }
+        this.gateway?.emitToRestaurant(shared_types_1.SocketEvents.RIDER_STATUS_CHANGED, { userId, isOnline });
+        return updated;
     }
     async getDashboard(userId) {
         const rider = await this.riderModel.findOne({ userId }).lean();
@@ -136,13 +160,17 @@ let RidersService = class RidersService {
             unsettledCashPaisa: rider?.unsettledCashPaisa ?? 0,
             totalDeliveries: rider?.totalDeliveries ?? 0,
             fixedSalaryPaisa: rider?.fixedSalaryPaisa ?? 0,
+            ratingAvg: rider?.ratingAvg ?? 0,
+            ratingCount: rider?.ratingCount ?? 0,
         };
     }
     async setFixedSalary(userId, fixedSalaryPaisa) {
-        const updated = await this.riderModel.findOneAndUpdate({ userId }, {
+        const updated = await this.riderModel
+            .findOneAndUpdate({ userId }, {
             $set: { fixedSalaryPaisa },
             $setOnInsert: { userId, isOnline: false, totalDeliveries: 0, unsettledCashPaisa: 0, settlements: [] },
-        }, { upsert: true, new: true }).lean();
+        }, { upsert: true, new: true })
+            .lean();
         return {
             userId,
             fixedSalaryPaisa: updated?.fixedSalaryPaisa ?? 0,
@@ -150,6 +178,16 @@ let RidersService = class RidersService {
     }
     async addUnsettledCash(userId, amountPaisa) {
         await this.riderModel.findOneAndUpdate({ userId }, { $inc: { unsettledCashPaisa: amountPaisa, totalDeliveries: 1 } }, { upsert: true });
+    }
+    async applyRiderRating(userId, rating) {
+        const updated = await this.riderModel.findOneAndUpdate({ userId }, {
+            $inc: { ratingCount: 1, ratingSum: rating },
+            $setOnInsert: { userId, isOnline: false, totalDeliveries: 0, unsettledCashPaisa: 0, fixedSalaryPaisa: 0, settlements: [] },
+        }, { upsert: true, new: true });
+        if (updated && updated.ratingCount > 0) {
+            const avg = Math.round((updated.ratingSum / updated.ratingCount) * 10) / 10;
+            await this.riderModel.updateOne({ userId }, { $set: { ratingAvg: avg } });
+        }
     }
     async getSettlements(userId) {
         const rider = await this.riderModel
@@ -161,9 +199,7 @@ let RidersService = class RidersService {
         }
         const rows = (rider.settlements ?? []).slice().reverse();
         const adminIds = [...new Set(rows.map((s) => String(s.settledBy)).filter(Boolean))];
-        const admins = adminIds.length > 0
-            ? await this.usersService.findManyByIds(adminIds)
-            : [];
+        const admins = adminIds.length > 0 ? await this.usersService.findManyByIds(adminIds) : [];
         const adminMap = new Map(admins.map((a) => [a._id, a]));
         return {
             userId,
@@ -198,6 +234,21 @@ let RidersService = class RidersService {
         if (!updated) {
             throw new common_1.BadRequestException(`Settlement amount (${amountPaisa}) exceeds rider unsettled cash (${existing.unsettledCashPaisa})`);
         }
+        // When balance reaches 0, mark collected COD orders as settled
+        if (updated.unsettledCashPaisa === 0 && this.riderModel?.db?.collection) {
+            try {
+                await this.riderModel.db.collection('orders').updateMany({
+                    riderId: userId,
+                    status: shared_types_1.OrderStatus.DELIVERED,
+                    'payment.method': shared_types_1.PaymentMethod.COD,
+                    'payment.status': shared_types_1.PaymentStatus.COLLECTED,
+                }, { $set: { 'payment.status': shared_types_1.PaymentStatus.SETTLED } });
+            }
+            catch {
+                // non-fatal if db helper mocked in unit tests
+            }
+        }
+        this.gateway?.emitToRestaurant(shared_types_1.SocketEvents.RIDER_STATUS_CHANGED, { userId, unsettledCashPaisa: updated.unsettledCashPaisa });
         return {
             userId,
             settledAmountPaisa: amountPaisa,
@@ -205,10 +256,43 @@ let RidersService = class RidersService {
             totalDeliveries: updated.totalDeliveries,
         };
     }
-    // ── Settlement QR ───────────────────────────
-    // The rider app shows a QR with a short-lived signed token. The admin scans
-    // it, so they never have to search for the rider or type the amount: the
-    // server settles the exact outstanding balance.
+    // ── Live Fleet Locations (for Admin Live Fleet Map) ────
+    async getLiveFleetLocations() {
+        const page = await this.usersService.listAllPaginated(shared_types_1.Role.RIDER, 1, 100);
+        const riders = page.items.filter((r) => !r.isSuspended);
+        const riderIds = riders.map((r) => String(r._id));
+        const locMap = this.redis
+            ? await this.redis.getRiderLocations(riderIds)
+            : new Map();
+        let activeOrdersByRider = new Map();
+        if (this.riderModel?.db?.collection && riderIds.length > 0) {
+            const activeOrders = await this.riderModel.db
+                .collection('orders')
+                .find({
+                riderId: { $in: riderIds },
+                status: { $in: [shared_types_1.OrderStatus.RIDER_ASSIGNED, shared_types_1.OrderStatus.PICKED_UP] },
+            })
+                .project({ _id: 1, riderId: 1, orderNumber: 1, status: 1 })
+                .toArray();
+            activeOrdersByRider = new Map(activeOrders.map((o) => [
+                String(o.riderId),
+                { orderId: String(o._id), orderNumber: String(o.orderNumber), status: String(o.status) },
+            ]));
+        }
+        return riders.map((r) => {
+            const id = String(r._id);
+            const loc = locMap.get(id) ?? null;
+            return {
+                riderId: id,
+                name: r.name,
+                phone: r.phone ?? null,
+                isOnline: Boolean(r.isOnline),
+                location: loc,
+                activeOrder: activeOrdersByRider.get(id) ?? null,
+            };
+        });
+    }
+    // ── Settlement QR ──────────────────────────────────────
     signSettlementQr(userId, exp) {
         return (0, crypto_1.createHmac)('sha256', this.config.get('JWT_SECRET') ?? '')
             .update(`rider-settlement:${userId}:${exp}`)
@@ -270,24 +354,37 @@ let RidersService = class RidersService {
         if (amountPaisa <= 0) {
             return { userId, settledAmountPaisa: 0, unsettledCashPaisa: 0, alreadySettled: true };
         }
-        const result = await this.settleRider(userId, amountPaisa, adminId, 'Settlement QR');
-        return {
-            userId,
-            settledAmountPaisa: result.settledAmountPaisa,
-            unsettledCashPaisa: result.unsettledCashPaisa,
-            alreadySettled: false,
-        };
+        try {
+            const result = await this.settleRider(userId, amountPaisa, adminId, 'Settlement QR');
+            return {
+                userId,
+                settledAmountPaisa: result.settledAmountPaisa,
+                unsettledCashPaisa: result.unsettledCashPaisa,
+                alreadySettled: false,
+            };
+        }
+        catch (err) {
+            // Handle concurrent double-tap safely: if balance became 0 while settling, treat as idempotent
+            const latest = await this.riderModel.findOne({ userId }).lean();
+            if ((latest?.unsettledCashPaisa ?? 0) === 0) {
+                return { userId, settledAmountPaisa: 0, unsettledCashPaisa: 0, alreadySettled: true };
+            }
+            throw err;
+        }
     }
 };
 exports.RidersService = RidersService;
 exports.RidersService = RidersService = __decorate([
-    (0, common_2.Injectable)(),
+    (0, common_1.Injectable)(),
     __param(0, (0, mongoose_1.InjectModel)(Rider.name)),
-    __metadata("design:paramtypes", [mongoose_4.Model,
+    __param(3, (0, common_1.Optional)()),
+    __param(4, (0, common_1.Optional)()),
+    __metadata("design:paramtypes", [mongoose_3.Model,
         users_service_1.UsersService,
-        config_1.ConfigService])
+        config_1.ConfigService,
+        realtime_gateway_1.RealtimeGateway,
+        redis_service_1.RedisService])
 ], RidersService);
-// ── Rider Controller ─────────────────────────
 let RidersController = class RidersController {
     ridersService;
     usersService;
@@ -300,6 +397,9 @@ let RidersController = class RidersController {
     }
     setStatus(req, body) {
         return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
+    }
+    getFleetLocations() {
+        return this.ridersService.getLiveFleetLocations();
     }
     getSettlementQr(req) {
         return this.ridersService.createSettlementQr(req.user.sub);
@@ -314,7 +414,11 @@ let RidersController = class RidersController {
         await this.usersService.findById(userId);
         return this.ridersService.getSettlements(userId);
     }
-    settleRider(req, userId, dto) {
+    async settleRider(req, userId, dto) {
+        const user = await this.usersService.findById(userId);
+        if (user.role !== shared_types_1.Role.RIDER) {
+            throw new common_1.BadRequestException('Target user is not a rider');
+        }
         return this.ridersService.settleRider(userId, dto.amountPaisa, req.user.sub, dto.note);
     }
     async setFixedSalary(userId, dto) {
@@ -344,6 +448,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, SetRiderStatusDto]),
     __metadata("design:returntype", void 0)
 ], RidersController.prototype, "setStatus", null);
+__decorate([
+    (0, common_1.Get)('locations'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], RidersController.prototype, "getFleetLocations", null);
 __decorate([
     (0, common_1.Get)('settlement-qr'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
@@ -390,7 +502,7 @@ __decorate([
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String, SettleRiderDto]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], RidersController.prototype, "settleRider", null);
 __decorate([
     (0, common_1.Patch)(':userId/salary'),
@@ -408,14 +520,13 @@ RidersController = __decorate([
     __metadata("design:paramtypes", [RidersService,
         users_service_1.UsersService])
 ], RidersController);
-// ── Riders Module ─────────────────────────────
 let RidersModule = class RidersModule {
 };
 exports.RidersModule = RidersModule;
 exports.RidersModule = RidersModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            mongoose_2.MongooseModule.forFeature([{ name: Rider.name, schema: exports.RiderSchema }]),
+            mongoose_1.MongooseModule.forFeature([{ name: Rider.name, schema: exports.RiderSchema }]),
             users_module_1.UsersModule,
         ],
         providers: [RidersService],

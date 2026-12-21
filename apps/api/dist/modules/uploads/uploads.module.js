@@ -29,15 +29,25 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
 ]);
 let UploadsController = class UploadsController {
     config;
+    configured;
     constructor(config) {
         this.config = config;
-        cloudinary_1.v2.config({
-            cloud_name: config.get('CLOUDINARY_CLOUD_NAME'),
-            api_key: config.get('CLOUDINARY_API_KEY'),
-            api_secret: config.get('CLOUDINARY_API_SECRET'),
-        });
+        const cloudName = config.get('CLOUDINARY_CLOUD_NAME');
+        const apiKey = config.get('CLOUDINARY_API_KEY');
+        const apiSecret = config.get('CLOUDINARY_API_SECRET');
+        this.configured = Boolean(cloudName && apiKey && apiSecret);
+        if (this.configured) {
+            cloudinary_1.v2.config({
+                cloud_name: cloudName,
+                api_key: apiKey,
+                api_secret: apiSecret,
+            });
+        }
     }
     async uploadImage(file) {
+        if (!this.configured) {
+            throw new common_1.ServiceUnavailableException('Image upload is not configured (set CLOUDINARY_* env vars or paste an image URL)');
+        }
         if (!file)
             throw new common_1.BadRequestException('No file provided');
         const result = await new Promise((resolve, reject) => {

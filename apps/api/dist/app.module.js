@@ -20,11 +20,13 @@ const bullmq_1 = require("@nestjs/bullmq");
 const joi_1 = __importDefault(require("joi"));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mongoSanitize = require('express-mongo-sanitize');
+const http_throttler_guard_1 = require("./common/http-throttler.guard");
 const auth_module_1 = require("./modules/auth/auth.module");
 const users_module_1 = require("./modules/users/users.module");
 const menu_module_1 = require("./modules/menu/menu.module");
 const orders_module_1 = require("./modules/orders/orders.module");
 const riders_module_1 = require("./modules/riders/riders.module");
+const promos_module_1 = require("./modules/promos/promos.module");
 const notifications_module_1 = require("./modules/notifications/notifications.module");
 const realtime_module_1 = require("./realtime/realtime.module");
 const health_module_1 = require("./modules/health/health.module");
@@ -65,6 +67,14 @@ exports.AppModule = AppModule = __decorate([
                     CLOUDINARY_API_SECRET: joi_1.default.string().optional().default(''),
                     // Firebase FCM — optional; push disabled without it
                     FCM_SERVICE_ACCOUNT_JSON: joi_1.default.string().optional(),
+                    // SMS / WhatsApp OTP — optional; guest sign-in used when unconfigured
+                    TWILIO_ACCOUNT_SID: joi_1.default.string().optional().allow(''),
+                    TWILIO_AUTH_TOKEN: joi_1.default.string().optional().allow(''),
+                    TWILIO_FROM_NUMBER: joi_1.default.string().optional().allow(''),
+                    TWILIO_WHATSAPP_FROM: joi_1.default.string().optional().allow(''),
+                    SMS_WEBHOOK_URL: joi_1.default.string().optional().allow(''),
+                    SMS_WEBHOOK_SECRET: joi_1.default.string().optional().allow(''),
+                    REQUIRE_CUSTOMER_OTP: joi_1.default.string().valid('true', 'false').optional(),
                 }),
                 validationOptions: { abortEarly: true },
             }),
@@ -123,6 +133,7 @@ exports.AppModule = AppModule = __decorate([
             menu_module_1.MenuModule,
             orders_module_1.OrdersModule,
             riders_module_1.RidersModule,
+            promos_module_1.PromosModule,
             notifications_module_1.NotificationsModule,
             realtime_module_1.RealtimeModule,
             health_module_1.HealthModule,
@@ -130,10 +141,8 @@ exports.AppModule = AppModule = __decorate([
             uploads_module_1.UploadsModule,
         ],
         providers: [
-            // Global per-IP throttling. The limits in ThrottlerModule above apply to
-            // every HTTP route; auth/login/OTP and order creation tighten them with
-            // @Throttle decorators. Without this provider the module config was dead.
-            { provide: core_1.APP_GUARD, useClass: throttler_1.ThrottlerGuard },
+            // Global per-IP throttling for HTTP routes (skips WebSocket contexts safely).
+            { provide: core_1.APP_GUARD, useClass: http_throttler_guard_1.HttpThrottlerGuard },
         ],
     })
 ], AppModule);

@@ -2,18 +2,20 @@ import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/c
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bullmq';
 import Joi from 'joi';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mongoSanitize = require('express-mongo-sanitize');
 
+import { HttpThrottlerGuard } from './common/http-throttler.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { MenuModule } from './modules/menu/menu.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { RidersModule } from './modules/riders/riders.module';
+import { PromosModule } from './modules/promos/promos.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { HealthModule } from './modules/health/health.module';
@@ -47,6 +49,14 @@ import { JobsModule } from './jobs/jobs.module';
         CLOUDINARY_API_SECRET: Joi.string().optional().default(''),
         // Firebase FCM — optional; push disabled without it
         FCM_SERVICE_ACCOUNT_JSON: Joi.string().optional(),
+        // SMS / WhatsApp OTP — optional; guest sign-in used when unconfigured
+        TWILIO_ACCOUNT_SID: Joi.string().optional().allow(''),
+        TWILIO_AUTH_TOKEN: Joi.string().optional().allow(''),
+        TWILIO_FROM_NUMBER: Joi.string().optional().allow(''),
+        TWILIO_WHATSAPP_FROM: Joi.string().optional().allow(''),
+        SMS_WEBHOOK_URL: Joi.string().optional().allow(''),
+        SMS_WEBHOOK_SECRET: Joi.string().optional().allow(''),
+        REQUIRE_CUSTOMER_OTP: Joi.string().valid('true', 'false').optional(),
       }),
       validationOptions: { abortEarly: true },
     }),
@@ -111,6 +121,7 @@ import { JobsModule } from './jobs/jobs.module';
     MenuModule,
     OrdersModule,
     RidersModule,
+    PromosModule,
     NotificationsModule,
     RealtimeModule,
     HealthModule,
@@ -118,10 +129,8 @@ import { JobsModule } from './jobs/jobs.module';
     UploadsModule,
   ],
   providers: [
-    // Global per-IP throttling. The limits in ThrottlerModule above apply to
-    // every HTTP route; auth/login/OTP and order creation tighten them with
-    // @Throttle decorators. Without this provider the module config was dead.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Global per-IP throttling for HTTP routes (skips WebSocket contexts safely).
+    { provide: APP_GUARD, useClass: HttpThrottlerGuard },
   ],
 })
 export class AppModule implements NestModule {

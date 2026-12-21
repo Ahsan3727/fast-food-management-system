@@ -56,6 +56,7 @@ interface CartState {
     maybeDelta?: number,
   ) => void;
   clear: () => void;
+  setItems: (items: CartItem[]) => void;
   totalItems: () => number;
   displayTotalPaisa: () => number; // estimate only
 }
@@ -137,6 +138,8 @@ export const useCartStore = create<CartState>()(
       },
 
       clear: () => set({ items: [] }),
+
+      setItems: (items) => set({ items }),
 
       totalItems: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
 

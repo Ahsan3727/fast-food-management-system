@@ -22,12 +22,19 @@ interface MenuItem {
   emoji?: string;
   isAvailable: boolean;
   image?: string;
+  stockCount?: number | null;
+  prepTimeMinutes?: number;
+  ratingAvg?: number;
+  ratingCount?: number;
+  sizes?: Array<{ label: string; price: number }>;
+  addOns?: Array<{ label: string; price: number }>;
 }
 
 interface Category {
   _id: string;
   name: string;
   icon?: string;
+  isActive?: boolean;
   sortOrder?: number;
 }
 
@@ -35,6 +42,7 @@ export default function MenuPage() {
   const qc = useQueryClient();
   const { user } = useAdminStore();
   const isAdmin = user?.role === 'admin';
+  const canManage = user?.role === 'admin' || user?.role === 'staff';
 
   const [activeTab, setActiveTab] = useState<'items' | 'categories'>('items');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -42,6 +50,8 @@ export default function MenuPage() {
   const [editItem, setEditItem] = useState<MenuItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [imageCleared, setImageCleared] = useState(false);
   const [categoryModal, setCategoryModal] = useState<{ mode: 'create' | 'edit'; category?: Category } | null>(null);
   const [catName, setCatName] = useState('');
   const [catIcon, setCatIcon] = useState('🍔');
@@ -68,7 +78,7 @@ export default function MenuPage() {
   } = useQuery({
     queryKey: queryKeys.menu.categories,
     queryFn: async () => {
-      const res = await api.get('/menu/categories');
+      const res = await api.get('/menu/categories?includeInactive=true');
       return unwrapList<Category>(res.data);
     },
   });
@@ -76,18 +86,30 @@ export default function MenuPage() {
   const items: MenuItem[] = useMemo(() => unwrapList<MenuItem>(rawItems), [rawItems]);
   const categories: Category[] = useMemo(() => unwrapList<Category>(rawCategories), [rawCategories]);
 
-  const { register, handleSubmit, reset, setValue, control } = useForm<any>();
+  const { register, handleSubmit, reset, setValue, watch, control } = useForm<any>();
+  const watchedImage = watch('image');
   const { fields: sizeFields, append: appendSize, remove: removeSize } = useFieldArray({ control, name: 'sizes' });
   const { fields: addOnFields, append: appendAddOn, remove: removeAddOn } = useFieldArray({ control, name: 'addOns' });
 
   const openCreate = () => {
     setEditItem(null);
-    reset({ isAvailable: true, emoji: '🍔', basePrice: '' });
+    setImageCleared(false);
+    reset({
+      isAvailable: true,
+      emoji: '🍔',
+      basePrice: '',
+      image: '',
+      stockCount: '',
+      prepTimeMinutes: 15,
+      sizes: [],
+      addOns: [],
+    });
     setShowForm(true);
   };
 
   const openEdit = (item: MenuItem) => {
     setEditItem(item);
+    setImageCleared(false);
     reset({
       name: item.name,
       description: item.description,
@@ -96,22 +118,31 @@ export default function MenuPage() {
       emoji: item.emoji || '🍔',
       image: item.image || '',
       isAvailable: item.isAvailable,
-      sizes: (item as any).sizes ?? [],
-      addOns: (item as any).addOns ?? [],
+      stockCount: item.stockCount ?? '',
+      prepTimeMinutes: item.prepTimeMinutes ?? 15,
+      sizes: (item.sizes ?? []).map((s) => ({ label: s.label, price: s.price / 100 })),
+      addOns: (item.addOns ?? []).map((a) => ({ label: a.label, price: a.price / 100 })),
     });
     setShowForm(true);
   };
 
   const saveItem = useMutation({
     mutationFn: async (data: any) => {
-      const payload = {
+      const stockRaw =
+        data.stockCount === '' || data.stockCount === undefined || data.stockCount === null
+          ? null
+          : Math.max(0, parseInt(data.stockCount, 10));
+      const prepRaw = data.prepTimeMinutes ? Math.max(1, parseInt(data.prepTimeMinutes, 10)) : 15;
+      const payload: any = {
         name: data.name,
         description: data.description,
         categoryId: data.categoryId,
         basePrice: Math.round(parseFloat(data.basePrice) * 100),
         emoji: data.emoji,
-        image: data.image?.trim() || undefined,
+        image: imageCleared ? null : data.image?.trim() || (editItem ? null : undefined),
         isAvailable: Boolean(data.isAvailable),
+        stockCount: stockRaw,
+        prepTimeMinutes: prepRaw,
         // Sizes: [{ label: string, price: number (paisa) }]
         sizes: (data.sizes ?? []).filter((s: any) => s.label?.trim()).map((s: any) => ({
           label: s.label.trim(),
@@ -176,14 +207,19 @@ export default function MenuPage() {
     if (!file) return;
     const fd = new FormData();
     fd.append('file', file);
+    setUploadingImg(true);
     try {
       const { data } = await api.post('/uploads/image', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'Content-Type': undefined },
       });
       setValue('image', data.url);
+      setImageCleared(false);
       toast.success('Image uploaded!');
-    } catch {
-      toast.error('Upload failed');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploadingImg(false);
+      e.target.value = '';
     }
   };
 
@@ -325,13 +361,13 @@ export default function MenuPage() {
             </div>
 
             {/* Add Item / Category Button */}
-            {activeTab === 'items' && isAdmin && (
+            {activeTab === 'items' && canManage && (
               <button type="button" onClick={openCreate} className="btn btn-primary" style={{ fontWeight: 700 }}>
                 <Icon name="plus" size={16} />
                 <span>Add Item</span>
               </button>
             )}
-            {activeTab === 'categories' && isAdmin && (
+            {activeTab === 'categories' && canManage && (
               <button type="button" onClick={openCreateCategory} className="btn btn-primary" style={{ fontWeight: 700 }}>
                 <Icon name="plus" size={16} />
                 <span>Add Category</span>
@@ -410,8 +446,8 @@ export default function MenuPage() {
               icon="utensils"
               title="No items found"
               description={searchQuery ? `No menu item matched "${searchQuery}".` : 'No items in this category.'}
-              actionLabel={isAdmin ? 'Create New Item' : undefined}
-              onAction={isAdmin ? openCreate : undefined}
+              actionLabel={canManage ? 'Create New Item' : undefined}
+              onAction={canManage ? openCreate : undefined}
             />
           ) : (
             <>
@@ -424,7 +460,7 @@ export default function MenuPage() {
                       <th>Category</th>
                       <th>Price</th>
                       <th>Availability</th>
-                      {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+                      {canManage && <th style={{ textAlign: 'right' }}>Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -463,6 +499,13 @@ export default function MenuPage() {
                                 <div style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 280, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                                   {item.description || '—'}
                                 </div>
+                                {((item.stockCount != null) || ((item.ratingCount ?? 0) > 0)) && (
+                                  <div style={{ fontSize: 11, color: 'var(--text-subtle)', marginTop: 2 }}>
+                                    {item.stockCount != null ? `Stock: ${item.stockCount}` : ''}
+                                    {item.stockCount != null && (item.ratingCount ?? 0) > 0 ? ' · ' : ''}
+                                    {(item.ratingCount ?? 0) > 0 && item.ratingAvg ? `★ ${Number(item.ratingAvg).toFixed(1)} (${item.ratingCount})` : ''}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -504,7 +547,7 @@ export default function MenuPage() {
                               <span>{item.isAvailable ? 'Available' : 'Sold Out (86)'}</span>
                             </button>
                           </td>
-                          {isAdmin && (
+                          {canManage && (
                             <td style={{ textAlign: 'right' }}>
                               <div style={{ display: 'inline-flex', gap: 6 }}>
                                 <button
@@ -515,15 +558,17 @@ export default function MenuPage() {
                                 >
                                   Edit
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setItemToDelete(item)}
-                                  className="btn btn-ghost btn-sm"
-                                  style={{ color: 'var(--danger)' }}
-                                  title="Delete Item"
-                                >
-                                  <Icon name="trash" size={14} />
-                                </button>
+                                {isAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setItemToDelete(item)}
+                                    className="btn btn-ghost btn-sm"
+                                    style={{ color: 'var(--danger)' }}
+                                    title="Delete Item"
+                                  >
+                                    <Icon name="trash" size={14} />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           )}
@@ -567,19 +612,21 @@ export default function MenuPage() {
                           </div>
                         </div>
                       </div>
-                      {isAdmin && (
+                      {canManage && (
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button type="button" onClick={() => openEdit(item)} className="btn btn-ghost btn-sm">
                             Edit
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setItemToDelete(item)}
-                            className="btn btn-ghost btn-sm"
-                            style={{ color: 'var(--danger)' }}
-                          >
-                            <Icon name="trash" size={14} />
-                          </button>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setItemToDelete(item)}
+                              className="btn btn-ghost btn-sm"
+                              style={{ color: 'var(--danger)' }}
+                            >
+                              <Icon name="trash" size={14} />
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -676,7 +723,7 @@ export default function MenuPage() {
                   >
                     Move Down
                   </button>
-                  {isAdmin && (
+                  {canManage && (
                     <>
                       <button
                         type="button"
@@ -685,15 +732,17 @@ export default function MenuPage() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setCategoryToDelete(cat)}
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: 'var(--danger)' }}
-                        aria-label={`Delete ${cat.name}`}
-                      >
-                        <Icon name="trash" size={14} />
-                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setCategoryToDelete(cat)}
+                          className="btn btn-ghost btn-sm"
+                          style={{ color: 'var(--danger)' }}
+                          aria-label={`Delete ${cat.name}`}
+                        >
+                          <Icon name="trash" size={14} />
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -810,6 +859,32 @@ export default function MenuPage() {
                 />
               </div>
 
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="input-group">
+                  <label className="label" htmlFor="item-stock">Stock Count (blank = ∞)</label>
+                  <input
+                    id="item-stock"
+                    type="number"
+                    min="0"
+                    className="input"
+                    placeholder="Unlimited"
+                    {...register('stockCount')}
+                  />
+                </div>
+                <div className="input-group">
+                  <label className="label" htmlFor="item-prep">Prep Time (min)</label>
+                  <input
+                    id="item-prep"
+                    type="number"
+                    min="1"
+                    max="180"
+                    className="input"
+                    placeholder="15"
+                    {...register('prepTimeMinutes')}
+                  />
+                </div>
+              </div>
+
               <div className="input-group">
                 <label className="label" htmlFor="item-emoji">Emoji Icon</label>
                 <input id="item-emoji" className="input" placeholder="🍔" {...register('emoji')} />
@@ -824,14 +899,35 @@ export default function MenuPage() {
                   onChange={uploadImage}
                   style={{ display: 'none' }}
                 />
+                {watchedImage && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <img
+                      src={watchedImage}
+                      alt="Preview"
+                      style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 'var(--r-md)', border: '1px solid var(--border)' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValue('image', '');
+                        setImageCleared(true);
+                      }}
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: 'var(--danger)' }}
+                    >
+                      Remove Photo
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
+                  disabled={uploadingImg}
                   onClick={() => fileRef.current?.click()}
                   className="btn btn-ghost"
                   style={{ gap: 8, justifyContent: 'flex-start' }}
                 >
                   <Icon name="camera" size={16} />
-                  <span>Upload Photo</span>
+                  <span>{uploadingImg ? 'Uploading…' : watchedImage ? 'Replace Photo' : 'Upload Photo'}</span>
                 </button>
               </div>
 

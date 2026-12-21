@@ -1,4 +1,10 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { MAX_LINE_QTY } from '@fastfood/shared-types';
+import api from '@/lib/api';
+import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { computeDelivery } from '@/lib/delivery';
 import { useCartStore, lineKey } from '@/store/cart.store';
@@ -8,17 +14,78 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 
 export default function CartScreen() {
   const navigate = useNavigate();
-  const { items, updateQuantity, clear, displayTotalPaisa } = useCartStore();
+  const { items, updateQuantity, clear, setItems, displayTotalPaisa } = useCartStore();
 
   const { data: appConfig } = useAppConfig();
+  const { data: liveMenu = [] } = useQuery<any[]>({
+    queryKey: QK.menu(undefined, true),
+    queryFn: () => api.get('/menu?includeUnavailable=true').then(r => r.data),
+    staleTime: 30_000,
+    enabled: items.length > 0,
+  });
+
+  const menuById = useMemo(() => new Map(liveMenu.map((m: any) => [m._id, m])), [liveMenu]);
+
+  const { hasUnavailable, hasPriceChange } = useMemo(() => {
+    if (menuById.size === 0) return { hasUnavailable: false, hasPriceChange: false };
+    let unavail = false;
+    let changed = false;
+
+    for (const item of items) {
+      const m = menuById.get(item.menuItemId);
+      if (!m || !m.isAvailable || m.stockCount === 0) {
+        unavail = true;
+        continue;
+      }
+      const sizeObj = item.sizeLabel ? m.sizes?.find((s: any) => s.label === item.sizeLabel) : null;
+      const base = sizeObj ? sizeObj.price : m.basePrice;
+      const addOnTotal = (item.addOns || []).reduce((sum: number, label: string) => {
+        const found = m.addOns?.find((a: any) => a.label === label);
+        return sum + (found ? found.price : 0);
+      }, 0);
+      if (base + addOnTotal !== item.unitPricePaisa) {
+        changed = true;
+      }
+    }
+    return { hasUnavailable: unavail, hasPriceChange: changed };
+  }, [items, menuById]);
+
+  const handleSyncCart = () => {
+    if (menuById.size === 0) return;
+    const synced = items
+      .filter((item) => {
+        const m = menuById.get(item.menuItemId);
+        return Boolean(m && m.isAvailable && m.stockCount !== 0);
+      })
+      .map((item) => {
+        const m = menuById.get(item.menuItemId)!;
+        const sizeObj = item.sizeLabel ? m.sizes?.find((s: any) => s.label === item.sizeLabel) : null;
+        const validAddOns = (item.addOns || []).filter((label) =>
+          Boolean(m.addOns?.some((a: any) => a.label === label)),
+        );
+        const addOnTotal = validAddOns.reduce((sum: number, label: string) => {
+          const found = m.addOns?.find((a: any) => a.label === label);
+          return sum + (found ? found.price : 0);
+        }, 0);
+        const maxQty = m.stockCount != null ? Math.min(MAX_LINE_QTY, Math.max(1, m.stockCount)) : MAX_LINE_QTY;
+        return {
+          ...item,
+          sizeLabel: sizeObj ? sizeObj.label : item.sizeLabel,
+          addOns: validAddOns,
+          unitPricePaisa: (sizeObj ? sizeObj.price : m.basePrice) + addOnTotal,
+          quantity: Math.min(item.quantity, maxQty),
+        };
+      });
+    setItems(synced);
+    toast.success('Cart updated to match live menu');
+  };
 
   const subtotalPaisa = displayTotalPaisa();
-  // Same rule as before (free when subtotal >= threshold, fallbacks if config is
-  // missing), now shared with the menu's free-delivery strip.
   const delivery = computeDelivery(subtotalPaisa, appConfig);
   const deliveryPaisa = delivery.feePaisa;
   const totalWithDelivery = subtotalPaisa + deliveryPaisa;
   const freeThresholdRemaining = delivery.remainingPaisa;
+  const storeClosed = appConfig?.acceptingOrders === false;
 
   if (items.length === 0) {
     return (
@@ -83,10 +150,8 @@ export default function CartScreen() {
         color: 'var(--text)',
       }}
     >
-      {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      {/* Top Header */}
       <header
         style={{
           display: 'flex',
@@ -135,12 +200,41 @@ export default function CartScreen() {
         </button>
       </header>
 
-      {/* Main item list */}
       <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
+        {storeClosed && (
+          <div style={{ padding: '10px 14px', borderRadius: 12, background: 'var(--bad-bg)', color: 'var(--bad)', fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
+            {appConfig?.closedReason || 'Store is currently closed for orders.'}
+          </div>
+        )}
+        {(hasUnavailable || hasPriceChange) && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 14px', borderRadius: 12, background: 'var(--warn-bg)', color: 'var(--warn)', fontSize: 12, fontWeight: 600, marginBottom: 12 }}>
+            <span>
+              {hasUnavailable
+                ? 'Some items in your cart are sold out or unavailable.'
+                : 'Menu prices changed since you added these items.'}
+            </span>
+            <button
+              type="button"
+              onClick={handleSyncCart}
+              style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: 'var(--action-bg)', color: 'var(--action-fg)', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
+            >
+              Sync Cart
+            </button>
+          </div>
+        )}
+
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {items.map(item => {
             const key = lineKey(item);
             const lineTotal = item.unitPricePaisa * item.quantity;
+            const live = menuById.get(item.menuItemId);
+            const maxLineAllowed =
+              live?.stockCount != null
+                ? Math.min(MAX_LINE_QTY, Math.max(0, live.stockCount))
+                : MAX_LINE_QTY;
+            const atLimit = item.quantity >= maxLineAllowed;
+            const itemUnavailable = Boolean(live && (!live.isAvailable || live.stockCount === 0));
+
             return (
               <div
                 key={key}
@@ -150,9 +244,9 @@ export default function CartScreen() {
                   gap: 12,
                   padding: '14px 0',
                   borderBottom: '1px solid var(--border)',
+                  opacity: itemUnavailable ? 0.65 : 1,
                 }}
               >
-                {/* Image/Emoji Tile */}
                 <div
                   style={{
                     width: 56,
@@ -177,10 +271,14 @@ export default function CartScreen() {
                   )}
                 </div>
 
-                {/* Details */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h3 style={{ fontSize: 14, fontWeight: 700, margin: '0 0 2px', color: 'var(--text)' }}>
                     {item.name}
+                    {itemUnavailable && (
+                      <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--bad)', fontWeight: 700 }}>
+                        (Sold out)
+                      </span>
+                    )}
                   </h3>
                   {item.sizeLabel && (
                     <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
@@ -197,7 +295,6 @@ export default function CartScreen() {
                   </div>
                 </div>
 
-                {/* Quantity Stepper */}
                 <div
                   style={{
                     display: 'inline-flex',
@@ -234,6 +331,7 @@ export default function CartScreen() {
                   </span>
 
                   <button
+                    disabled={atLimit}
                     onClick={() => updateQuantity(key, 1)}
                     style={{
                       width: 36,
@@ -241,11 +339,12 @@ export default function CartScreen() {
                       borderRadius: '50%',
                       border: 'none',
                       background: 'none',
-                      color: 'var(--text)',
+                      color: atLimit ? 'var(--text-subtle)' : 'var(--text)',
                       display: 'grid',
                       placeItems: 'center',
-                      cursor: 'pointer',
+                      cursor: atLimit ? 'not-allowed' : 'pointer',
                     }}
+                    title={atLimit ? `Max ${maxLineAllowed}` : 'Increase quantity'}
                     aria-label="Increase quantity"
                   >
                     <Icon name="plus" size={15} />
@@ -256,7 +355,6 @@ export default function CartScreen() {
           })}
         </div>
 
-        {/* Pricing breakdown card */}
         <div
           style={{
             marginTop: 20,
@@ -278,7 +376,6 @@ export default function CartScreen() {
             </span>
           </div>
 
-          {/* Free delivery progress */}
           {deliveryPaisa > 0 && (
             <div style={{ marginTop: 8, marginBottom: 12 }}>
               <div
@@ -326,7 +423,6 @@ export default function CartScreen() {
         </div>
       </div>
 
-      {/* Footer Checkout button */}
       <div
         style={{
           padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
@@ -336,6 +432,7 @@ export default function CartScreen() {
         }}
       >
         <button
+          disabled={hasUnavailable || storeClosed}
           onClick={() => navigate('/checkout')}
           style={{
             width: '100%',
@@ -352,11 +449,18 @@ export default function CartScreen() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            cursor: 'pointer',
+            cursor: hasUnavailable || storeClosed ? 'not-allowed' : 'pointer',
+            opacity: hasUnavailable || storeClosed ? 0.6 : 1,
           }}
         >
-          <span>Proceed to Checkout · {formatMoneyCompact(totalWithDelivery)}</span>
-          <Icon name="right" size={16} />
+          <span>
+            {storeClosed
+              ? 'Store Closed'
+              : hasUnavailable
+                ? 'Sync Cart Before Checkout'
+                : `Proceed to Checkout Â· ${formatMoneyCompact(totalWithDelivery)}`}
+          </span>
+          {!storeClosed && !hasUnavailable && <Icon name="right" size={16} />}
         </button>
       </div>
     </div>

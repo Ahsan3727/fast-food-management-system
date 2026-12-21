@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/store/admin.store';
 import api from '@/lib/api';
 import { Icon, IconName } from '@/components/Icon';
@@ -14,13 +14,15 @@ const NAV: NavItem[] = [
   { path: '/', icon: 'home', label: 'Live Board' },
   { path: '/orders', icon: 'receipt', label: 'Orders' },
   { path: '/menu', icon: 'utensils', label: 'Menu Manager' },
-  { path: '/riders', icon: 'bike', label: 'Riders' },
+  { path: '/riders', icon: 'bike', label: 'Riders & Fleet' },
   { path: '/customers', icon: 'users', label: 'Customers' },
   { path: '/analytics', icon: 'chart', label: 'Analytics' },
+  { path: '/settings', icon: 'settings', label: 'Store & Promos' },
 ];
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { logout } = useAdminStore();
 
   const { data: placedCount = 0 } = useQuery<number>({
@@ -44,6 +46,7 @@ export default function Sidebar() {
     } catch {
       // ignore
     } finally {
+      qc.clear();
       logout();
       navigate('/login');
     }

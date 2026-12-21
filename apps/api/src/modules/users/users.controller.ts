@@ -1,17 +1,41 @@
-import { Controller, Get, Patch, Delete, Body, UseGuards, Request, Post, Query, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Delete,
+  Body,
+  UseGuards,
+  Request,
+  Post,
+  Query,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@fastfood/shared-types';
-import { UpdateProfileDto, UpdateAddressDto, UpdateFcmTokenDto, UpdateUserStatusDto, CreateStaffDto } from './users.dto';
+import {
+  UpdateProfileDto,
+  UpdateAddressDto,
+  UpdateFcmTokenDto,
+  UpdateUserStatusDto,
+  CreateStaffDto,
+  BlockPhoneDto,
+} from './users.dto';
 
 class ListUsersQueryDto {
-  @IsOptional() @IsEnum(Role) role?: Role;
+  @IsOptional()
+  @IsIn([Role.CUSTOMER, Role.RIDER, Role.STAFF, Role.ADMIN, 'team'])
+  role?: string;
+
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
+  @IsOptional() @IsString() @MaxLength(60) search?: string;
 }
 
 @UseGuards(JwtAuthGuard)
@@ -38,6 +62,12 @@ export class UsersController {
     return { user };
   }
 
+  @Delete('me/address/:addressId')
+  async deleteAddress(@Request() req: any, @Param('addressId') addressId: string) {
+    const user = await this.usersService.deleteAddress(req.user.sub, addressId);
+    return { user };
+  }
+
   @Post('me/fcm-token')
   async updateFcmToken(@Request() req: any, @Body() dto: UpdateFcmTokenDto) {
     await this.usersService.saveFcmToken(req.user.sub, dto.fcmToken);
@@ -50,6 +80,28 @@ export class UsersController {
     await this.usersService.clearFcmToken(req.user.sub);
   }
 
+  // ── Admin: phone blocklist ──────────────────────────────────────
+  @Get('blocked-phones')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  listBlockedPhones() {
+    return this.usersService.listBlockedPhones();
+  }
+
+  @Post('blocked-phones')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  blockPhone(@Request() req: any, @Body() dto: BlockPhoneDto) {
+    return this.usersService.blockPhone(dto.phone, dto.reason, req.user.sub);
+  }
+
+  @Delete('blocked-phones/:phone')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  unblockPhone(@Param('phone') phone: string) {
+    return this.usersService.unblockPhone(phone);
+  }
+
   // ── Admin: create rider / staff / admin account ─────────────────
   @Post('staff')
   @UseGuards(RolesGuard)
@@ -59,7 +111,7 @@ export class UsersController {
     return { user };
   }
 
-  // ── Admin: list users by role (riders, customers, staff) ────────
+  // ── Admin: list users by role (riders, customers, staff, team) ──
   @Get()
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF)
@@ -70,6 +122,7 @@ export class UsersController {
       query.role,
       query.page ?? 1,
       query.limit ?? 50,
+      query.search,
     );
     return { ...result, users: result.items };
   }

@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRiderAuthStore } from '@/store/auth.store';
 import api from '@/lib/api';
+import { clearPushToken } from '@/lib/push';
+import { stopLocationTracking } from '@/lib/location';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -10,6 +13,7 @@ import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { rider, logout } = useRiderAuthStore();
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-rider-theme', 'system'));
@@ -26,10 +30,12 @@ export default function ProfileScreen() {
 
   const handleLogout = async () => {
     try {
-      await api.post('/auth/logout');
-    } catch {
-      // ignore
+      await stopLocationTracking();
+      await clearPushToken();
+      await api.post('/riders/status', { isOnline: false }).catch(() => {});
+      await api.post('/auth/logout').catch(() => {});
     } finally {
+      qc.clear();
       logout();
       navigate('/login', { replace: true });
     }

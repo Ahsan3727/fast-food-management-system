@@ -10,6 +10,7 @@ export const QK = {
   myOrders:    ['my-orders'] as const,
   order:       (id: string)    => ['order', id] as const,
   orderOtp:    (id: string)    => ['order-otp', id] as const,
+  orderTracking: (id: string)  => ['order-tracking', id] as const,
   profile:     ['profile'] as const,
   search:      (q: string)     => ['menu', 'search', q] as const,
 } as const;

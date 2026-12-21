@@ -14,30 +14,46 @@ export function registerAppLifecycle(
   refetchActiveOrder: () => void,
 ): () => void {
   const cleanups: Array<() => void> = [];
+  let disposed = false;
 
   if (!isNative()) return () => {};
 
   // App state change (foreground/background)
-  import('@capacitor/app').then(({ App }) => {
-    const listener = App.addListener('appStateChange', (state) => {
+  void import('@capacitor/app').then(async ({ App }) => {
+    const handle = await App.addListener('appStateChange', (state) => {
       if (state.isActive) {
         // App came to foreground — reconnect socket + refetch current state
         reconnectSocket();
         refetchActiveOrder();
       }
     });
-    listener.then((handle) => cleanups.push(() => handle.remove()));
+    if (disposed) {
+      await handle.remove();
+    } else {
+      cleanups.push(() => {
+        void handle.remove();
+      });
+    }
   });
 
   // Network status change
-  import('@capacitor/network').then(({ Network }) => {
-    const listener = Network.addListener('networkStatusChange', (status) => {
+  void import('@capacitor/network').then(async ({ Network }) => {
+    const handle = await Network.addListener('networkStatusChange', (status) => {
       if (status.connected) {
         reconnectSocket();
       }
     });
-    listener.then((handle) => cleanups.push(() => handle.remove()));
+    if (disposed) {
+      await handle.remove();
+    } else {
+      cleanups.push(() => {
+        void handle.remove();
+      });
+    }
   });
 
-  return () => cleanups.forEach((fn) => fn());
+  return () => {
+    disposed = true;
+    cleanups.forEach((fn) => fn());
+  };
 }

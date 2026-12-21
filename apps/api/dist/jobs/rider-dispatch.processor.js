@@ -22,22 +22,24 @@ const order_schema_1 = require("../modules/orders/order.schema");
 const shared_types_1 = require("@fastfood/shared-types");
 const realtime_gateway_1 = require("../realtime/realtime.gateway");
 const notifications_service_1 = require("../modules/notifications/notifications.service");
+const users_service_1 = require("../modules/users/users.service");
 exports.RIDER_DISPATCH_QUEUE = 'rider-dispatch';
 exports.JOB_DISPATCH_OFFER = 'dispatch-offer';
 let RiderDispatchProcessor = RiderDispatchProcessor_1 = class RiderDispatchProcessor extends bullmq_1.WorkerHost {
     orderModel;
     gateway;
     notifications;
+    usersService;
     logger = new common_1.Logger(RiderDispatchProcessor_1.name);
-    constructor(orderModel, gateway, notifications) {
+    constructor(orderModel, gateway, notifications, usersService) {
         super();
         this.orderModel = orderModel;
         this.gateway = gateway;
         this.notifications = notifications;
+        this.usersService = usersService;
     }
     onModuleInit() {
         this.worker.on('error', (err) => {
-            // Gracefully log message instead of unhandled exception dumps
             this.logger.warn(`BullMQ worker notice: ${err.message}`);
         });
     }
@@ -45,7 +47,6 @@ let RiderDispatchProcessor = RiderDispatchProcessor_1 = class RiderDispatchProce
         if (job.name !== exports.JOB_DISPATCH_OFFER)
             return;
         const { orderId, orderNumber, riderFcmTokens } = job.data;
-        // Check if order was already accepted before timeout fired
         const order = await this.orderModel.findById(orderId).lean();
         if (!order)
             return;
@@ -53,29 +54,36 @@ let RiderDispatchProcessor = RiderDispatchProcessor_1 = class RiderDispatchProce
             this.logger.log(`Order ${orderNumber} already handled (${order.status}) — no reassign needed`);
             return;
         }
-        // Nobody accepted within 60s — alert admin via socket
         this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 60s — alerting admin`);
         this.gateway.server?.to('restaurant:main').emit(shared_types_1.SocketEvents.ORDER_NO_RIDER, {
             orderId,
             orderNumber,
             message: `No rider accepted order #${orderNumber} within 60 seconds`,
         });
-        // Send push to all available rider tokens again (wider search)
-        const tokens = Object.values(riderFcmTokens);
+        // Query fresh online riders so offline/suspended riders are excluded and newly-online ones get alerted
+        let tokens = [];
+        if (this.usersService) {
+            const freshOnline = await this.usersService.findOnlineRiders();
+            tokens = freshOnline.map((r) => r.fcmToken).filter((t) => Boolean(t));
+        }
+        else {
+            tokens = Object.values(riderFcmTokens);
+        }
         await this.notifications.sendToTokens(tokens, '🚨 Urgent — Delivery Needed', `Order #${orderNumber} still needs a rider — please accept!`, { type: 'DELIVERY_REQUEST_URGENT', orderId });
     }
 };
 exports.RiderDispatchProcessor = RiderDispatchProcessor;
 exports.RiderDispatchProcessor = RiderDispatchProcessor = RiderDispatchProcessor_1 = __decorate([
     (0, bullmq_1.Processor)(exports.RIDER_DISPATCH_QUEUE, {
-        // Reduce Redis polling to stay within Upstash free tier (500k req/day)
-        stalledInterval: 30_000, // check for stalled jobs every 30s (default: 5s)
-        drainDelay: 5_000, // wait 5s before polling again when queue is empty
-        skipVersionCheck: true, // skip Redis version check on startup
+        stalledInterval: 30_000,
+        drainDelay: 5_000,
+        skipVersionCheck: true,
     }),
     __param(0, (0, mongoose_1.InjectModel)(order_schema_1.Order.name)),
+    __param(3, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [mongoose_2.Model,
         realtime_gateway_1.RealtimeGateway,
-        notifications_service_1.NotificationsService])
+        notifications_service_1.NotificationsService,
+        users_service_1.UsersService])
 ], RiderDispatchProcessor);
 //# sourceMappingURL=rider-dispatch.processor.js.map

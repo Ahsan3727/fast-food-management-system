@@ -5,6 +5,7 @@ import { RiderDispatchProcessor, RIDER_DISPATCH_QUEUE } from './rider-dispatch.p
 import { Order, OrderSchema } from '../modules/orders/order.schema';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
+import { UsersModule } from '../modules/users/users.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { NotificationsModule } from '../modules/notifications/notifications.modu
     MongooseModule.forFeature([{ name: Order.name, schema: OrderSchema }]),
     RealtimeModule,
     NotificationsModule,
+    UsersModule,
   ],
   providers: [
     RiderDispatchProcessor,

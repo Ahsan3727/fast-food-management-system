@@ -61,9 +61,7 @@ services:
       - key: CORS_ORIGINS
         value: https://fastfood-customer.onrender.com,https://fastfood-admin.onrender.com,https://fastfood-rider.onrender.com,http://localhost:5173,http://localhost:5174,http://localhost:5175,https://localhost
 
-      # ── Restaurant / delivery pricing (integer paisa) ──
-      # The service area (Chiniot, Punjab / 15 km) is fixed in code in
-      # packages/utils/src/restaurant.ts; the location keys below are legacy and ignored.
+      # ── Restaurant / delivery pricing (integer paisa; initial defaults for StoreSettings) ──
       - key: RESTAURANT_NAME
         value: FastFood
 
@@ -88,15 +86,15 @@ services:
       - key: MAX_DELIVERY_RADIUS_KM
         value: "15"
 
-      - key: RIDER_PAYOUT_PAISA
-        value: "15000"
+      # Optional SMS/WhatsApp OTP provider secrets (add in Render dashboard to enable OTP):
+      # TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM, SMS_WEBHOOK_URL, OTP_REQUIRED
 
   # ─── Customer App (Static Site) ───────────────
   - type: static
     name: fastfood-customer
-    rootDir: apps/customer
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/customer build
+    staticPublishPath: apps/customer/dist
     routes:
       - type: rewrite
         source: /*
@@ -110,9 +108,9 @@ services:
   # ─── Admin Dashboard (Static Site) ────────────
   - type: static
     name: fastfood-admin
-    rootDir: apps/admin
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/admin build
+    staticPublishPath: apps/admin/dist
     routes:
       - type: rewrite
         source: /*
@@ -126,9 +124,9 @@ services:
   # ─── Rider App (Static Site) ──────────────────
   - type: static
     name: fastfood-rider
-    rootDir: apps/rider
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/rider build
+    staticPublishPath: apps/rider/dist
     routes:
       - type: rewrite
         source: /*

@@ -50,17 +50,17 @@ function build(
 }
 
 describe('AuthService.guestSignIn', () => {
-  it('creates a customer by phone and name without any verification code', async () => {
+  it('creates a customer by normalized phone and name without any verification code when OTP is not required', async () => {
     const { service, users } = build(null);
     const res = await service.guestSignIn('03001234567', '  Ali  ');
 
     expect(users.create).toHaveBeenCalledWith({
       name: 'Ali',
-      phone: '03001234567',
+      phone: '+923001234567',
       role: Role.CUSTOMER,
     });
     expect(res.accessToken).toBe('access-token');
-    expect(res.user).toMatchObject({ name: 'Ali', phone: '03001234567', role: Role.CUSTOMER });
+    expect(res.user).toMatchObject({ name: 'Ali', phone: '+923001234567', role: Role.CUSTOMER });
   });
 
   it('reuses an existing customer and does not create a duplicate', async () => {

@@ -38,9 +38,13 @@ export const MenuItemSchema = z.object({
   description: z.string().optional(),
   categoryId: z.string(),
   basePrice: z.number().int(), // paisa
-  image: z.string().url().optional(),
+  image: z.string().url().nullable().optional(),
   emoji: z.string().optional(),
   isAvailable: z.boolean(),
+  stockCount: z.number().int().min(0).nullable().optional(),
+  prepTimeMinutes: z.number().int().min(1).max(180).optional(),
+  ratingAvg: z.number().min(0).max(5).optional(),
+  ratingCount: z.number().int().min(0).optional(),
   sizes: z
     .array(
       z.object({
@@ -82,15 +86,17 @@ export const CartItemSchema = z.object({
 export const DeliveryAddressSchema = z.object({
   lat: z.number(),
   lng: z.number(),
-  addressLine: z.string().min(5).max(300),
+  addressLine: z.string().min(3).max(200),
   landmark: z.string().max(100).optional(),
 });
 
 export const CreateOrderSchema = z.object({
-  items: z.array(CartItemSchema).min(1),
+  items: z.array(CartItemSchema).min(1).max(50),
   deliveryAddress: DeliveryAddressSchema,
   payment: z.object({ method: z.nativeEnum(PaymentMethod) }),
   notes: z.string().max(500).optional(),
+  promoCode: z.string().max(40).optional(),
+  redeemPoints: z.number().int().min(0).optional(),
 });
 
 export const OrderSummarySchema = z.object({

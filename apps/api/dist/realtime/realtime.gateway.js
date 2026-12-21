@@ -11,38 +11,79 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 var RealtimeGateway_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RealtimeGateway = void 0;
 const websockets_1 = require("@nestjs/websockets");
+const common_1 = require("@nestjs/common");
 const socket_io_1 = require("socket.io");
 const jwt_1 = require("@nestjs/jwt");
 const config_1 = require("@nestjs/config");
-const shared_types_1 = require("@fastfood/shared-types");
-const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const mongoose_2 = require("mongoose");
+const redis_adapter_1 = require("@socket.io/redis-adapter");
+const ioredis_1 = __importDefault(require("ioredis"));
+const shared_types_1 = require("@fastfood/shared-types");
 const redis_service_1 = require("../redis/redis.service");
-const cors_1 = require("../common/cors");
 const order_schema_1 = require("../modules/orders/order.schema");
-const isProduction = process.env.NODE_ENV === 'production';
-const corsConfig = (0, cors_1.parseCorsOrigins)(process.env.CORS_ORIGINS, isProduction);
+const cors_1 = require("../common/cors");
+const users_service_1 = require("../modules/users/users.service");
 let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
     jwtService;
     config;
     redis;
     orderModel;
+    usersService;
     server;
     logger = new common_1.Logger(RealtimeGateway_1.name);
-    // Map of orderId → Set of socket IDs sharing location (rate-limit enforcement)
     lastLocationEmit = new Map();
-    constructor(jwtService, config, redis, orderModel) {
+    corsConfig = null;
+    redisPubClient = null;
+    redisSubClient = null;
+    constructor(jwtService, config, redis, orderModel, usersService) {
         this.jwtService = jwtService;
         this.config = config;
         this.redis = redis;
         this.orderModel = orderModel;
+        this.usersService = usersService;
     }
-    // ── Connection: validate JWT on handshake ─────────────
+    afterInit(server) {
+        const isProduction = this.config?.get('NODE_ENV') === 'production';
+        const rawCors = this.config?.get('CORS_ORIGINS') ??
+            'http://localhost:5173,http://localhost:5174,http://localhost:5175';
+        this.corsConfig = (0, cors_1.parseCorsOrigins)(rawCors, isProduction);
+        if (server?.engine) {
+            server.engine.opts.allowRequest = (req, callback) => {
+                const origin = req.headers?.origin;
+                callback(null, (0, cors_1.isOriginAllowed)(origin, this.corsConfig));
+            };
+        }
+        // Wire Socket.IO Redis adapter when REDIS_URL is configured
+        const redisUrl = this.config?.get('REDIS_URL');
+        if (redisUrl) {
+            try {
+                this.redisPubClient = new ioredis_1.default(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 3 });
+                this.redisSubClient = this.redisPubClient.duplicate();
+                this.redisPubClient.on('error', (e) => this.logger.warn(`Socket Redis pub error: ${e.message}`));
+                this.redisSubClient.on('error', (e) => this.logger.warn(`Socket Redis sub error: ${e.message}`));
+                Promise.all([this.redisPubClient.connect(), this.redisSubClient.connect()])
+                    .then(() => {
+                    if (this.redisPubClient && this.redisSubClient) {
+                        server.adapter((0, redis_adapter_1.createAdapter)(this.redisPubClient, this.redisSubClient));
+                        this.logger.log('Socket.IO Redis adapter enabled');
+                    }
+                })
+                    .catch((e) => this.logger.warn(`Socket Redis adapter skipped: ${e?.message ?? e}`));
+            }
+            catch (e) {
+                this.logger.warn(`Socket Redis adapter setup skipped: ${e?.message ?? e}`);
+            }
+        }
+    }
+    // ── Connection: validate JWT + live DB status on handshake ──
     async handleConnection(client) {
         try {
             const token = client.handshake.auth?.token;
@@ -51,26 +92,37 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
             const payload = this.jwtService.verify(token, {
                 secret: this.config.get('JWT_SECRET'),
             });
-            client.userId = payload.sub;
-            client.role = payload.role;
-            // Server joins rooms based on verified JWT — never from client input
+            let effectiveRole = payload.role;
+            let riderIsOnline = false;
+            if (this.usersService && typeof this.usersService.findById === 'function') {
+                const dbUser = await this.usersService.findById(payload.sub);
+                if (dbUser.isSuspended || dbUser.isActive === false) {
+                    throw new Error('User suspended or inactive');
+                }
+                effectiveRole = dbUser.role;
+                riderIsOnline = Boolean(dbUser.isOnline);
+            }
             const ac = client;
+            ac.userId = payload.sub;
+            ac.role = effectiveRole;
             if (ac.role === shared_types_1.Role.RIDER) {
-                await client.join(`riders:available`);
                 await client.join(`user:${ac.userId}`);
-                this.logger.log(`Rider ${ac.userId} connected and joined riders:available`);
+                if (riderIsOnline) {
+                    await client.join('riders:available');
+                }
+                this.logger.log(`Rider ${ac.userId} connected (online=${riderIsOnline})`);
             }
             else if (ac.role === shared_types_1.Role.CUSTOMER) {
                 await client.join(`user:${ac.userId}`);
                 this.logger.log(`Customer ${ac.userId} connected`);
             }
             else if (ac.role === shared_types_1.Role.ADMIN || ac.role === shared_types_1.Role.STAFF) {
-                await client.join(`restaurant:main`);
+                await client.join('restaurant:main');
                 this.logger.log(`Staff ${ac.userId} joined restaurant:main`);
             }
         }
         catch {
-            this.logger.warn('Rejected unauthenticated socket connection');
+            this.logger.warn('Rejected unauthenticated or suspended socket connection');
             client.disconnect(true);
         }
     }
@@ -99,7 +151,7 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
         }
         await client.join(`order:${data.orderId}`);
     }
-    // ── Rider: emit location (rate-limited, assignment verified) ─
+    // ── Rider: emit location (rate-limited, assignment + bounds verified) ─
     async handleRiderLocation(client, data) {
         if (client.role !== shared_types_1.Role.RIDER || !client.userId)
             return;
@@ -108,13 +160,24 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
             typeof data.lat !== 'number' ||
             typeof data.lng !== 'number' ||
             !Number.isFinite(data.lat) ||
-            !Number.isFinite(data.lng)) {
+            !Number.isFinite(data.lng) ||
+            data.lat < -90 ||
+            data.lat > 90 ||
+            data.lng < -180 ||
+            data.lng > 180) {
             return;
         }
-        // Rate-limit: max 1 update per 4 seconds per order
+        const now = Date.now();
+        // Prune stale rate-limit entries periodically so map stays bounded
+        if (this.lastLocationEmit.size > 500) {
+            for (const [k, ts] of this.lastLocationEmit.entries()) {
+                if (now - ts > 5 * 60_000)
+                    this.lastLocationEmit.delete(k);
+            }
+        }
         const key = `${client.userId}:${data.orderId}`;
         const last = this.lastLocationEmit.get(key) ?? 0;
-        if (Date.now() - last < 4000)
+        if (now - last < 3500)
             return;
         const order = await this.orderModel
             .findById(data.orderId)
@@ -126,15 +189,39 @@ let RealtimeGateway = RealtimeGateway_1 = class RealtimeGateway {
             this.logger.warn(`Denied rider:location for rider ${client.userId} on order ${data.orderId}`);
             return;
         }
-        this.lastLocationEmit.set(key, Date.now());
-        // Persist to Redis (60s TTL) — plan rule: GPS pings NOT in MongoDB
+        this.lastLocationEmit.set(key, now);
+        // Persist ephemeral location (Redis or local TTL fallback)
         await this.redis.setRiderLocation(client.userId, data.lat, data.lng);
-        // Forward ONLY to that order's room (not to all customers)
+        // Forward ONLY to that order's room for customer tracking
         this.server.to(`order:${data.orderId}`).emit(shared_types_1.SocketEvents.RIDER_LOCATION_UPDATE, {
             lat: data.lat,
             lng: data.lng,
             orderId: data.orderId,
         });
+        // Also notify admin fleet map
+        this.server.to('restaurant:main').emit(shared_types_1.SocketEvents.RIDER_LOCATIONS_UPDATE, {
+            riderId: client.userId,
+            lat: data.lat,
+            lng: data.lng,
+            orderId: data.orderId,
+            ts: now,
+        });
+    }
+    // ── Room sync & disconnect helpers ────────────────────
+    syncRiderAvailabilityRoom(riderId, isOnline) {
+        if (!this.server?.in)
+            return;
+        if (isOnline) {
+            this.server.in(`user:${riderId}`).socketsJoin('riders:available');
+        }
+        else {
+            this.server.in(`user:${riderId}`).socketsLeave('riders:available');
+        }
+    }
+    disconnectUser(userId) {
+        if (!this.server?.in)
+            return;
+        this.server.in(`user:${userId}`).disconnectSockets(true);
     }
     // ── Server-side emit helpers ──────────────────────────
     emitToRestaurant(event, data) {
@@ -174,17 +261,17 @@ __decorate([
 exports.RealtimeGateway = RealtimeGateway = RealtimeGateway_1 = __decorate([
     (0, websockets_1.WebSocketGateway)({
         cors: {
-            origin: (origin, callback) => {
-                callback(null, (0, cors_1.isOriginAllowed)(origin, corsConfig));
-            },
+            origin: true, // Enforced dynamically inside allowRequest in afterInit using ConfigService
             credentials: true,
         },
-        transports: ['websocket'], // No polling — websocket only
+        transports: ['websocket'],
     }),
     __param(3, (0, mongoose_1.InjectModel)(order_schema_1.Order.name)),
+    __param(4, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [jwt_1.JwtService,
         config_1.ConfigService,
         redis_service_1.RedisService,
-        mongoose_2.Model])
+        mongoose_2.Model,
+        users_service_1.UsersService])
 ], RealtimeGateway);
 //# sourceMappingURL=realtime.gateway.js.map

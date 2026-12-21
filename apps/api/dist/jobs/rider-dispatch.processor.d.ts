@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 import { OrderDocument } from '../modules/orders/order.schema';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { NotificationsService } from '../modules/notifications/notifications.service';
+import { UsersService } from '../modules/users/users.service';
 export declare const RIDER_DISPATCH_QUEUE = "rider-dispatch";
 export declare const JOB_DISPATCH_OFFER = "dispatch-offer";
 export interface DispatchOfferPayload {
@@ -16,8 +17,9 @@ export declare class RiderDispatchProcessor extends WorkerHost implements OnModu
     private readonly orderModel;
     private readonly gateway;
     private readonly notifications;
+    private readonly usersService?;
     private readonly logger;
-    constructor(orderModel: Model<OrderDocument>, gateway: RealtimeGateway, notifications: NotificationsService);
+    constructor(orderModel: Model<OrderDocument>, gateway: RealtimeGateway, notifications: NotificationsService, usersService?: UsersService | undefined);
     onModuleInit(): void;
     process(job: Job<DispatchOfferPayload>): Promise<void>;
 }

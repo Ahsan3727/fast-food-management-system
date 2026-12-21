@@ -25,6 +25,11 @@ export declare class MenuItem {
     image?: string;
     emoji?: string;
     isAvailable: boolean;
+    stockCount?: number | null;
+    prepTimeMinutes: number;
+    ratingAvg: number;
+    ratingCount: number;
+    ratingSum: number;
     sizes: {
         label: string;
         price: number;

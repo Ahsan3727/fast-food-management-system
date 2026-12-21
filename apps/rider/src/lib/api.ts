@@ -32,35 +32,55 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let queue: Array<(t: string) => void> = [];
+// Single-flight refresh token promise shared by boot, interceptor, and sockets
+let refreshPromise: Promise<string> | null = null;
 
-api.interceptors.response.use(res => res, async (error) => {
-  const original = error.config;
-  if (error.response?.status === 401 && !original._retry) {
-    original._retry = true;
-    if (isRefreshing) {
-      return new Promise(resolve => {
-        queue.push(t => { original.headers.Authorization = `Bearer ${t}`; resolve(api(original)); });
-      });
-    }
-    isRefreshing = true;
-    const { refreshToken, setTokens, logout } = useRiderAuthStore.getState();
-    try {
-      const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
-      setTokens(data.accessToken, data.refreshToken);
-      queue.forEach(cb => cb(data.accessToken));
-      queue = [];
-      original.headers.Authorization = `Bearer ${data.accessToken}`;
-      return api(original);
-    } catch {
-      logout();
-      return Promise.reject(error);
-    } finally {
-      isRefreshing = false;
-    }
+export async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise;
+
+  const { refreshToken, setTokens, logout } = useRiderAuthStore.getState();
+  if (!refreshToken) {
+    logout();
+    return Promise.reject(new Error('No refresh token available'));
   }
-  return Promise.reject(error);
-});
+
+  refreshPromise = axios
+    .post(`${BASE_URL}/auth/refresh`, { refreshToken })
+    .then(({ data }) => {
+      setTokens(data.accessToken, data.refreshToken);
+      return data.accessToken as string;
+    })
+    .catch((err) => {
+      logout();
+      throw err;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const original = error.config as (typeof error.config & { _retry?: boolean }) | undefined;
+    const url = original?.url ?? '';
+    const isAuthRoute = url.includes('/auth/login') || url.includes('/auth/refresh');
+
+    if (error.response?.status === 401 && original && !original._retry && !isAuthRoute) {
+      original._retry = true;
+      try {
+        const token = await refreshAccessToken();
+        original.headers = original.headers ?? {};
+        original.headers.Authorization = `Bearer ${token}`;
+        return api(original);
+      } catch (refreshErr) {
+        return Promise.reject(refreshErr);
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default api;

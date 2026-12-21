@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-qr-code';
+import toast from 'react-hot-toast';
 import api from '@/lib/api';
+import { useRiderAuthStore } from '@/store/auth.store';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
@@ -19,11 +21,12 @@ function getPayPeriodString(): string {
   const startDay = monday.getDate();
   const endDay = sunday.getDate();
   const month = sunday.toLocaleString('en-US', { month: 'short' });
-  return `${startDay}�${endDay} ${month}`;
+  return `${startDay}–${endDay} ${month}`;
 }
 
 export default function EarningsScreen() {
   const navigate = useNavigate();
+  const { rider } = useRiderAuthStore();
 
   const { data: dashboard } = useQuery({
     queryKey: ['rider-dashboard'],
@@ -40,7 +43,19 @@ export default function EarningsScreen() {
   const unsettledCash = dashboard?.unsettledCashPaisa ?? 0;
   const totalDeliveries = dashboard?.totalDeliveries ?? 0;
   const fixedSalaryPaisa = dashboard?.fixedSalaryPaisa ?? 0;
+  const ratingAvg = dashboard?.ratingAvg ?? rider?.ratingAvg;
+  const ratingCount = dashboard?.ratingCount ?? rider?.ratingCount ?? 0;
   const payPeriod = getPayPeriodString();
+
+  const copyToken = async () => {
+    if (!settlementQr?.token) return;
+    try {
+      await navigator.clipboard.writeText(settlementQr.token);
+      toast.success('Settlement code copied');
+    } catch {
+      toast.error('Copy failed — show the QR or read the code below');
+    }
+  };
 
   return (
     <div
@@ -52,10 +67,8 @@ export default function EarningsScreen() {
         color: 'var(--text)',
       }}
     >
-      {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      {/* Header */}
       <header
         style={{
           display: 'flex',
@@ -83,18 +96,22 @@ export default function EarningsScreen() {
         >
           <Icon name="left" size={20} />
         </button>
-        <div>
+        <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>
-            Salary &amp; Cash
+            Salary &amp; COD Ledger
           </h1>
           <div style={{ fontSize: 12, color: 'var(--text-subtle)', marginTop: 2 }}>
             Week: {payPeriod}
           </div>
         </div>
+        {ratingCount > 0 && ratingAvg && (
+          <div style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--bg-sunken)', border: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--warn)' }}>
+            ★ {Number(ratingAvg).toFixed(1)} ({ratingCount})
+          </div>
+        )}
       </header>
 
-      {/* Main Content */}
-      <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
+      <div style={{ flex: 1, padding: 16, overflowY: 'auto', paddingBottom: 88 }}>
         {/* Unsettled Cash Ledger Card */}
         <div
           style={{
@@ -107,7 +124,7 @@ export default function EarningsScreen() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: unsettledCash > 0 ? 'var(--warn)' : 'var(--text-subtle)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             <Icon name="cash" size={16} />
-            <span>Unsettled Cash in Hand</span>
+            <span>Unsettled COD Cash in Hand</span>
           </div>
 
           <div
@@ -125,8 +142,8 @@ export default function EarningsScreen() {
 
           <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '8px 0 0', lineHeight: 1.4 }}>
             {unsettledCash > 0
-              ? 'Collected from customer COD orders. Please deposit this cash with the restaurant manager at shift end.'
-              : 'All cash from your deliveries has been cleared and settled with management.'}
+              ? 'Collected from customer COD orders. Hand this cash over to the restaurant manager at shift end.'
+              : 'All COD cash from your deliveries has been settled with management.'}
           </p>
         </div>
 
@@ -159,13 +176,31 @@ export default function EarningsScreen() {
               >
                 <QRCode value={settlementQr.token} size={170} />
               </div>
-              <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '12px 0 0', lineHeight: 1.45 }}>
+              <div style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => void copyToken()}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-sunken)',
+                    color: 'var(--text)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Copy Fallback Settlement Code
+                </button>
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: '10px 0 0', lineHeight: 1.45 }}>
                 {unsettledCash > 0
-                  ? 'Show this QR to the manager when handing over cash. They scan it and your exact balance is settled — no counting or typing.'
-                  : 'No cash to settle right now. You can still show this QR to confirm your balance is clear.'}
+                  ? 'Show this QR to the manager when handing over cash. Scanning settles your exact balance.'
+                  : 'No cash to settle right now. Show this QR to confirm your balance is clear.'}
               </p>
               <div style={{ fontSize: 11, color: 'var(--text-subtle)', marginTop: 6 }}>
-                Code refreshes automatically. If the manager scans an old screenshot, ask them to scan again.
+                Code refreshes automatically.
               </div>
             </>
           ) : (
@@ -198,7 +233,7 @@ export default function EarningsScreen() {
               {fixedSalaryPaisa > 0 ? formatMoneyCompact(fixedSalaryPaisa) : 'Not set'}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-              Set by admin
+              Managed by admin
             </div>
           </div>
 
@@ -247,11 +282,11 @@ export default function EarningsScreen() {
             </h3>
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-subtle)', margin: 0, lineHeight: 1.5 }}>
-            1. Every time you enter a customer's OTP, the cash collected is logged in your ledger.
+            1. Every time you enter a customer&apos;s OTP, the cash collected is logged in your COD ledger.
             <br />
             2. When returning to the restaurant, show your Settlement QR to the manager.
             <br />
-            3. The manager scans it and your cash ledger resets to Rs. 0 automatically.
+            3. The manager scans it and your unsettled cash ledger resets cleanly.
           </p>
         </div>
       </div>

@@ -24,6 +24,10 @@ export declare enum PaymentStatus {
     COLLECTED = "collected",
     SETTLED = "settled"
 }
+export declare enum DiscountType {
+    PERCENT = "percent",
+    FIXED = "fixed"
+}
 export declare enum Platform {
     ANDROID = "android",
     WEB = "web"
@@ -36,6 +40,9 @@ export declare const SocketEvents: {
     readonly DELIVERY_REQUEST_CANCELLED: "delivery:request:cancelled";
     readonly RIDER_LOCATION_EMIT: "rider:location";
     readonly RIDER_LOCATION_UPDATE: "rider:location:update";
+    readonly RIDER_LOCATIONS_UPDATE: "rider:locations:update";
+    readonly RIDER_STATUS_CHANGED: "rider:status:changed";
+    readonly STORE_CONFIG_UPDATED: "store:config:updated";
     readonly CONNECT: "connect";
     readonly DISCONNECT: "disconnect";
     readonly CONNECT_ERROR: "connect_error";

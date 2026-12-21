@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -28,11 +29,37 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
 ];
 
 export default function OrdersPage() {
+  const { id: routeOrderId } = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || '';
+
   const [filter, setFilter] = useState('ALL');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const limit = 25;
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(routeOrderId ?? null);
+
+  useEffect(() => {
+    const q = searchParams.get('search') || '';
+    if (q !== search) {
+      setSearch(q);
+      setDebouncedSearch(q);
+      setPage(1);
+    }
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (routeOrderId) setSelectedOrderId(routeOrderId);
+  }, [routeOrderId]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const transitionMutation = useOrderTransition();
 
@@ -41,10 +68,11 @@ export default function OrdersPage() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.orders.list({ view: 'audit', filter, page }),
+    queryKey: queryKeys.orders.list({ view: 'audit', filter, page, search: debouncedSearch }),
     queryFn: async () => {
       const statusParam = filter !== 'ALL' ? `&status=${encodeURIComponent(filter)}` : '';
-      const res = await api.get(`/orders?page=${page}&limit=${limit}${statusParam}`);
+      const searchParam = debouncedSearch ? `&search=${encodeURIComponent(debouncedSearch)}` : '';
+      const res = await api.get(`/orders?page=${page}&limit=${limit}${statusParam}${searchParam}`);
       const items = unwrapList(res.data);
       const total = typeof res.data?.total === 'number' ? res.data.total : items.length;
       return { items, total };
@@ -56,25 +84,19 @@ export default function OrdersPage() {
   const totalOrders = orderPage?.total ?? orders.length;
   const totalPages = Math.max(1, Math.ceil(totalOrders / limit));
 
+  const { data: directOrder } = useQuery({
+    queryKey: queryKeys.orders.detail(selectedOrderId ?? ''),
+    queryFn: () => api.get(`/orders/${selectedOrderId}`).then((r) => r.data),
+    enabled: Boolean(selectedOrderId && !orders.some((o) => o._id === selectedOrderId)),
+    staleTime: 10_000,
+  });
+
   const selectedOrder = useMemo(
-    () => orders.find((o) => o._id === selectedOrderId) || null,
-    [orders, selectedOrderId],
+    () => orders.find((o) => o._id === selectedOrderId) || directOrder || null,
+    [orders, selectedOrderId, directOrder],
   );
 
-  const filteredOrders = useMemo(() => {
-    return orders
-      .filter((o) => filter === 'ALL' || o.status === filter)
-      .filter((o) => {
-        if (!search.trim()) return true;
-        const term = search.toLowerCase();
-        return (
-          o.orderNumber?.toLowerCase().includes(term) ||
-          o.customerName?.toLowerCase().includes(term) ||
-          o.customerPhone?.toLowerCase().includes(term)
-        );
-      })
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [orders, filter, search]);
+  const filteredOrders = orders;
 
   const handleAction = async (orderId: string, status: OrderStatus, note?: string) => {
     await transitionMutation.mutateAsync({ orderId, status, note });
@@ -130,10 +152,6 @@ export default function OrdersPage() {
       >
         {ALL_STATUSES.map(({ key, label }) => {
           const isSelected = filter === key;
-          const count =
-            key === 'ALL'
-              ? (filter === 'ALL' ? totalOrders : orders.length)
-              : orders.filter((o) => o.status === key).length;
 
           return (
             <button
@@ -161,18 +179,20 @@ export default function OrdersPage() {
               }}
             >
               <span>{label}</span>
-              <span
-                style={{
-                  fontSize: 11,
-                  padding: '1px 6px',
-                  borderRadius: 'var(--r-pill)',
-                  background: isSelected ? 'var(--action-bg)' : 'var(--bg-sunken)',
-                  color: isSelected ? 'var(--action-fg)' : 'var(--text-muted)',
-                  fontWeight: 700,
-                }}
-              >
-                {count}
-              </span>
+              {isSelected && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    padding: '1px 6px',
+                    borderRadius: 'var(--r-pill)',
+                    background: 'var(--action-bg)',
+                    color: 'var(--action-fg)',
+                    fontWeight: 700,
+                  }}
+                >
+                  {totalOrders}
+                </span>
+              )}
             </button>
           );
         })}

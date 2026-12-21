@@ -1,14 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import api from '@/lib/api';
-import { useCartStore } from '@/store/cart.store';
-import { useAuthStore } from '@/store/auth.store';
+import { QK } from '@/api/queryKeys';
+import { isNative } from '@/lib/platform';
+import { useAppConfig } from '@/hooks/useAppConfig';
+import { useCartStore, lineKey } from '@/store/cart.store';
+import { useAuthStore, type SavedAddress } from '@/store/auth.store';
 import {
   formatMoneyCompact,
+  calculateHaversineDistanceKm,
+  estimateDeliveryEtaMinutes,
+  normalizePakistaniPhone,
   MAX_DELIVERY_RADIUS_KM,
   RESTAURANT_LAT,
   RESTAURANT_LNG,
@@ -18,10 +25,28 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { GuestSignInModal } from '@/components/GuestSignInModal';
 import { v4 as uuidv4 } from 'uuid';
 
+const pinIcon = L.divIcon({
+  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>📍</span></div>',
+  iconSize: [34, 34],
+  iconAnchor: [17, 34],
+  className: '',
+});
+
 /** Pans the Leaflet map when markerPos changes (MapContainer ignores prop updates after mount). */
 function MapRecenter({ pos }: { pos: [number, number] }) {
   const map = useMap();
-  useEffect(() => { map.setView(pos); }, [pos[0], pos[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    map.setView(pos);
+  }, [map, pos[0], pos[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+function MapClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      onSelect(e.latlng.lat, e.latlng.lng);
+    },
+  });
   return null;
 }
 
@@ -30,37 +55,70 @@ interface CheckoutForm {
   customerPhone: string;
   addressLine: string;
   landmark?: string;
+  notes?: string;
   lat: number;
   lng: number;
 }
 
+interface PromoApplied {
+  code: string;
+  discountPaisa: number;
+  description?: string;
+}
+
 export default function CheckoutScreen() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { items, clear, displayTotalPaisa } = useCartStore();
-  const { customerName, customerPhone, defaultAddress, setCustomerProfile } = useAuthStore();
+  const { accessToken, customerName, customerPhone, defaultAddress, setCustomerProfile, setUser } =
+    useAuthStore();
+
+  const { data: appConfig } = useAppConfig();
+
+  const { data: profile } = useQuery({
+    queryKey: QK.profile,
+    queryFn: () => api.get('/users/me').then((r) => r.data.user),
+    enabled: Boolean(accessToken),
+    staleTime: 60_000,
+  });
+
+  const restLat = appConfig?.restaurantLat ?? RESTAURANT_LAT;
+  const restLng = appConfig?.restaurantLng ?? RESTAURANT_LNG;
+  const maxRadiusKm = appConfig?.maxDeliveryRadiusKm ?? MAX_DELIVERY_RADIUS_KM;
+
   const [loading, setLoading] = useState(false);
-  const [markerPos, setMarkerPos] = useState<[number, number]>([RESTAURANT_LAT, RESTAURANT_LNG]);
-  const [locConfirmed, setLocConfirmed] = useState(Boolean(defaultAddress));
+  const [markerPos, setMarkerPos] = useState<[number, number]>([restLat, restLng]);
+  const [locConfirmed, setLocConfirmed] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [pendingValues, setPendingValues] = useState<CheckoutForm | null>(null);
 
-  const { data: appConfig } = useQuery<{
-    deliveryFeePaisa: number;
-    freeDeliveryOverPaisa: number;
-    restaurantLat: number;
-    restaurantLng: number;
-    maxDeliveryRadiusKm: number;
-  }>({
-    queryKey: ['app-config'],
-    queryFn: () => api.get('/app-config').then(r => r.data),
-    staleTime: 5 * 60_000,
-  });
+  const [saveAddress, setSaveAddress] = useState(true);
+  const [saveLabel, setSaveLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
+
+  const [promoInput, setPromoInput] = useState('');
+  const [promoLoading, setPromoLoading] = useState(false);
+  const [appliedPromo, setAppliedPromo] = useState<PromoApplied | null>(null);
+  const [redeemPoints, setRedeemPoints] = useState(false);
+
+  const idempotencyRef = useRef<{ key: string; sig: string }>({ key: uuidv4(), sig: '' });
 
   const subtotalPaisa = displayTotalPaisa();
-  const freeThreshold = appConfig?.freeDeliveryOverPaisa ?? 100000;
-  const standardFee = appConfig?.deliveryFeePaisa ?? 10000;
+  const freeThreshold = appConfig?.freeDeliveryOverPaisa ?? 100_000;
+  const standardFee = appConfig?.deliveryFeePaisa ?? 10_000;
   const deliveryPaisa = subtotalPaisa >= freeThreshold ? 0 : standardFee;
-  const totalWithDelivery = subtotalPaisa + deliveryPaisa;
+  const promoDiscountPaisa = appliedPromo ? Math.min(subtotalPaisa, appliedPromo.discountPaisa) : 0;
+
+  const availablePoints = profile?.loyaltyPointsBalance ?? 0;
+  const loyaltyEnabled = appConfig?.loyaltyEnabled !== false;
+  const pointValuePaisa = appConfig?.loyaltyPointValuePaisa ?? 100;
+  const afterPromoSubtotal = Math.max(0, subtotalPaisa - promoDiscountPaisa);
+  const loyaltyDiscountPaisa =
+    redeemPoints && loyaltyEnabled && availablePoints > 0
+      ? Math.min(afterPromoSubtotal, availablePoints * pointValuePaisa)
+      : 0;
+  const totalWithDelivery =
+    Math.max(0, subtotalPaisa - promoDiscountPaisa - loyaltyDiscountPaisa) + deliveryPaisa;
 
   const {
     register,
@@ -74,12 +132,71 @@ export default function CheckoutScreen() {
       customerPhone: customerPhone || '',
       addressLine: defaultAddress || '',
       landmark: '',
-      lat: RESTAURANT_LAT,
-      lng: RESTAURANT_LNG,
+      notes: '',
+      lat: restLat,
+      lng: restLng,
     },
   });
 
+  const savedAddresses = useMemo<SavedAddress[]>(() => {
+    const list: SavedAddress[] = Array.isArray(profile?.savedAddresses)
+      ? profile.savedAddresses.filter((a: any) => a?.addressLine && Number.isFinite(a?.lat) && Number.isFinite(a?.lng))
+      : [];
+    if (
+      list.length === 0 &&
+      profile?.savedAddress?.addressLine &&
+      Number.isFinite(profile?.savedAddress?.lat) &&
+      Number.isFinite(profile?.savedAddress?.lng)
+    ) {
+      return [
+        {
+          id: 'default',
+          label: 'Saved',
+          addressLine: profile.savedAddress.addressLine,
+          landmark: profile.savedAddress.landmark,
+          lat: profile.savedAddress.lat,
+          lng: profile.savedAddress.lng,
+          isDefault: true,
+        },
+      ];
+    }
+    return list;
+  }, [profile]);
+
+  const appliedSavedDefaultRef = useRef(false);
+  useEffect(() => {
+    if (appliedSavedDefaultRef.current || locConfirmed || savedAddresses.length === 0) return;
+    const def = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
+    if (def) {
+      appliedSavedDefaultRef.current = true;
+      setValue('addressLine', def.addressLine);
+      if (def.landmark) setValue('landmark', def.landmark);
+      setValue('lat', def.lat);
+      setValue('lng', def.lng);
+      setMarkerPos([def.lat, def.lng]);
+      setLocConfirmed(true);
+    }
+  }, [savedAddresses, locConfirmed, setValue]);
+
   const addressValue = watch('addressLine');
+  const currentLat = watch('lat');
+  const currentLng = watch('lng');
+
+  const distKm = useMemo(
+    () => calculateHaversineDistanceKm(restLat, restLng, Number(currentLat) || restLat, Number(currentLng) || restLng),
+    [restLat, restLng, currentLat, currentLng],
+  );
+
+  const etaEstimate = useMemo(
+    () =>
+      estimateDeliveryEtaMinutes({
+        distanceKm: locConfirmed ? distKm : 2,
+        basePrepMinutes: appConfig?.basePrepMinutes ?? 15,
+        busyMode: appConfig?.busyMode ?? false,
+        busyExtraMinutes: appConfig?.busyExtraMinutes ?? 15,
+      }),
+    [locConfirmed, distKm, appConfig],
+  );
 
   useEffect(() => {
     if (items.length === 0) {
@@ -87,82 +204,128 @@ export default function CheckoutScreen() {
     }
   }, [items.length, navigate]);
 
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser');
-      return;
-    }
-    toast('Detecting location...', { icon: '??' });
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        setValue('lat', pos.coords.latitude);
-        setValue('lng', pos.coords.longitude);
-        setMarkerPos([pos.coords.latitude, pos.coords.longitude]);
-        setLocConfirmed(true);
-        if (!addressValue) {
-          setValue('addressLine', 'Current GPS Location, Chiniot');
-        }
-        toast.success('Location updated');
-      },
-      () => {
-        toast.error('Could not retrieve GPS location');
-      },
-      { timeout: 10000 }
-    );
-  };
-
-  const handleFillSaved = (addr: string) => {
-    setValue('addressLine', addr);
+  const setCoordinates = (lat: number, lng: number) => {
+    setMarkerPos([lat, lng]);
+    setValue('lat', lat);
+    setValue('lng', lng);
     setLocConfirmed(true);
   };
+
+  const handleUseMyLocation = async () => {
+    setDetectingGps(true);
+    try {
+      let lat: number;
+      let lng: number;
+      if (isNative()) {
+        const { Geolocation } = await import('@capacitor/geolocation');
+        const perm = await Geolocation.requestPermissions();
+        if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+          toast.error('Location permission denied');
+          return;
+        }
+        const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000 });
+        lat = pos.coords.latitude;
+        lng = pos.coords.longitude;
+      } else {
+        if (!navigator.geolocation) {
+          toast.error('Geolocation is not supported by your browser');
+          return;
+        }
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10_000,
+          }),
+        );
+        lat = pos.coords.latitude;
+        lng = pos.coords.longitude;
+      }
+      setCoordinates(lat, lng);
+      if (!addressValue?.trim()) {
+        setValue('addressLine', 'Current GPS Location');
+      }
+      toast.success('GPS location pinned');
+    } catch {
+      toast.error('Could not detect GPS location. Tap on the map to place your pin.');
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const handleFillSaved = (addr: SavedAddress) => {
+    setValue('addressLine', addr.addressLine);
+    setValue('landmark', addr.landmark || '');
+    setCoordinates(addr.lat, addr.lng);
+  };
+
+  const handleApplyPromo = async () => {
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    setPromoLoading(true);
+    try {
+      const { data } = await api.post('/promos/validate', {
+        code,
+        subtotalPaisa,
+      });
+      setAppliedPromo({
+        code: data.code,
+        discountPaisa: data.discountPaisa,
+        description: data.description,
+      });
+      toast.success(`Promo ${data.code} applied!`);
+    } catch (err: any) {
+      setAppliedPromo(null);
+      toast.error(err?.response?.data?.message ?? 'Invalid or expired promo code');
+    } finally {
+      setPromoLoading(false);
+    }
+  };
+
+  const storeClosed = appConfig?.acceptingOrders === false;
+  const minOrderPaisa = appConfig?.minOrderPaisa ?? 0;
+  const belowMinOrder = minOrderPaisa > 0 && subtotalPaisa < minOrderPaisa;
 
   const onSubmit = async (values: CheckoutForm) => {
     if (items.length === 0) {
       toast.error('Cart is empty');
       return;
     }
-
+    if (storeClosed) {
+      toast.error(appConfig?.closedReason || 'Store is not accepting orders right now');
+      return;
+    }
+    if (belowMinOrder) {
+      toast.error(`Minimum order is ${formatMoneyCompact(minOrderPaisa)}`);
+      return;
+    }
     if (!locConfirmed) {
-      toast.error('Please confirm your delivery location on the map or tap "Use my location"');
+      toast.error('Please tap the map, drag the pin, or tap "Use my location"');
       return;
     }
 
     const lat = Number(values.lat);
     const lng = Number(values.lng);
-    if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       toast.error('Please select a valid delivery location on the map');
       return;
     }
 
-    // Client-side service area check uses the same fixed area as the server.
-    const restLat = RESTAURANT_LAT;
-    const restLng = RESTAURANT_LNG;
-    const maxRadiusKm = MAX_DELIVERY_RADIUS_KM;
-
-    const R = 6371;
-    const dLat = ((lat - restLat) * Math.PI) / 180;
-    const dLon = ((lng - restLng) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((restLat * Math.PI) / 180) *
-        Math.cos((lat * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const distKm = R * c;
-
-    if (distKm > maxRadiusKm) {
+    const dist = calculateHaversineDistanceKm(restLat, restLng, lat, lng);
+    if (dist > maxRadiusKm) {
       toast.error(
-        `Selected location is outside our delivery area (${Math.round(distKm)} km away, max is ${maxRadiusKm} km)`
+        `Selected location is outside our delivery area (${Math.round(dist)} km away, max is ${maxRadiusKm} km)`,
       );
       return;
     }
 
     const token = useAuthStore.getState().accessToken;
     const currentUser = useAuthStore.getState().user;
-    const needsGuestSignIn = !token || currentUser?.phone !== values.customerPhone.trim();
+    const samePhone =
+      Boolean(currentUser?.phone) &&
+      normalizePakistaniPhone(currentUser?.phone || '') ===
+        normalizePakistaniPhone(values.customerPhone.trim());
 
-    if (needsGuestSignIn) {
+    if (!token || !samePhone) {
       setPendingValues(values);
       setShowGuestModal(true);
       return;
@@ -174,38 +337,66 @@ export default function CheckoutScreen() {
   const placeOrder = async (values: CheckoutForm) => {
     setLoading(true);
     try {
-      // 1. Save customer details in local store (auto-persists in browser)
+      const cleanName = values.customerName.trim();
+      const cleanPhone = values.customerPhone.trim();
+      const cleanAddr = values.addressLine.trim();
+
       setCustomerProfile({
-        name: values.customerName.trim(),
-        phone: values.customerPhone.trim(),
-        defaultAddress: values.addressLine.trim(),
+        name: cleanName,
+        phone: cleanPhone,
+        defaultAddress: cleanAddr,
       });
 
       const lat = Number(values.lat);
       const lng = Number(values.lng);
-      const idempotencyKey = uuidv4();
+      const payload = {
+        items: items.map((i) => ({
+          menuItemId: i.menuItemId,
+          quantity: i.quantity,
+          sizeLabel: i.sizeLabel,
+          addOns: i.addOns,
+        })),
+        deliveryAddress: {
+          lat,
+          lng,
+          addressLine: cleanAddr,
+          landmark: values.landmark?.trim() || undefined,
+        },
+        payment: { method: 'cod' as const },
+        notes: values.notes?.trim() || undefined,
+        promoCode: appliedPromo?.code || undefined,
+        redeemPoints: redeemPoints && loyaltyEnabled && availablePoints > 0 ? true : undefined,
+      };
 
-      const { data: order } = await api.post(
-        '/orders',
-        {
-          items: items.map(i => ({
-            menuItemId: i.menuItemId,
-            quantity: i.quantity,
-            sizeLabel: i.sizeLabel,
-            addOns: i.addOns,
-          })),
-          deliveryAddress: {
+      const sig = JSON.stringify(payload);
+      if (idempotencyRef.current.sig !== sig) {
+        idempotencyRef.current = { key: uuidv4(), sig };
+      }
+
+      const { data: order } = await api.post('/orders', payload, {
+        headers: { 'idempotency-key': idempotencyRef.current.key },
+      });
+
+      if (saveAddress) {
+        try {
+          const res = await api.post('/users/me/address', {
+            label: saveLabel,
+            addressLine: cleanAddr,
+            landmark: values.landmark?.trim() || undefined,
             lat,
             lng,
-            addressLine: values.addressLine.trim(),
-            landmark: values.landmark?.trim() || undefined,
-          },
-          payment: { method: 'cod' },
-        },
-        { headers: { 'idempotency-key': idempotencyKey } }
-      );
+            isDefault: savedAddresses.length === 0,
+          });
+          if (res.data?.user) setUser(res.data.user);
+        } catch {
+          // Saving address is best-effort
+        }
+      }
 
+      idempotencyRef.current = { key: uuidv4(), sig: '' };
       clear();
+      void qc.invalidateQueries({ queryKey: QK.myOrders });
+      void qc.invalidateQueries({ queryKey: QK.profile });
       toast.success(`Order #${order.orderNumber} placed!`);
       navigate(`/orders/${order._id}/track`, { replace: true });
     } catch (err: any) {
@@ -227,7 +418,6 @@ export default function CheckoutScreen() {
         color: 'var(--text)',
       }}
     >
-      {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
       {/* Header */}
@@ -258,11 +448,66 @@ export default function CheckoutScreen() {
         >
           <Icon name="left" size={20} />
         </button>
-        <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>Checkout</h1>
+        <div style={{ flex: 1 }}>
+          <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>Checkout</h1>
+          <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+            Est. delivery {etaEstimate.totalMinutes} min · {appConfig?.restaurantName || 'FastFood'}
+          </div>
+        </div>
       </header>
 
       <form onSubmit={handleSubmit(onSubmit)} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
+          {storeClosed && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: 'var(--bad-bg)',
+                border: '1px solid var(--bad)',
+                color: 'var(--bad)',
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 16,
+              }}
+            >
+              {appConfig?.closedReason || 'Store is currently closed and not accepting orders.'}
+            </div>
+          )}
+
+          {appConfig?.busyMode && !storeClosed && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 12,
+                background: 'var(--warn-bg)',
+                color: 'var(--warn)',
+                fontSize: 12,
+                fontWeight: 600,
+                marginBottom: 16,
+              }}
+            >
+              High kitchen demand — delivery estimates include +{appConfig.busyExtraMinutes ?? 15} min buffer.
+            </div>
+          )}
+
+          {belowMinOrder && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 12,
+                background: 'var(--warn-bg)',
+                color: 'var(--warn)',
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 16,
+              }}
+            >
+              Minimum order amount is {formatMoneyCompact(minOrderPaisa)}. Add{' '}
+              {formatMoneyCompact(minOrderPaisa - subtotalPaisa)} more to proceed.
+            </div>
+          )}
+
           {/* Contact Information */}
           <div style={{ marginBottom: 20 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px', color: 'var(--text)' }}>
@@ -270,7 +515,6 @@ export default function CheckoutScreen() {
             </h2>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
-              {/* Customer Name */}
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
                   Full Name *
@@ -300,7 +544,6 @@ export default function CheckoutScreen() {
                 )}
               </div>
 
-              {/* Customer Phone */}
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
                   Phone Number *
@@ -341,7 +584,36 @@ export default function CheckoutScreen() {
               Deliver to
             </h2>
 
-            {/* Delivery location — drag the pin to the exact drop point */}
+            {savedAddresses.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                {savedAddresses.map((addr, idx) => (
+                  <button
+                    key={addr.id || addr._id || `${addr.addressLine}-${idx}`}
+                    type="button"
+                    onClick={() => handleFillSaved(addr)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg-surface)',
+                      color: 'var(--text)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon name={addr.label === 'Work' ? 'store' : 'home'} size={14} />
+                    {addr.label || 'Saved'}: {addr.addressLine.slice(0, 24)}
+                    {addr.addressLine.length > 24 ? '…' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Delivery location map — tap or drag pin */}
             <div
               style={{
                 borderRadius: 14,
@@ -362,16 +634,15 @@ export default function CheckoutScreen() {
                   attribution="&copy; OpenStreetMap"
                 />
                 <MapRecenter pos={markerPos} />
+                <MapClickHandler onSelect={setCoordinates} />
                 <Marker
                   position={markerPos}
+                  icon={pinIcon}
                   draggable
                   eventHandlers={{
                     dragend: (e: any) => {
                       const latlng = e.target.getLatLng();
-                      setMarkerPos([latlng.lat, latlng.lng]);
-                      setValue('lat', latlng.lat);
-                      setValue('lng', latlng.lng);
-                      setLocConfirmed(true);
+                      setCoordinates(latlng.lat, latlng.lng);
                     },
                   }}
                 />
@@ -381,7 +652,8 @@ export default function CheckoutScreen() {
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={handleUseMyLocation}
+                onClick={() => void handleUseMyLocation()}
+                disabled={detectingGps}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -393,19 +665,19 @@ export default function CheckoutScreen() {
                   color: 'var(--text)',
                   fontSize: 13,
                   fontWeight: 600,
-                  cursor: 'pointer',
+                  cursor: detectingGps ? 'wait' : 'pointer',
                 }}
               >
                 <Icon name="locate" size={16} />
-                Use my location
+                {detectingGps ? 'Locating…' : 'Use my location'}
               </button>
               {locConfirmed ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--ok)', fontWeight: 600 }}>
-                  <Icon name="check" size={14} /> Location confirmed
+                  <Icon name="check" size={14} /> Pin set ({distKm.toFixed(1)} km away)
                 </span>
               ) : (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--bad)', fontWeight: 600 }}>
-                  Drag pin or use GPS to confirm
+                  Tap map, drag pin, or use GPS to confirm
                 </span>
               )}
             </div>
@@ -443,69 +715,190 @@ export default function CheckoutScreen() {
               )}
             </div>
 
-            {/* Landmark Input */}
-            <div style={{ marginTop: 10 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
-                Landmark <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-subtle)' }}>(optional)</span>
+            {/* Landmark + Kitchen Notes */}
+            <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
+                  Landmark <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-subtle)' }}>(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Near mosque, park, or market..."
+                  style={{
+                    width: '100%',
+                    height: 44,
+                    padding: '0 14px',
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-surface)',
+                    color: 'var(--text)',
+                    fontSize: 15,
+                  }}
+                  {...register('landmark')}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
+                  Order Instructions <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-subtle)' }}>(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={300}
+                  placeholder="Extra spicy, less oil, call on arrival..."
+                  style={{
+                    width: '100%',
+                    height: 44,
+                    padding: '0 14px',
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-surface)',
+                    color: 'var(--text)',
+                    fontSize: 15,
+                  }}
+                  {...register('notes')}
+                />
+              </div>
+            </div>
+
+            {/* Save Address Toggle */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={saveAddress}
+                  onChange={(e) => setSaveAddress(e.target.checked)}
+                />
+                <span>Save this address</span>
               </label>
+              {saveAddress && (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {(['Home', 'Work', 'Other'] as const).map((lbl) => (
+                    <button
+                      key={lbl}
+                      type="button"
+                      onClick={() => setSaveLabel(lbl)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: `1px solid ${saveLabel === lbl ? 'var(--action-bg)' : 'var(--border)'}`,
+                        background: saveLabel === lbl ? 'var(--chip-bg)' : 'var(--bg-surface)',
+                        color: saveLabel === lbl ? 'var(--chip-fg)' : 'var(--text-muted)',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Promo & Loyalty Section */}
+          <div style={{ marginBottom: 20 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px', color: 'var(--text)' }}>
+              Offers & Rewards
+            </h2>
+
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
               <input
                 type="text"
-                placeholder="Near mosque, park, or market..."
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                placeholder="Enter promo code"
+                disabled={Boolean(appliedPromo)}
                 style={{
-                  width: '100%',
-                  height: 48,
+                  flex: 1,
+                  height: 44,
                   padding: '0 14px',
                   borderRadius: 10,
                   border: '1px solid var(--border)',
                   background: 'var(--bg-surface)',
                   color: 'var(--text)',
-                  fontSize: 16,
+                  fontSize: 14,
+                  fontWeight: 600,
                 }}
-                {...register('landmark')}
               />
+              {appliedPromo ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedPromo(null);
+                    setPromoInput('');
+                  }}
+                  style={{
+                    padding: '0 14px',
+                    borderRadius: 10,
+                    border: '1px solid var(--bad)',
+                    background: 'var(--bad-bg)',
+                    color: 'var(--bad)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={promoLoading || !promoInput.trim()}
+                  onClick={() => void handleApplyPromo()}
+                  style={{
+                    padding: '0 16px',
+                    borderRadius: 10,
+                    border: 'none',
+                    background: 'var(--action-bg)',
+                    color: 'var(--action-fg)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: promoLoading ? 'wait' : 'pointer',
+                    opacity: !promoInput.trim() ? 0.6 : 1,
+                  }}
+                >
+                  {promoLoading ? 'Checking…' : 'Apply'}
+                </button>
+              )}
             </div>
 
-            {/* Saved Address Chips */}
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button
-                type="button"
-                onClick={() => handleFillSaved('Mohalla Rajanpur, near Railway Road, Chiniot')}
+            {appliedPromo && (
+              <div style={{ fontSize: 12, color: 'var(--ok)', fontWeight: 600, marginBottom: 8 }}>
+                {appliedPromo.code} applied — saving {formatMoneyCompact(promoDiscountPaisa)}
+                {appliedPromo.description ? ` (${appliedPromo.description})` : ''}
+              </div>
+            )}
+
+            {loyaltyEnabled && availablePoints > 0 && (
+              <label
                 style={{
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '6px 12px',
-                  borderRadius: 999,
+                  justifyContent: 'space-between',
+                  padding: '10px 14px',
+                  borderRadius: 12,
                   border: '1px solid var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text)',
-                  fontSize: 12,
-                  fontWeight: 600,
                   cursor: 'pointer',
+                  fontSize: 13,
                 }}
               >
-                <Icon name="home" size={14} /> Home
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFillSaved('Katchery Bazaar, Chiniot, Punjab')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '6px 12px',
-                  borderRadius: 999,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-surface)',
-                  color: 'var(--text)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <Icon name="store" size={14} /> Work
-              </button>
-            </div>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Icon name="gift" size={16} />
+                  <span>
+                    Redeem <strong>{availablePoints}</strong> points (worth{' '}
+                    {formatMoneyCompact(availablePoints * pointValuePaisa)})
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={redeemPoints}
+                  onChange={(e) => setRedeemPoints(e.target.checked)}
+                />
+              </label>
+            )}
           </div>
 
           {/* Payment Method */}
@@ -578,26 +971,42 @@ export default function CheckoutScreen() {
               Order Breakdown
             </h3>
 
-            {items.map(item => (
+            {items.map((item) => (
               <div
-                key={`${item.menuItemId}:${item.sizeLabel || ''}`}
+                key={lineKey(item)}
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   fontSize: 13,
                   color: 'var(--text-muted)',
                   marginBottom: 6,
+                  gap: 8,
                 }}
               >
                 <span>
                   {item.quantity}x {item.name}
                   {item.sizeLabel ? ` (${item.sizeLabel})` : ''}
+                  {item.addOns?.length ? ` · +${item.addOns.join(', ')}` : ''}
                 </span>
-                <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                <span style={{ fontWeight: 600, color: 'var(--text)', flexShrink: 0 }}>
                   {formatMoneyCompact(item.unitPricePaisa * item.quantity)}
                 </span>
               </div>
             ))}
+
+            {promoDiscountPaisa > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--ok)', marginTop: 6 }}>
+                <span>Promo ({appliedPromo?.code})</span>
+                <span>-{formatMoneyCompact(promoDiscountPaisa)}</span>
+              </div>
+            )}
+
+            {loyaltyDiscountPaisa > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--ok)', marginTop: 6 }}>
+                <span>Loyalty Points</span>
+                <span>-{formatMoneyCompact(loyaltyDiscountPaisa)}</span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
               <span>Delivery Fee</span>
@@ -624,7 +1033,7 @@ export default function CheckoutScreen() {
         >
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || storeClosed || belowMinOrder}
             style={{
               width: '100%',
               maxWidth: 688,
@@ -640,11 +1049,15 @@ export default function CheckoutScreen() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.7 : 1,
+              cursor: loading || storeClosed || belowMinOrder ? 'not-allowed' : 'pointer',
+              opacity: loading || storeClosed || belowMinOrder ? 0.65 : 1,
             }}
           >
-            {loading ? 'Placing order...' : `Place Order · ${formatMoneyCompact(totalWithDelivery)}`}
+            {loading
+              ? 'Placing order...'
+              : storeClosed
+                ? 'Store Closed'
+                : `Place Order · ${formatMoneyCompact(totalWithDelivery)}`}
           </button>
         </div>
       </form>
@@ -653,8 +1066,7 @@ export default function CheckoutScreen() {
         isOpen={showGuestModal}
         phone={pendingValues?.customerPhone || watch('customerPhone') || ''}
         name={pendingValues?.customerName || watch('customerName') || ''}
-        title="Continue to Place Order"
-        subtitle="Enter your name and phone number to continue. No verification code is needed."
+        title="Confirm Phone to Place Order"
         onClose={() => setShowGuestModal(false)}
         onSuccess={() => {
           if (pendingValues) {

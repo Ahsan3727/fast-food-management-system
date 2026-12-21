@@ -566,5 +566,73 @@ describe('OrdersService (Phase 1)', () => {
       expect(orderModel.aggregate.mock.calls[0][0][1].$group._id.$dateToString.timezone).toBe('Asia/Karachi');
       expect(orderModel.aggregate.mock.calls[2][0][1].$group._id.$hour.timezone).toBe('Asia/Karachi');
     });
+
+    it('gracefully survives Redis dispatchQueue failures when transitioning to READY', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        status: OrderStatus.PREPARING,
+        items: [{ menuItemId: 'm1', quantity: 1 }],
+        totalPaisa: 50000,
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Chiniot' },
+        statusHistory: [],
+      };
+      const { service } = buildService({ existingOrder });
+      (service as any).dispatchQueue = { add: jest.fn().mockRejectedValue(new Error('Redis offline')) };
+
+      const saved = await service.transition('order-123', OrderStatus.READY, 'admin-1', 'admin' as any);
+      expect(saved.status).toBe(OrderStatus.READY);
+    });
+
+    it('allows ADMIN/STAFF to unassign a rider back to READY and notifies old rider', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.RIDER_ASSIGNED,
+        items: [{ menuItemId: 'm1', quantity: 1 }],
+        totalPaisa: 50000,
+        deliveryAddress: { lat: 31.72, lng: 72.9789, addressLine: 'Chiniot' },
+      };
+      const { service, orderModel, gateway } = buildService({ existingOrder });
+      orderModel.findById = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(existingOrder) });
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue({
+        ...existingOrder,
+        status: OrderStatus.READY,
+        riderId: null,
+      });
+
+      const saved = await service.unassignRider('order-123', 'admin-1', 'Bike flat');
+      expect(saved.status).toBe(OrderStatus.READY);
+      expect(gateway.emitToCustomer).toHaveBeenCalledWith('rider-1', 'order:status', {
+        orderId: 'order-123',
+        status: OrderStatus.CANCELLED,
+      });
+    });
+
+    it('allows ADMIN to complete delivery override when OTP is locked out', async () => {
+      const existingOrder = {
+        _id: { toString: () => 'order-123' },
+        orderNumber: 'FD-1051',
+        customerId: 'cust-1',
+        riderId: 'rider-1',
+        status: OrderStatus.PICKED_UP,
+        totalPaisa: 65000,
+        payment: { method: 'cod', status: 'pending' },
+      };
+      const { service, orderModel, ridersService } = buildService({ existingOrder });
+      orderModel.findById = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(existingOrder) });
+      orderModel.findOneAndUpdate = jest.fn().mockResolvedValue({
+        ...existingOrder,
+        status: OrderStatus.DELIVERED,
+        adminOverrideBy: 'admin-1',
+      });
+
+      const delivered = await service.adminDeliverOverride('order-123', 'admin-1', 65000, 'Verified by phone');
+      expect(delivered.status).toBe(OrderStatus.DELIVERED);
+      expect(ridersService.addUnsettledCash).toHaveBeenCalledWith('rider-1', 65000);
+    });
   });
 });

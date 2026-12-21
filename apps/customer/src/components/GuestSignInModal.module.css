@@ -129,3 +129,32 @@
   cursor: not-allowed;
 }
 
+.otpInput {
+  text-align: center;
+  letter-spacing: 0.35em;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.otpActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: var(--space-1);
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+

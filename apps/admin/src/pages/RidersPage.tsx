@@ -1,10 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
 import { unwrapList } from '@/api/unwrap';
 import { useAdminStore } from '@/store/admin.store';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { formatMoneyCompact, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SettleDialog } from '@/components/ui/SettleDialog';
@@ -14,10 +17,29 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import toast from 'react-hot-toast';
 
+const storePinIcon = L.divIcon({
+  html: '<div style="width:32px;height:32px;border-radius:50%;background:#c2410c;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:16px;">🏪</div>',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+  className: '',
+});
+
+const riderPinIcon = L.divIcon({
+  html: '<div style="width:32px;height:32px;border-radius:50%;background:#15803d;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:16px;">🏍️</div>',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+  className: '',
+});
+
 export default function RidersPage() {
   const qc = useQueryClient();
   const { user } = useAdminStore();
   const isAdmin = user?.role === 'admin';
+
+  const [tab, setTab] = useState<'fleet' | 'map' | 'team'>('fleet');
+  const [liveCoords, setLiveCoords] = useState<
+    Record<string, { lat: number; lng: number; orderId?: string; ts: number }>
+  >({});
 
   const [settleTarget, setSettleTarget] = useState<any | null>(null);
   const [showScan, setShowScan] = useState(false);
@@ -47,6 +69,46 @@ export default function RidersPage() {
 
   const riders: any[] = useMemo(() => unwrapList(rawRiders), [rawRiders]);
 
+  const { data: appConfig } = useQuery<any>({
+    queryKey: ['app-config'],
+    queryFn: () => api.get('/app-config').then((r) => r.data),
+    staleTime: 60_000,
+  });
+
+  const { data: riderLocationsRaw, refetch: refetchLocations } = useQuery({
+    queryKey: ['rider-locations'],
+    queryFn: () => api.get('/riders/locations').then((r) => unwrapList(r.data)),
+    enabled: tab === 'map',
+    refetchInterval: 15_000,
+  });
+  const riderLocations: any[] = useMemo(() => unwrapList(riderLocationsRaw), [riderLocationsRaw]);
+
+  useEffect(() => {
+    const onRiderLocation = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail?.riderId || !Number.isFinite(detail?.lat) || !Number.isFinite(detail?.lng)) return;
+      setLiveCoords((prev) => ({
+        ...prev,
+        [detail.riderId]: {
+          lat: detail.lat,
+          lng: detail.lng,
+          orderId: detail.orderId,
+          ts: detail.ts || Date.now(),
+        },
+      }));
+    };
+    window.addEventListener('ff:rider-location', onRiderLocation);
+    return () => window.removeEventListener('ff:rider-location', onRiderLocation);
+  }, []);
+
+  const { data: teamRaw } = useQuery({
+    queryKey: ['team'],
+    queryFn: () => api.get('/users?role=team').then((r) => unwrapList(r.data)),
+    enabled: tab === 'team',
+    staleTime: 30_000,
+  });
+  const teamMembers: any[] = useMemo(() => unwrapList(teamRaw), [teamRaw]);
+
   const { data: settlementsData, isLoading: settlementsLoading } = useQuery({
     queryKey: queryKeys.riders.settlements(settleTarget?._id ?? ''),
     queryFn: async () => {
@@ -57,8 +119,8 @@ export default function RidersPage() {
   });
 
   const settleMutation = useMutation({
-    mutationFn: async ({ riderId, amountPaisa }: { riderId: string; amountPaisa: number }) => {
-      return api.post(`/riders/${riderId}/settle`, { amountPaisa });
+    mutationFn: async ({ riderId, amountPaisa, note }: { riderId: string; amountPaisa: number; note?: string }) => {
+      return api.post(`/riders/${riderId}/settle`, { amountPaisa, note });
     },
     onSuccess: () => {
       toast.success('Rider cash settled successfully!');
@@ -90,8 +152,9 @@ export default function RidersPage() {
       return api.patch(`/users/${id}`, { isSuspended, reason });
     },
     onSuccess: (_, vars) => {
-      toast.success(vars.isSuspended ? 'Rider suspended' : 'Rider reactivated');
+      toast.success(vars.isSuspended ? 'Account suspended' : 'Account reactivated');
       qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['team'] });
       setSuspendTarget(null);
     },
     onError: (err: any) => {
@@ -113,6 +176,7 @@ export default function RidersPage() {
     onSuccess: () => {
       toast.success(staffRole === 'rider' ? 'Rider onboarded!' : 'Staff member created!');
       qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['team'] });
       setShowAddStaff(false);
       setStaffName('');
       setStaffPhone('');
@@ -204,7 +268,180 @@ export default function RidersPage() {
         </div>
       </div>
 
-      {riders.length === 0 ? (
+      {/* View Switcher Tabs */}
+      <div style={{ display: 'inline-flex', background: 'var(--bg-sunken)', padding: 4, borderRadius: 'var(--r-md)', border: '1px solid var(--border)', alignSelf: 'flex-start', flexWrap: 'wrap', gap: 4 }}>
+        <button
+          type="button"
+          onClick={() => setTab('fleet')}
+          className="btn btn-sm"
+          style={{
+            border: 'none',
+            background: tab === 'fleet' ? 'var(--bg-surface)' : 'transparent',
+            color: tab === 'fleet' ? 'var(--text)' : 'var(--text-muted)',
+            fontWeight: tab === 'fleet' ? 700 : 500,
+          }}
+        >
+          <Icon name="bike" size={14} />
+          <span>Fleet Roster</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('map')}
+          className="btn btn-sm"
+          style={{
+            border: 'none',
+            background: tab === 'map' ? 'var(--bg-surface)' : 'transparent',
+            color: tab === 'map' ? 'var(--text)' : 'var(--text-muted)',
+            fontWeight: tab === 'map' ? 700 : 500,
+          }}
+        >
+          <Icon name="map" size={14} />
+          <span>Live Fleet Map</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('team')}
+          className="btn btn-sm"
+          style={{
+            border: 'none',
+            background: tab === 'team' ? 'var(--bg-surface)' : 'transparent',
+            color: tab === 'team' ? 'var(--text)' : 'var(--text-muted)',
+            fontWeight: tab === 'team' ? 700 : 500,
+          }}
+        >
+          <Icon name="users" size={14} />
+          <span>Team & Staff</span>
+        </button>
+      </div>
+
+      {tab === 'map' ? (
+        <div className="card" style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h2 style={{ fontSize: 16, fontWeight: 800, margin: 0 }}>Live GPS Fleet Map</h2>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                Online riders broadcasting GPS coordinates in real time
+              </p>
+            </div>
+            <button type="button" onClick={() => void refetchLocations()} className="btn btn-ghost btn-sm">
+              <Icon name="refresh" size={14} />
+              <span>Refresh GPS</span>
+            </button>
+          </div>
+
+          <div style={{ height: 380, borderRadius: 'var(--r-md)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+            <MapContainer
+              center={[appConfig?.restaurantLat ?? RESTAURANT_LAT, appConfig?.restaurantLng ?? RESTAURANT_LNG]}
+              zoom={13}
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
+              <Marker position={[appConfig?.restaurantLat ?? RESTAURANT_LAT, appConfig?.restaurantLng ?? RESTAURANT_LNG]} icon={storePinIcon}>
+                <Popup>{appConfig?.restaurantName || 'Restaurant Kitchen'}</Popup>
+              </Marker>
+              {riderLocations.map((r) => {
+                const live = liveCoords[r.riderId] || r.location;
+                if (!live) return null;
+                return (
+                  <Marker key={r.riderId} position={[live.lat, live.lng]} icon={riderPinIcon}>
+                    <Popup>
+                      <strong>{r.name}</strong>
+                      <br />
+                      {r.isOnline ? 'Online' : 'Offline'}
+                      {r.activeOrder ? (
+                        <>
+                          <br />
+                          Active Order #{r.activeOrder.orderNumber}
+                        </>
+                      ) : null}
+                    </Popup>
+                  </Marker>
+                );
+              })}
+            </MapContainer>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {riderLocations.map((r) => {
+              const live = liveCoords[r.riderId] || r.location;
+              return (
+                <div key={r.riderId} style={{ padding: 12, borderRadius: 'var(--r-md)', background: 'var(--bg-sunken)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 700, fontSize: 13 }}>{r.name}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: r.isOnline ? 'var(--success)' : 'var(--text-muted)' }}>
+                      {r.isOnline ? 'ONLINE' : 'OFFLINE'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {live ? `${live.lat.toFixed(4)}, ${live.lng.toFixed(4)}` : 'No recent GPS signal'}
+                  </div>
+                  {r.activeOrder && (
+                    <Link to={`/orders/${r.activeOrder.orderId}`} style={{ fontSize: 12, fontWeight: 700, color: 'var(--link)', textDecoration: 'none' }}>
+                      Order #{r.activeOrder.orderNumber} ({r.activeOrder.status.replace(/_/g, ' ')}) →
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : tab === 'team' ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Staff / Admin</th>
+                <th>Role</th>
+                <th>Contact</th>
+                <th>Status</th>
+                {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {teamMembers.length === 0 ? (
+                <tr>
+                  <td colSpan={isAdmin ? 5 : 4} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                    No team members found
+                  </td>
+                </tr>
+              ) : (
+                teamMembers.map((m) => (
+                  <tr key={m._id}>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{m.name}</div>
+                      {m.email && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{m.email}</div>}
+                    </td>
+                    <td>
+                      <span style={{ padding: '2px 8px', borderRadius: 'var(--r-pill)', fontSize: 11, fontWeight: 700, background: 'var(--chip-bg)', color: 'var(--chip-fg)', textTransform: 'uppercase' }}>
+                        {m.role}
+                      </span>
+                    </td>
+                    <td>{m.phone || m.email || '—'}</td>
+                    <td>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: m.isSuspended ? 'var(--danger)' : 'var(--success)' }}>
+                        {m.isSuspended ? 'Suspended' : 'Active'}
+                      </span>
+                    </td>
+                    {isAdmin && (
+                      <td style={{ textAlign: 'right' }}>
+                        {m._id !== user?._id && (
+                          <button
+                            type="button"
+                            onClick={() => setSuspendTarget(m)}
+                            className={`btn btn-sm ${m.isSuspended ? 'btn-ghost' : 'btn-danger'}`}
+                          >
+                            {m.isSuspended ? 'Reactivate' : 'Suspend'}
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : riders.length === 0 ? (
         <EmptyState
           icon="bike"
           title="No riders registered"
@@ -471,9 +708,9 @@ export default function RidersPage() {
       <SettleDialog
         isOpen={settleTarget !== null}
         onClose={() => setSettleTarget(null)}
-        onConfirm={(amountPaisa) => {
+        onConfirm={(amountPaisa, note) => {
           if (settleTarget) {
-            settleMutation.mutate({ riderId: settleTarget._id, amountPaisa });
+            settleMutation.mutate({ riderId: settleTarget._id, amountPaisa, note });
           }
         }}
         riderName={settleTarget?.name || 'Rider'}

@@ -171,6 +171,16 @@ export default function MobileNav({
                 <Icon name="chart" size={20} />
                 <span>Performance Analytics</span>
               </NavLink>
+
+              <NavLink
+                to="/settings"
+                onClick={() => setShowMore(false)}
+                className="nav-item"
+                style={{ padding: '12px 14px' }}
+              >
+                <Icon name="settings" size={20} />
+                <span>Store Settings & Promos</span>
+              </NavLink>
             </div>
 
             <div style={{ height: 1, background: 'var(--border)' }} />

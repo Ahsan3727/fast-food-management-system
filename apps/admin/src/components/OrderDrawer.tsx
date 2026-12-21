@@ -9,6 +9,7 @@ import { StatusBadge } from './StatusBadge';
 import { Icon } from './Icon';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { useAdminStore } from '@/store/admin.store';
+import { printKotReceipt } from '@/lib/printKot';
 import { ReasonDialog } from '@/components/ui/ReasonDialog';
 
 interface OrderDrawerProps {
@@ -26,6 +27,9 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
   const [loading, setLoading] = useState(false);
   const [reasonAction, setReasonAction] = useState<'reject' | 'cancel' | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState('');
+  const [showOverride, setShowOverride] = useState(false);
+  const [overrideCash, setOverrideCash] = useState('');
+  const [overrideNote, setOverrideNote] = useState('');
 
   const { data: rawRiders } = useQuery({
     queryKey: queryKeys.riders.all,
@@ -41,7 +45,10 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
 
   useEffect(() => {
     setSelectedRiderId('');
-  }, [order?._id]);
+    setShowOverride(false);
+    setOverrideNote('');
+    setOverrideCash(order?.totalPaisa ? String(order.totalPaisa / 100) : '');
+  }, [order?._id, order?.totalPaisa]);
 
   // Close on Escape key
   useEffect(() => {
@@ -85,6 +92,46 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
       await handleAction(OrderStatus.REJECTED, reason);
     } else if (reasonAction === 'cancel') {
       await handleAction(OrderStatus.CANCELLED, reason);
+    }
+  };
+
+  const handleUnassignRider = async () => {
+    if (!order) return;
+    setLoading(true);
+    try {
+      await api.post(`/orders/${order._id}/unassign-rider`, { reason: 'Unassigned by dispatcher' });
+      toast.success('Rider unassigned — order returned to READY dispatch');
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not unassign rider');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdminOverrideDeliver = async () => {
+    if (!order) return;
+    const cashNum = parseFloat(overrideCash);
+    if (!Number.isFinite(cashNum) || cashNum < 0) {
+      toast.error('Enter valid cash collected (PKR)');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.post(`/orders/${order._id}/admin-deliver-override`, {
+        cashCollectedPaisa: Math.round(cashNum * 100),
+        note: overrideNote.trim() || undefined,
+      });
+      toast.success('Order manually marked DELIVERED');
+      setShowOverride(false);
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['today-summary'] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Override failed');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -164,15 +211,28 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
               Placed at {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close drawer"
-            className="btn btn-ghost"
-            style={{ width: 36, height: 36, padding: 0 }}
-          >
-            <Icon name="x" size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => printKotReceipt(order)}
+              aria-label="Print 80mm KOT receipt"
+              title="Print 80mm KOT"
+              className="btn btn-ghost btn-sm"
+              style={{ gap: 6 }}
+            >
+              <Icon name="printer" size={16} />
+              <span>KOT</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close drawer"
+              className="btn btn-ghost"
+              style={{ width: 36, height: 36, padding: 0 }}
+            >
+              <Icon name="x" size={18} />
+            </button>
+          </div>
         </div>
 
         {/* 2. Scrollable Body Content */}
@@ -214,9 +274,28 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                   color: 'var(--text-muted)',
                 }}
               >
-                COD
+                COD · {order.payment?.status ? String(order.payment.status).toUpperCase() : 'PENDING'}
               </div>
             </div>
+            {(order.notes || order.failureReason || order.rejectionReason || order.cancellationReason) && (
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {order.notes && (
+                  <div style={{ padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--warning-bg)', color: 'var(--warning)', fontSize: 12, fontWeight: 600 }}>
+                    Note: {order.notes}
+                  </div>
+                )}
+                {(order.failureReason || order.rejectionReason || order.cancellationReason) && (
+                  <div style={{ padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>
+                    Reason: {order.failureReason || order.rejectionReason || order.cancellationReason}
+                  </div>
+                )}
+              </div>
+            )}
+            {(order.payment?.cashDiscrepancyPaisa ?? 0) !== 0 && (
+              <div style={{ marginTop: 8, padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: 12, fontWeight: 700 }}>
+                Cash discrepancy recorded: {formatMoneyCompact(order.payment.cashDiscrepancyPaisa)}
+              </div>
+            )}
           </div>
 
           {/* Assigned Rider (if any) */}
@@ -382,6 +461,18 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                 <span>Subtotal</span>
                 <span>{formatMoneyCompact(subtotalPaisa)}</span>
               </div>
+              {(order.discountPaisa ?? 0) > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--success)' }}>
+                  <span>Promo {order.promoCode ? `(${order.promoCode})` : ''}</span>
+                  <span>-{formatMoneyCompact(order.discountPaisa)}</span>
+                </div>
+              )}
+              {(order.loyaltyDiscountPaisa ?? 0) > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--success)' }}>
+                  <span>Loyalty Points</span>
+                  <span>-{formatMoneyCompact(order.loyaltyDiscountPaisa)}</span>
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)' }}>
                 <span>Delivery Fee</span>
                 <span>{deliveryFeePaisa === 0 ? 'FREE' : formatMoneyCompact(deliveryFeePaisa)}</span>
@@ -520,6 +611,97 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
                   >
                     Assign
                   </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* RIDER_ASSIGNED state: unassign if needed */}
+          {order.status === OrderStatus.RIDER_ASSIGNED && canManageReady && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleUnassignRider()}
+              className="btn btn-ghost"
+              style={{ width: '100%', fontWeight: 600 }}
+            >
+              Unassign Rider (Return to Ready)
+            </button>
+          )}
+
+          {/* DELIVERY_FAILED state: re-dispatch or cancel */}
+          {order.status === OrderStatus.DELIVERY_FAILED && canManageReady && (
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleAction(OrderStatus.READY)}
+                className="btn btn-primary"
+                style={{ flex: 1, fontWeight: 700 }}
+              >
+                Retry Dispatch (Ready)
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setReasonAction('cancel')}
+                className="btn btn-danger"
+                style={{ fontWeight: 700 }}
+              >
+                Cancel Order…
+              </button>
+            </div>
+          )}
+
+          {/* PICKED_UP state: Admin OTP override when phone/OTP blocked */}
+          {order.status === OrderStatus.PICKED_UP && isAdmin && (
+            <div>
+              {!showOverride ? (
+                <button
+                  type="button"
+                  onClick={() => setShowOverride(true)}
+                  className="btn btn-ghost btn-sm"
+                  style={{ width: '100%', fontWeight: 600 }}
+                >
+                  Admin Override: Force Mark Delivered
+                </button>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 'var(--r-md)', background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>Admin Delivery Override</div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="input"
+                    value={overrideCash}
+                    onChange={(e) => setOverrideCash(e.target.value)}
+                    placeholder="Cash collected (PKR)"
+                  />
+                  <input
+                    type="text"
+                    className="input"
+                    value={overrideNote}
+                    onChange={(e) => setOverrideNote(e.target.value)}
+                    placeholder="Reason (e.g. customer phone off)"
+                  />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void handleAdminOverrideDeliver()}
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1, fontWeight: 700 }}
+                    >
+                      Confirm Delivered
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowOverride(false)}
+                      className="btn btn-ghost btn-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

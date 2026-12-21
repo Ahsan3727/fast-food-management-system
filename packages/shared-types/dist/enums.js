@@ -4,7 +4,7 @@
 // and payment types. Import from here everywhere.
 // ============================================================
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CATEGORY_TILES = exports.STATUS_META = exports.SocketEvents = exports.Platform = exports.PaymentStatus = exports.PaymentMethod = exports.OrderStatus = exports.Role = void 0;
+exports.CATEGORY_TILES = exports.STATUS_META = exports.SocketEvents = exports.Platform = exports.DiscountType = exports.PaymentStatus = exports.PaymentMethod = exports.OrderStatus = exports.Role = void 0;
 var Role;
 (function (Role) {
     Role["CUSTOMER"] = "customer";
@@ -35,6 +35,11 @@ var PaymentStatus;
     PaymentStatus["COLLECTED"] = "collected";
     PaymentStatus["SETTLED"] = "settled";
 })(PaymentStatus || (exports.PaymentStatus = PaymentStatus = {}));
+var DiscountType;
+(function (DiscountType) {
+    DiscountType["PERCENT"] = "percent";
+    DiscountType["FIXED"] = "fixed";
+})(DiscountType || (exports.DiscountType = DiscountType = {}));
 var Platform;
 (function (Platform) {
     Platform["ANDROID"] = "android";
@@ -58,6 +63,10 @@ exports.SocketEvents = {
     RIDER_LOCATION_EMIT: 'rider:location',
     // Server → Customer order room (forwarded rider location)
     RIDER_LOCATION_UPDATE: 'rider:location:update',
+    // Server → Admin panel room (fleet + store updates)
+    RIDER_LOCATIONS_UPDATE: 'rider:locations:update',
+    RIDER_STATUS_CHANGED: 'rider:status:changed',
+    STORE_CONFIG_UPDATED: 'store:config:updated',
     // System events
     CONNECT: 'connect',
     DISCONNECT: 'disconnect',

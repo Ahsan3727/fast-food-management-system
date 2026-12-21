@@ -52,7 +52,14 @@ describe('UsersService', () => {
     });
     expect(res.password).toBeUndefined();
     expect(res.role).toBe(Role.RIDER);
-    expect(updateOne).toHaveBeenCalled();
+    expect(updateOne).toHaveBeenCalledWith(
+      { userId: 'new-user-1' },
+      expect.objectContaining({
+        $setOnInsert: expect.not.objectContaining({ fixedSalaryPaisa: expect.anything() }),
+        $set: { fixedSalaryPaisa: 0 },
+      }),
+      { upsert: true },
+    );
   });
 
   it('rejects duplicate phone/email when creating staff', async () => {

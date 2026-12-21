@@ -26,6 +26,10 @@ export interface MenuItem {
   image?: string;   // API field name (not imageUrl)
   emoji?: string;
   isAvailable: boolean;
+  stockCount?: number | null;
+  prepTimeMinutes?: number;
+  ratingAvg?: number;
+  ratingCount?: number;
   sizes: MenuItemOption[];
   addOns: MenuItemOption[];
 }

@@ -23,9 +23,7 @@ export const ORDER_TRANSITIONS: Partial<Record<OrderStatus, AllowedTransition[]>
     { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.READY]: [
-    // RIDER_ASSIGNED is intentionally NOT reachable through the generic
-    // transition endpoint: rider assignment must be atomic and also set
-    // riderId. Use POST /orders/:id/accept (rider) or /assign-rider (staff).
+    // RIDER_ASSIGNED uses atomic POST /orders/:id/accept or /assign-rider
     { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
   [OrderStatus.RIDER_ASSIGNED]: [
@@ -34,6 +32,10 @@ export const ORDER_TRANSITIONS: Partial<Record<OrderStatus, AllowedTransition[]>
   ],
   [OrderStatus.PICKED_UP]: [
     { to: OrderStatus.DELIVERY_FAILED, roles: [Role.RIDER] },
+  ],
+  [OrderStatus.DELIVERY_FAILED]: [
+    { to: OrderStatus.READY, roles: [Role.ADMIN, Role.STAFF] },
+    { to: OrderStatus.CANCELLED, roles: [Role.ADMIN, Role.STAFF] },
   ],
 };
 

@@ -63,7 +63,7 @@ export declare class MenuService {
     }> & {
         __v: number;
     }>;
-    /** Validate cart items and return calculated total in paisa */
+    /** Validate cart items, active categories, stock, and return calculated total in paisa */
     validateCartAndPrice(items: {
         menuItemId: string;
         quantity: number;
@@ -72,6 +72,17 @@ export declare class MenuService {
     }[]): Promise<{
         itemSnapshots: object[];
         totalPaisa: number;
+        maxPrepMinutes: number;
     }>;
+    /** Atomically deduct stock for items with finite stockCount. Rolls back on partial failure. */
+    reserveStock(items: {
+        menuItemId: string;
+        quantity: number;
+    }[]): Promise<void>;
+    releaseStock(items: {
+        menuItemId: string;
+        quantity: number;
+    }[]): Promise<void>;
+    applyFoodRating(menuItemIds: string[], rating: number): Promise<void>;
 }
 //# sourceMappingURL=menu.service.d.ts.map

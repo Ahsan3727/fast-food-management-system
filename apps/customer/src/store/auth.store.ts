@@ -2,12 +2,31 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { initPush, clearPushToken } from '@/lib/push';
 
+export interface SavedAddress {
+  id?: string;
+  _id?: string;
+  label?: string;
+  addressLine: string;
+  landmark?: string;
+  lat: number;
+  lng: number;
+  isDefault?: boolean;
+}
+
 export interface User {
   _id: string;
   name: string;
   phone?: string;
   email?: string;
   role: string;
+  loyaltyPointsBalance?: number;
+  savedAddresses?: SavedAddress[];
+  savedAddress?: {
+    addressLine?: string;
+    landmark?: string;
+    lat?: number;
+    lng?: number;
+  };
 }
 
 interface AuthState {
@@ -18,10 +37,12 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  bootStatus: 'booting' | 'ready';
 
   setCustomerProfile: (data: { name?: string; phone?: string; defaultAddress?: string }) => void;
   setTokens: (access: string, refresh: string) => void;
   setUser: (user: User) => void;
+  setBootStatus: (status: 'booting' | 'ready') => void;
   logout: () => void;
 }
 
@@ -35,6 +56,7 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
+      bootStatus: 'booting',
 
       setCustomerProfile: (data) =>
         set((state) => ({
@@ -54,6 +76,8 @@ export const useAuthStore = create<AuthState>()(
           customerName: user.name || '',
           customerPhone: user.phone || '',
         }),
+
+      setBootStatus: (bootStatus) => set({ bootStatus }),
 
       logout: () => {
         void clearPushToken();

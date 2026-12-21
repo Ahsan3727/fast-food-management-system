@@ -6,8 +6,9 @@ import toast from 'react-hot-toast';
 
 import { SocketEvents } from '@fastfood/shared-types';
 import { useAdminStore } from '@/store/admin.store';
-import api, { SOCKET_URL } from '@/lib/api';
-import { unlockAudio, playOrderChime } from '@/lib/alerts';
+import api, { SOCKET_URL, refreshAccessToken } from '@/lib/api';
+import { isAudioReady, unlockAudio, playOrderChime } from '@/lib/alerts';
+import { queryKeys } from '@/api/queryKeys';
 import { Icon } from '@/components/Icon';
 import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 import Sidebar from '@/components/Sidebar';
@@ -28,11 +29,22 @@ export default function AdminLayout() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     return localStorage.getItem('ember_admin_sound') !== 'false';
   });
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+  const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() => isAudioReady());
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-admin-theme', 'dark'));
 
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: storeConfig } = useQuery<any>({
+    queryKey: ['app-config'],
+    queryFn: () => api.get('/app-config').then((r) => r.data),
+    staleTime: 60_000,
+  });
 
   // Global '/' keyboard listener for search (design.md A4.4)
   useEffect(() => {
@@ -88,8 +100,9 @@ export default function AdminLayout() {
 
   // Global user click unlock for browser audio autoplay
   useEffect(() => {
-    const handleFirstGesture = () => {
-      unlockAudio();
+    const handleFirstGesture = async () => {
+      const ok = await unlockAudio();
+      if (ok) setAudioUnlocked(true);
     };
     window.addEventListener('click', handleFirstGesture, { once: true });
     window.addEventListener('keydown', handleFirstGesture, { once: true });
@@ -99,8 +112,20 @@ export default function AdminLayout() {
     };
   }, []);
 
+  // Repeating reminder chime while new PLACED orders await acceptance
+  useEffect(() => {
+    if (placedCount <= 0 || !soundEnabled) return;
+    const timer = setInterval(() => {
+      if (soundEnabledRef.current) {
+        playOrderChime();
+      }
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [placedCount, soundEnabled]);
+
   const toggleSound = async () => {
-    await unlockAudio();
+    const ok = await unlockAudio();
+    if (ok) setAudioUnlocked(true);
     setSoundEnabled((prev) => {
       const next = !prev;
       localStorage.setItem('ember_admin_sound', String(next));
@@ -122,18 +147,20 @@ export default function AdminLayout() {
     }
   };
 
-  // Real-time socket events
+  // Real-time socket events (do NOT depend on soundEnabled so mute never disconnects)
   useEffect(() => {
     if (!accessToken) return;
 
     const socket = io(SOCKET_URL, {
       auth: { token: accessToken },
-      transports: ['websocket'],
-      reconnectionAttempts: 10,
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
     });
     socketRef.current = socket;
 
+    let refreshingJwt = false;
     socket.on('connect', () => {
       setConnectionState('live');
     });
@@ -142,50 +169,90 @@ export default function AdminLayout() {
       setConnectionState('offline');
     });
 
-    socket.on('reconnecting', () => {
+    socket.io.on('reconnect_attempt', () => {
       setConnectionState('connecting');
     });
 
+    socket.io.on('reconnect_error', () => {
+      setConnectionState('offline');
+    });
+
+    socket.on('connect_error', async (err) => {
+      setConnectionState('offline');
+      const msg = String(err?.message || '').toLowerCase();
+      if (
+        !refreshingJwt &&
+        (msg.includes('unauthorized') || msg.includes('jwt') || msg.includes('token') || msg.includes('auth'))
+      ) {
+        refreshingJwt = true;
+        try {
+          const freshToken = await refreshAccessToken();
+          if (freshToken) {
+            socket.auth = { token: freshToken };
+            socket.connect();
+          }
+        } finally {
+          refreshingJwt = false;
+        }
+      }
+    });
+
     socket.on(SocketEvents.ORDER_NEW, (order: any) => {
-      if (soundEnabled) {
+      if (soundEnabledRef.current) {
         playOrderChime();
       }
       const orderNum = order?.orderNumber || 'New';
       const totalFormatted = ((order?.totalPaisa || 0) / 100).toLocaleString('en-PK');
-      const msg = `New Order #${orderNum} ??" Rs. ${totalFormatted}`;
-      
+      const msg = `New Order #${orderNum} — Rs. ${totalFormatted}`;
+
       setAnnouncement(msg);
       toast.success(msg, {
         duration: 6000,
       });
 
-      qc.invalidateQueries({ queryKey: ['orders'] });
-      qc.invalidateQueries({ queryKey: ['orders-placed-count'] });
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.orders.placedCount });
+      qc.invalidateQueries({ queryKey: ['today-summary'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       qc.invalidateQueries({ queryKey: ['stats'] });
     });
 
     socket.on(SocketEvents.ORDER_NO_RIDER, (payload: { orderNumber?: string; message?: string }) => {
-      if (soundEnabled) {
+      if (soundEnabledRef.current) {
         playOrderChime();
       }
       const msg = payload?.message || `No rider accepted Order #${payload?.orderNumber ?? ''}`;
       setAnnouncement(msg);
       toast.error(msg, { duration: 8000 });
-      qc.invalidateQueries({ queryKey: ['orders'] });
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
     });
 
     socket.on(SocketEvents.ORDER_STATUS, () => {
-      qc.invalidateQueries({ queryKey: ['orders'] });
-      qc.invalidateQueries({ queryKey: ['orders-placed-count'] });
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.orders.placedCount });
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['today-summary'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       qc.invalidateQueries({ queryKey: ['stats'] });
+    });
+
+    socket.on(SocketEvents.RIDER_STATUS_CHANGED, () => {
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['rider-locations'] });
+    });
+
+    socket.on(SocketEvents.RIDER_LOCATIONS_UPDATE, (payload: any) => {
+      window.dispatchEvent(new CustomEvent('ff:rider-location', { detail: payload }));
+    });
+
+    socket.on(SocketEvents.STORE_CONFIG_UPDATED, () => {
+      qc.invalidateQueries({ queryKey: ['app-config'] });
     });
 
     return () => {
       socket.disconnect();
     };
-  }, [accessToken, qc, soundEnabled]);
+  }, [accessToken, qc]);
 
   const pageTitles: Record<string, string> = {
     '/': 'Live Operations Board',
@@ -194,6 +261,7 @@ export default function AdminLayout() {
     '/riders': 'Fleet & Dispatch',
     '/customers': 'Customer Directory',
     '/analytics': 'Performance Analytics',
+    '/settings': 'Store Settings & Promos',
   };
 
   return (
@@ -289,6 +357,41 @@ export default function AdminLayout() {
           </form>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+            {/* Store Open/Busy quick link */}
+            {storeConfig && (
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="btn btn-ghost btn-sm"
+                style={{
+                  borderRadius: 'var(--r-pill)',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background:
+                    storeConfig.acceptingOrders === false
+                      ? 'var(--danger-bg)'
+                      : storeConfig.busyMode
+                        ? 'var(--warning-bg)'
+                        : 'var(--success-bg)',
+                  color:
+                    storeConfig.acceptingOrders === false
+                      ? 'var(--danger)'
+                      : storeConfig.busyMode
+                        ? 'var(--warning)'
+                        : 'var(--success)',
+                  border: '1px solid currentColor',
+                  padding: '4px 10px',
+                }}
+                title="Store hours, open/closed & promo settings"
+              >
+                {storeConfig.acceptingOrders === false
+                  ? 'STORE CLOSED'
+                  : storeConfig.busyMode
+                    ? 'BUSY MODE'
+                    : 'OPEN'}
+              </button>
+            )}
+
             {/* Live Connection Pill with 2s pulse */}
             <div
               className="badge"
@@ -525,6 +628,40 @@ export default function AdminLayout() {
             </div>
           </div>
         </header>
+
+        {/* Sound Unlock Banner (browser autoplay protection) */}
+        {soundEnabled && !audioUnlocked && (
+          <div
+            style={{
+              background: 'var(--info-bg)',
+              color: 'var(--info)',
+              borderBottom: '1px solid var(--border)',
+              padding: '6px 16px',
+              fontSize: 12,
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+            }}
+          >
+            <span>Click to activate real-time kitchen alert chime in this browser tab.</span>
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await unlockAudio();
+                if (ok) {
+                  setAudioUnlocked(true);
+                  playOrderChime();
+                }
+              }}
+              className="btn btn-ghost btn-sm"
+              style={{ border: '1px solid currentColor', padding: '2px 10px', fontWeight: 700 }}
+            >
+              Enable Sound
+            </button>
+          </div>
+        )}
 
         {/* Offline Banner if disconnected */}
         {connectionState === 'offline' && (

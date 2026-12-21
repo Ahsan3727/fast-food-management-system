@@ -20,6 +20,8 @@ export declare class CreateOrderDto {
     deliveryAddress: DeliveryAddressDto;
     payment: PaymentDto;
     notes?: string;
+    promoCode?: string;
+    redeemPoints?: number;
 }
 declare class TransitionDto {
     status: OrderStatus;
@@ -30,11 +32,23 @@ declare class DeliverDto {
     otp: string;
     cashCollectedPaisa: number;
 }
+declare class AdminDeliverOverrideDto {
+    cashCollectedPaisa: number;
+    note?: string;
+}
 declare class AssignRiderDto {
     riderId: string;
 }
+declare class UnassignRiderDto {
+    reason?: string;
+}
 declare class CancelDto {
     reason: string;
+}
+declare class RateOrderDto {
+    foodRating: number;
+    riderRating?: number;
+    comment?: string;
 }
 declare class PaginationQueryDto {
     page?: number;
@@ -42,6 +56,7 @@ declare class PaginationQueryDto {
 }
 declare class ListOrdersQueryDto extends PaginationQueryDto {
     status?: OrderStatus;
+    search?: string;
 }
 declare class AnalyticsQueryDto {
     days?: number;
@@ -55,8 +70,23 @@ export declare class OrdersController {
     }> & {
         __v: number;
     })[]>;
-    getOtp(req: any, id: string): Promise<string>;
+    getOtp(req: any, id: string): Promise<{
+        otp: string;
+    }>;
+    getTracking(req: any, id: string): Promise<{
+        orderId: string;
+        status: OrderStatus;
+        estimatedPrepMinutes: number | null;
+        estimatedDeliveryMinutes: number | null;
+        estimatedDeliveryAt: Date | null;
+        riderLocation: import("../../redis/redis.service").CachedRiderLocation | null;
+    }>;
     cancelOrder(req: any, id: string, dto: CancelDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    }>;
+    rateOrder(req: any, id: string, dto: RateOrderDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
         __v: number;
@@ -101,6 +131,16 @@ export declare class OrdersController {
     }> & {
         __v: number;
     }>;
+    unassignRider(req: any, id: string, dto: UnassignRiderDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    }>;
+    adminDeliverOverride(req: any, id: string, dto: AdminDeliverOverrideDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
+        _id: import("mongoose").Types.ObjectId;
+    }> & {
+        __v: number;
+    }>;
     listAll(query: ListOrdersQueryDto): Promise<{
         items: (import("mongoose").FlattenMaps<import("./order.schema").OrderDocument> & Required<{
             _id: import("mongoose").Types.ObjectId;
@@ -126,6 +166,12 @@ export declare class OrdersController {
         page: number;
         limit: number;
     }>;
+    getTodaySummary(): Promise<{
+        todayOrdersCount: number;
+        todayDeliveredCount: number;
+        todayRevenuePaisa: number;
+        activeOrdersCount: number;
+    }>;
     transition(req: any, id: string, dto: TransitionDto): Promise<import("mongoose").Document<unknown, {}, import("./order.schema").OrderDocument, {}, {}> & import("./order.schema").Order & import("mongoose").Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
@@ -135,6 +181,9 @@ export declare class OrdersController {
         rangeDays: number;
         timezone: string;
         summary: {
+            avgFoodRating?: number | undefined;
+            avgRiderRating?: number | undefined;
+            ratedOrdersCount?: number | undefined;
             totalRevenuePaisa: any;
             deliveredCount: any;
             totalOrdersCount: any;

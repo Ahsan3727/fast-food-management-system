@@ -19,6 +19,7 @@ const notifications_module_1 = require("../notifications/notifications.module");
 const realtime_module_1 = require("../../realtime/realtime.module");
 const users_module_1 = require("../users/users.module");
 const riders_module_1 = require("../riders/riders.module");
+const promos_module_1 = require("../promos/promos.module");
 const rider_dispatch_processor_1 = require("../../jobs/rider-dispatch.processor");
 let OrdersModule = class OrdersModule {
 };
@@ -35,7 +36,7 @@ exports.OrdersModule = OrdersModule = __decorate([
             realtime_module_1.RealtimeModule,
             users_module_1.UsersModule,
             riders_module_1.RidersModule,
-            // BullMQ queue — Optional: if Redis isn't available the @Optional() in service prevents crash
+            promos_module_1.PromosModule,
             bullmq_1.BullModule.registerQueue({ name: rider_dispatch_processor_1.RIDER_DISPATCH_QUEUE }),
         ],
         providers: [orders_service_1.OrdersService],

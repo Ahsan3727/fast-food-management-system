@@ -25,6 +25,23 @@ export class MenuItem {
   @Prop() image?: string;
   @Prop() emoji?: string;
   @Prop({ default: true }) isAvailable: boolean;
+
+  // Optional inventory count (null = unlimited)
+  @Prop({ type: Number, default: null, min: 0 })
+  stockCount?: number | null;
+
+  @Prop({ default: 15, min: 1, max: 180 })
+  prepTimeMinutes: number;
+
+  @Prop({ default: 0, min: 0, max: 5 })
+  ratingAvg: number;
+
+  @Prop({ default: 0, min: 0 })
+  ratingCount: number;
+
+  @Prop({ default: 0, min: 0 })
+  ratingSum: number;
+
   @Prop({
     type: [{ label: String, price: { type: Number, min: 0 } }],
     default: [],

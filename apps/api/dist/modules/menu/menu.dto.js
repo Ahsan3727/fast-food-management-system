@@ -50,7 +50,8 @@ __decorate([
 ], CreateCategoryDto.prototype, "icon", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.ValidateIf)((_o, v) => typeof v === 'string' && v.trim().length > 0),
+    (0, class_validator_1.IsUrl)({ require_tld: false }),
     (0, class_validator_1.MaxLength)(500),
     __metadata("design:type", String)
 ], CreateCategoryDto.prototype, "image", void 0);
@@ -88,7 +89,8 @@ __decorate([
 ], UpdateCategoryDto.prototype, "icon", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.ValidateIf)((_o, v) => typeof v === 'string' && v.trim().length > 0),
+    (0, class_validator_1.IsUrl)({ require_tld: false }),
     (0, class_validator_1.MaxLength)(500),
     __metadata("design:type", String)
 ], UpdateCategoryDto.prototype, "image", void 0);
@@ -121,6 +123,8 @@ class CreateMenuItemDto {
     image;
     emoji;
     isAvailable;
+    stockCount;
+    prepTimeMinutes;
     sizes;
     addOns;
 }
@@ -148,7 +152,8 @@ __decorate([
 ], CreateMenuItemDto.prototype, "basePrice", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.ValidateIf)((_o, v) => typeof v === 'string' && v.trim().length > 0),
+    (0, class_validator_1.IsUrl)({ require_tld: false }),
     (0, class_validator_1.MaxLength)(500),
     __metadata("design:type", String)
 ], CreateMenuItemDto.prototype, "image", void 0);
@@ -163,6 +168,19 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreateMenuItemDto.prototype, "isAvailable", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Object)
+], CreateMenuItemDto.prototype, "stockCount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(180),
+    __metadata("design:type", Number)
+], CreateMenuItemDto.prototype, "prepTimeMinutes", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsArray)(),
@@ -185,6 +203,8 @@ class UpdateMenuItemDto {
     image;
     emoji;
     isAvailable;
+    stockCount;
+    prepTimeMinutes;
     sizes;
     addOns;
 }
@@ -215,9 +235,10 @@ __decorate([
 ], UpdateMenuItemDto.prototype, "basePrice", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.ValidateIf)((_o, v) => typeof v === 'string' && v.trim().length > 0),
+    (0, class_validator_1.IsUrl)({ require_tld: false }),
     (0, class_validator_1.MaxLength)(500),
-    __metadata("design:type", String)
+    __metadata("design:type", Object)
 ], UpdateMenuItemDto.prototype, "image", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
@@ -230,6 +251,19 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], UpdateMenuItemDto.prototype, "isAvailable", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Object)
+], UpdateMenuItemDto.prototype, "stockCount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(180),
+    __metadata("design:type", Number)
+], UpdateMenuItemDto.prototype, "prepTimeMinutes", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsArray)(),

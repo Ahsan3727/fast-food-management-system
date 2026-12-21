@@ -15,6 +15,7 @@ const MenuPage = lazy(() => import('@/pages/MenuPage'));
 const RidersPage = lazy(() => import('@/pages/RidersPage'));
 const CustomersPage = lazy(() => import('@/pages/CustomersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/AnalyticsPage'));
+const StoreAndPromosPage = lazy(() => import('@/pages/StoreAndPromosPage'));
 
 function Private() {
   const store = useAdminStore();
@@ -49,7 +50,7 @@ function Private() {
             <Icon name="flame" size={30} />
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
-            Verifying Session… 
+            Verifying Sessionâ€¦
           </p>
         </div>
       </div>
@@ -114,6 +115,7 @@ export default function App() {
         <Route path="riders" element={<RidersPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="settings" element={<StoreAndPromosPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -5,10 +5,13 @@ export declare class UpdateProfileDto {
     fcmToken?: string;
 }
 export declare class UpdateAddressDto {
+    id?: string;
+    label?: string;
     addressLine: string;
     landmark?: string;
     lat: number;
     lng: number;
+    isDefault?: boolean;
 }
 export declare class UpdateFcmTokenDto {
     fcmToken: string;
@@ -25,5 +28,9 @@ export declare class CreateStaffDto {
     password: string;
     role: Role;
     fixedSalaryPaisa?: number;
+}
+export declare class BlockPhoneDto {
+    phone: string;
+    reason?: string;
 }
 //# sourceMappingURL=users.dto.d.ts.map

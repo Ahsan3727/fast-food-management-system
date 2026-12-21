@@ -33,6 +33,11 @@ export enum PaymentStatus {
   SETTLED = 'settled',
 }
 
+export enum DiscountType {
+  PERCENT = 'percent',
+  FIXED = 'fixed',
+}
+
 export enum Platform {
   ANDROID = 'android',
   WEB = 'web',
@@ -61,6 +66,11 @@ export const SocketEvents = {
 
   // Server → Customer order room (forwarded rider location)
   RIDER_LOCATION_UPDATE: 'rider:location:update',
+
+  // Server → Admin panel room (fleet + store updates)
+  RIDER_LOCATIONS_UPDATE: 'rider:locations:update',
+  RIDER_STATUS_CHANGED: 'rider:status:changed',
+  STORE_CONFIG_UPDATED: 'store:config:updated',
 
   // System events
   CONNECT: 'connect',

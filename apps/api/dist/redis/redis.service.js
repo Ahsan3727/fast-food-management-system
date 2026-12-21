@@ -17,17 +17,20 @@ exports.RedisService = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const ioredis_1 = __importDefault(require("ioredis"));
+const LOCATION_TTL_MS = 60_000;
 let RedisService = RedisService_1 = class RedisService {
     config;
     logger = new common_1.Logger(RedisService_1.name);
     client;
+    /** In-memory fallback when Redis is absent so live tracking & fleet map still work locally. */
+    memoryLocations = new Map();
     constructor(config) {
         this.config = config;
     }
     onModuleInit() {
         const url = this.config.get('REDIS_URL');
         if (!url) {
-            this.logger.warn('REDIS_URL not set — Redis features disabled');
+            this.logger.warn('REDIS_URL not set — using in-memory fallback for ephemeral GPS');
             return;
         }
         this.client = new ioredis_1.default(url, { lazyConnect: true, maxRetriesPerRequest: 3 });
@@ -45,20 +48,64 @@ let RedisService = RedisService_1 = class RedisService {
     getClient() {
         return this.client ?? null;
     }
-    // ── Rider location (live GPS, not MongoDB) ───────────────
+    // ── Rider location (live GPS, ephemeral) ───────────────
     async setRiderLocation(riderId, lat, lng) {
+        const entry = { lat, lng, ts: Date.now() };
+        this.memoryLocations.set(riderId, entry);
         if (!this.isReady)
             return;
-        await this.client.setex(`rider:loc:${riderId}`, 60, // expires 60 s → stale rider marker disappears
-        JSON.stringify({ lat, lng, ts: Date.now() }));
+        await this.client.setex(`rider:loc:${riderId}`, 60, JSON.stringify(entry));
     }
     async getRiderLocation(riderId) {
-        if (!this.isReady)
+        if (this.isReady) {
+            const raw = await this.client.get(`rider:loc:${riderId}`);
+            return raw ? JSON.parse(raw) : null;
+        }
+        const local = this.memoryLocations.get(riderId);
+        if (!local)
             return null;
-        const raw = await this.client.get(`rider:loc:${riderId}`);
-        return raw ? JSON.parse(raw) : null;
+        if (Date.now() - local.ts > LOCATION_TTL_MS) {
+            this.memoryLocations.delete(riderId);
+            return null;
+        }
+        return local;
+    }
+    async getRiderLocations(riderIds) {
+        const result = new Map();
+        if (riderIds.length === 0)
+            return result;
+        if (this.isReady) {
+            const keys = riderIds.map((id) => `rider:loc:${id}`);
+            const values = await this.client.mget(...keys);
+            riderIds.forEach((id, idx) => {
+                const raw = values[idx];
+                if (!raw)
+                    return;
+                try {
+                    result.set(id, JSON.parse(raw));
+                }
+                catch {
+                    // ignore malformed cache entry
+                }
+            });
+            return result;
+        }
+        const now = Date.now();
+        for (const id of riderIds) {
+            const local = this.memoryLocations.get(id);
+            if (!local)
+                continue;
+            if (now - local.ts > LOCATION_TTL_MS) {
+                this.memoryLocations.delete(id);
+            }
+            else {
+                result.set(id, local);
+            }
+        }
+        return result;
     }
     async deleteRiderLocation(riderId) {
+        this.memoryLocations.delete(riderId);
         if (!this.isReady)
             return;
         await this.client.del(`rider:loc:${riderId}`);

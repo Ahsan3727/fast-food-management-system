@@ -14,6 +14,7 @@ const rider_dispatch_processor_1 = require("./rider-dispatch.processor");
 const order_schema_1 = require("../modules/orders/order.schema");
 const realtime_module_1 = require("../realtime/realtime.module");
 const notifications_module_1 = require("../modules/notifications/notifications.module");
+const users_module_1 = require("../modules/users/users.module");
 let JobsModule = class JobsModule {
 };
 exports.JobsModule = JobsModule;
@@ -30,6 +31,7 @@ exports.JobsModule = JobsModule = __decorate([
             mongoose_1.MongooseModule.forFeature([{ name: order_schema_1.Order.name, schema: order_schema_1.OrderSchema }]),
             realtime_module_1.RealtimeModule,
             notifications_module_1.NotificationsModule,
+            users_module_1.UsersModule,
         ],
         providers: [
             rider_dispatch_processor_1.RiderDispatchProcessor,

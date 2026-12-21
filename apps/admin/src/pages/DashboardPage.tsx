@@ -44,6 +44,18 @@ export default function DashboardPage() {
     staleTime: 10_000,
   });
 
+  // Today accurate summary (not capped at 100 orders)
+  const { data: todaySummary } = useQuery<{
+    todayOrdersCount: number;
+    todayDeliveredCount: number;
+    todayRevenuePaisa: number;
+    activeOrdersCount: number;
+  }>({
+    queryKey: ['today-summary'],
+    queryFn: () => api.get('/orders/today-summary').then((r) => r.data),
+    staleTime: 15_000,
+  });
+
   // Riders Query for fleet KPI
   const { data: rawRiders } = useQuery({
     queryKey: queryKeys.riders.all,
@@ -64,7 +76,7 @@ export default function DashboardPage() {
     [orders, selectedOrderId],
   );
 
-  // Compute Dashboard Metrics
+  // Compute fallback KPI metrics if todaySummary isn't loaded yet
   const todayStr = useMemo(() => new Date().toDateString(), []);
   const todayOrders = useMemo(
     () => orders.filter((o) => new Date(o.createdAt).toDateString() === todayStr),
@@ -73,11 +85,16 @@ export default function DashboardPage() {
 
   const todayRevenue = useMemo(
     () =>
+      todaySummary?.todayRevenuePaisa ??
       todayOrders
         .filter((o) => o.status === OrderStatus.DELIVERED)
         .reduce((sum, o) => sum + (o.totalPaisa || 0), 0),
-    [todayOrders],
+    [todaySummary, todayOrders],
   );
+  const todayDeliveredCount =
+    todaySummary?.todayDeliveredCount ??
+    todayOrders.filter((o) => o.status === OrderStatus.DELIVERED).length;
+  const todayTotalCount = todaySummary?.todayOrdersCount ?? todayOrders.length;
 
   // Filter orders by search
   const filteredOrders = useMemo(() => {
@@ -230,7 +247,9 @@ export default function DashboardPage() {
           <div className="stat-value" style={{ color: 'var(--action-bg)' }}>
             {formatMoneyCompact(todayRevenue)}
           </div>
-          <div className="stat-delta delta-up">Delivered COD orders</div>
+          <div className="stat-delta delta-up">
+            {todayDeliveredCount} delivered of {todayTotalCount} today
+          </div>
         </div>
 
         <div className="stat-card">

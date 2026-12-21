@@ -46,14 +46,17 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
 
   const key = lineKey({ menuItemId: item._id, sizeLabel: selectedSize, addOns: selectedAddOns });
   const alreadyInCart = cartItems.find((i) => lineKey(i) === key)?.quantity ?? 0;
-  const room = Math.max(0, MAX_LINE_QTY - alreadyInCart);
+  const maxByStock = item.stockCount != null ? Math.max(0, item.stockCount) : MAX_LINE_QTY;
+  const effectiveMax = Math.min(MAX_LINE_QTY, maxByStock);
+  const available = item.isAvailable && maxByStock > 0;
+  const room = Math.max(0, effectiveMax - alreadyInCart);
   const shownQty = room === 0 ? 0 : Math.min(qty, room);
 
   const toggleAddOn = (label: string) =>
     setSelectedAddOns((prev) => (prev.includes(label) ? prev.filter((a) => a !== label) : [...prev, label]));
 
   const handleAdd = async () => {
-    if (!item.isAvailable || shownQty < 1) return;
+    if (!available || shownQty < 1) return;
     await lightHaptic();
     addItem({
       menuItemId: item._id,
@@ -80,11 +83,11 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
   };
 
   const showImg = !!item.image && !imgFailed;
-  const ctaLabel = !item.isAvailable
+  const ctaLabel = !available
     ? 'Sold out'
     : room === 0
-      ? `Limit of ${MAX_LINE_QTY} reached`
-      : `Add to cart � ${formatMoneyCompact(unitPrice * shownQty)}`;
+      ? `Limit of ${effectiveMax} reached`
+      : `Add to cart · ${formatMoneyCompact(unitPrice * shownQty)}`;
 
   return (
     <div className={styles.sheet}>
@@ -105,14 +108,28 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
           {showImg ? (
             <img src={item.image} alt="" className={styles.heroImg} onError={() => setImgFailed(true)} />
           ) : (
-            <span className={styles.heroEmoji} aria-hidden="true">{item.emoji || '???'}</span>
+            <span className={styles.heroEmoji} aria-hidden="true">{item.emoji || '🍔'}</span>
           )}
         </div>
 
         <div className={styles.titleRow}>
           <h2 id={titleId} className={styles.itemTitle}>{item.name}</h2>
-          {!item.isAvailable && <span className={styles.soldOutBadge}>Sold out</span>}
+          {!available && <span className={styles.soldOutBadge}>Sold out</span>}
         </div>
+
+        {((item.ratingCount ?? 0) > 0 || (item.prepTimeMinutes ?? 0) > 0) && (
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6, fontSize: 12, color: 'var(--text-subtle)', fontWeight: 600 }}>
+            {(item.ratingCount ?? 0) > 0 && item.ratingAvg ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--warning)' }}>
+                ★ {Number(item.ratingAvg).toFixed(1)} ({item.ratingCount})
+              </span>
+            ) : null}
+            {(item.prepTimeMinutes ?? 0) > 0 ? <span>~{item.prepTimeMinutes} min prep</span> : null}
+            {item.stockCount != null && item.stockCount > 0 && item.stockCount <= 5 ? (
+              <span style={{ color: 'var(--warning)' }}>Only {item.stockCount} left</span>
+            ) : null}
+          </div>
+        )}
 
         {item.description && <p className={styles.description}>{item.description}</p>}
 
@@ -209,7 +226,7 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
         <button
           type="button"
           className={styles.addToCartBtn}
-          disabled={!item.isAvailable || shownQty < 1}
+          disabled={!available || shownQty < 1}
           onClick={handleAdd}
         >
           {ctaLabel}

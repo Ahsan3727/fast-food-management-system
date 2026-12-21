@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { io, Socket } from 'socket.io-client';
 import { useRiderAuthStore } from '@/store/auth.store';
-import { SocketEvents } from '@fastfood/shared-types';
-import { formatMoneyCompact } from '@fastfood/utils';
-import api, { SOCKET_URL } from '@/lib/api';
+import { useDispatchStore } from '@/store/dispatch.store';
+import { calculateHaversineDistanceKm, formatMoneyCompact, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
+import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -14,17 +13,23 @@ import toast from 'react-hot-toast';
 
 export default function DashboardScreen() {
   const navigate = useNavigate();
-  const { rider, accessToken } = useRiderAuthStore();
+  const { rider } = useRiderAuthStore();
+  const { pendingOffer, setPendingOffer } = useDispatchStore();
   const [isOnline, setIsOnline] = useState(false);
-  const [pendingRequest, setPendingRequest] = useState<any>(null);
   const [isAccepting, setIsAccepting] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
+  const [driverPos, setDriverPos] = useState<{ lat: number; lng: number } | null>(null);
   const queryClient = useQueryClient();
+
+  const { data: appConfig } = useQuery<any>({
+    queryKey: ['app-config'],
+    queryFn: () => api.get('/app-config').then((r) => r.data),
+    staleTime: 5 * 60_000,
+  });
 
   const { data: dashboard } = useQuery({
     queryKey: ['rider-dashboard'],
-    queryFn: () => api.get('/riders/dashboard').then(r => r.data),
-    refetchInterval: 15000,
+    queryFn: () => api.get('/riders/dashboard').then((r) => r.data),
+    refetchInterval: 15_000,
   });
 
   useEffect(() => {
@@ -35,8 +40,15 @@ export default function DashboardScreen() {
 
   const { data: activeOrder } = useQuery({
     queryKey: ['rider-active-order'],
-    queryFn: () => api.get('/orders/rider/active').then(r => r.data),
+    queryFn: () => api.get('/orders/rider/active').then((r) => r.data),
     refetchInterval: 8000,
+  });
+
+  const { data: availableOrders = [] } = useQuery<any[]>({
+    queryKey: ['rider-available-orders'],
+    queryFn: () => api.get('/orders/available').then((r) => (Array.isArray(r.data) ? r.data : [])),
+    enabled: isOnline && !activeOrder?._id,
+    refetchInterval: 10_000,
   });
 
   // Navigate to active job immediately if assigned
@@ -44,7 +56,17 @@ export default function DashboardScreen() {
     if (activeOrder?._id) {
       navigate(`/order/${activeOrder._id}`);
     }
-  }, [activeOrder, navigate]);
+  }, [activeOrder?._id, navigate]);
+
+  // Grab rider position once while online to display real pickup distances
+  useEffect(() => {
+    if (!isOnline || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => setDriverPos({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => undefined,
+      { timeout: 6000, maximumAge: 60_000 },
+    );
+  }, [isOnline]);
 
   // Toggle online status
   const toggleOnline = async () => {
@@ -52,64 +74,60 @@ export default function DashboardScreen() {
     try {
       await api.post('/riders/status', { isOnline: newStatus });
       setIsOnline(newStatus);
-      queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['rider-available-orders'] });
       if (newStatus) {
-        toast.success('Online - Ready for delivery jobs', { icon: '??' });
+        toast.success('Online — ready for delivery jobs');
       } else {
-        toast('Offline - Paused receiving orders', { icon: '??' });
+        toast('Offline — paused receiving orders');
       }
     } catch {
       toast.error('Failed to update status');
     }
   };
 
-  // Socket.IO for live delivery requests
-  useEffect(() => {
-    if (!accessToken) return;
-
-    const socket = io(SOCKET_URL, {
-      auth: { token: accessToken },
-      transports: ['websocket'],
-    });
-    socketRef.current = socket;
-
-    socket.on(SocketEvents.DELIVERY_REQUEST, (data: any) => {
-      setPendingRequest(data);
-    });
-
-    socket.on(SocketEvents.DELIVERY_REQUEST_CANCELLED, () => {
-      setPendingRequest(null);
-      toast('Delivery job was reassigned or cancelled');
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [accessToken]);
-
-  const acceptOrder = async () => {
-    if (!pendingRequest || isAccepting) return;
+  const acceptOrder = async (targetOrderId?: string) => {
+    const orderIdToAccept = targetOrderId || pendingOffer?.orderId;
+    if (!orderIdToAccept || isAccepting) return;
     setIsAccepting(true);
     try {
-      await api.post(`/orders/${pendingRequest.orderId}/accept`);
-      const acceptedId = pendingRequest.orderId;
-      setPendingRequest(null);
-      queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
-      navigate(`/order/${acceptedId}`);
+      await api.post(`/orders/${orderIdToAccept}/accept`);
+      setPendingOffer(null);
+      void queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
+      void queryClient.invalidateQueries({ queryKey: ['rider-available-orders'] });
+      navigate(`/order/${orderIdToAccept}`);
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'Could not accept order');
-      setPendingRequest(null);
+      if (!targetOrderId) setPendingOffer(null);
     } finally {
       setIsAccepting(false);
     }
   };
 
-  const declineRequest = (reason?: string) => {
-    if (reason === 'expired') {
-      toast('Delivery offer expired', { icon: '??' });
-    }
-    setPendingRequest(null);
-  };
+  const declineRequest = useCallback(
+    (reason?: string) => {
+      if (reason === 'expired') {
+        toast('Delivery offer expired');
+      }
+      setPendingOffer(null);
+    },
+    [setPendingOffer],
+  );
+
+  const restLat = appConfig?.restaurantLat ?? pendingOffer?.restaurantLat ?? RESTAURANT_LAT;
+  const restLng = appConfig?.restaurantLng ?? pendingOffer?.restaurantLng ?? RESTAURANT_LNG;
+  const computedPickupDist =
+    pendingOffer?.pickupDistance ||
+    (driverPos
+      ? `${calculateHaversineDistanceKm(driverPos.lat, driverPos.lng, restLat, restLng).toFixed(1)} km`
+      : undefined);
+  const dropLat = pendingOffer?.deliveryAddress?.lat;
+  const dropLng = pendingOffer?.deliveryAddress?.lng;
+  const computedDropDist =
+    pendingOffer?.dropoffDistance ||
+    (dropLat != null && dropLng != null
+      ? `${calculateHaversineDistanceKm(restLat, restLng, dropLat, dropLng).toFixed(1)} km`
+      : undefined);
 
   const unsettledCash = dashboard?.unsettledCashPaisa ?? 0;
   const totalDeliveries = dashboard?.totalDeliveries ?? 0;
@@ -423,21 +441,75 @@ export default function DashboardScreen() {
         )}
       </div>
 
+      {/* Available READY Orders Queue when Online */}
+      {isOnline && availableOrders.length > 0 && (
+        <div style={{ padding: '0 16px 16px', display: 'grid', gap: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-subtle)' }}>
+            Ready for Pickup ({availableOrders.length})
+          </div>
+          {availableOrders.map((o) => (
+            <div
+              key={o._id}
+              style={{
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 14,
+                padding: 14,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 15 }}>Order #{o.orderNumber}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {o.deliveryAddress?.addressLine || 'Delivery order'}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--action-bg)', marginTop: 2 }}>
+                  COD {formatMoneyCompact(o.totalPaisa)}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isAccepting}
+                onClick={() => void acceptOrder(o._id)}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: 'var(--action-bg)',
+                  color: 'var(--action-fg)',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: isAccepting ? 'wait' : 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                Accept
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Incoming Job 30s Sheet Modal */}
-      {pendingRequest && (
+      {pendingOffer && (
         <DeliveryRequestSheet
           request={{
-            orderId: pendingRequest.orderId,
-            orderNumber: pendingRequest.orderNumber,
-            totalPaisa: pendingRequest.totalPaisa,
-            pickupAddress: pendingRequest.restaurantAddress,
-            deliveryAddress: pendingRequest.dropArea
-              ? { addressLine: pendingRequest.dropArea }
-              : undefined,
-            pickupDistance: pendingRequest.pickupDistance,
-            dropoffDistance: pendingRequest.dropoffDistance,
+            orderId: pendingOffer.orderId,
+            orderNumber: pendingOffer.orderNumber,
+            totalPaisa: pendingOffer.totalPaisa,
+            pickupAddress: pendingOffer.restaurantAddress || appConfig?.restaurantAddress,
+            deliveryAddress: pendingOffer.deliveryAddress
+              ? pendingOffer.deliveryAddress
+              : pendingOffer.dropArea
+                ? { addressLine: pendingOffer.dropArea }
+                : undefined,
+            pickupDistance: computedPickupDist,
+            dropoffDistance: computedDropDist,
           }}
-          onAccept={acceptOrder}
+          onAccept={() => void acceptOrder()}
           onDecline={declineRequest}
           loading={isAccepting}
         />

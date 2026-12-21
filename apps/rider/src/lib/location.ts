@@ -1,83 +1,85 @@
 /**
  * Background GPS location service for RiderApp
  *
- * Uses @capacitor-community/background-geolocation when available (native),
- * falls back to @capacitor/geolocation foreground watch (web / fallback).
- *
- * Plan rules (R6):
- *  - Send location ONLY while rider is online AND has an active delivery
- *  - Every 5–10 seconds (not 1-metre trigger)
- *  - Send through the socket (not REST)
- *  - Location stored in Redis on server, NOT MongoDB
+ * Uses @capacitor-community/background-geolocation (registerPlugin) on native
+ * Android so tracking continues reliably when the screen is off, and falls back
+ * to foreground @capacitor/geolocation or browser Geolocation when unavailable.
  */
+import { registerPlugin } from '@capacitor/core';
+import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { isNative } from './platform';
+
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
 type LocationCallback = (lat: number, lng: number) => void;
 
+let bgWatcherId: string | null = null;
 let watchId: string | null = null;
-let bgPlugin: any = null;
 
 export async function startLocationTracking(
-  orderId: string,
+  _orderId: string,
   onLocation: LocationCallback,
 ): Promise<void> {
-  await stopLocationTracking(); // clean up any previous watch
+  await stopLocationTracking();
 
   if (isNative()) {
     try {
-      // Try background geolocation first (works with screen off)
-      const mod: any = await import('@capacitor-community/background-geolocation');
-      bgPlugin = mod.BackgroundGeolocation;
-
-      await bgPlugin.addListener('location', (loc: { latitude: number; longitude: number }) => {
-        onLocation(loc.latitude, loc.longitude);
-      });
-
-      await bgPlugin.start();
-      console.log('[Location] Background geolocation started');
+      bgWatcherId = await BackgroundGeolocation.addWatcher(
+        {
+          backgroundTitle: 'FastFood Rider GPS Active',
+          backgroundMessage: 'Sharing live delivery location while on route.',
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 15,
+        },
+        (position, error) => {
+          if (error) {
+            console.warn('[Location] Background watcher error:', error.code, error.message);
+            return;
+          }
+          if (position && Number.isFinite(position.latitude) && Number.isFinite(position.longitude)) {
+            onLocation(position.latitude, position.longitude);
+          }
+        },
+      );
       return;
-    } catch {
-      console.warn('[Location] Background geo not available, falling back to foreground');
+    } catch (err) {
+      console.warn('[Location] Background watcher unavailable, falling back to foreground:', err);
     }
 
-    // Fallback: foreground watch (works while screen is on)
     try {
       const { Geolocation } = await import('@capacitor/geolocation');
-      const id = await Geolocation.watchPosition(
-        { enableHighAccuracy: true, timeout: 10000 },
+      const perm = await Geolocation.requestPermissions();
+      if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') return;
+      watchId = await Geolocation.watchPosition(
+        { enableHighAccuracy: true, timeout: 10_000 },
         (pos) => {
           if (pos) onLocation(pos.coords.latitude, pos.coords.longitude);
         },
       );
-      watchId = id;
       return;
     } catch (err) {
       console.error('[Location] Geolocation error:', err);
     }
   } else {
-    // Web fallback for development
-    if (!navigator.geolocation) {
-      console.warn('[Location] Geolocation not supported');
-      return;
-    }
+    if (!navigator.geolocation) return;
     const id = navigator.geolocation.watchPosition(
       (pos) => onLocation(pos.coords.latitude, pos.coords.longitude),
       (err) => console.warn('[Location] Web geo error:', err),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5_000 },
     );
     watchId = String(id);
   }
 }
 
 export async function stopLocationTracking(): Promise<void> {
-  if (bgPlugin) {
+  if (bgWatcherId !== null) {
     try {
-      await bgPlugin.stop();
-      await bgPlugin.removeAllListeners();
+      await BackgroundGeolocation.removeWatcher({ id: bgWatcherId });
     } catch {
       /* ignore */
     }
-    bgPlugin = null;
+    bgWatcherId = null;
   }
 
   if (watchId !== null) {
@@ -100,10 +102,10 @@ export async function requestLocationPermission(): Promise<boolean> {
     try {
       const { Geolocation } = await import('@capacitor/geolocation');
       const perm = await Geolocation.requestPermissions();
-      return perm.location === 'granted';
+      return perm.location === 'granted' || perm.coarseLocation === 'granted';
     } catch {
       return false;
     }
   }
-  return true; // browser handles its own permission flow
+  return true;
 }

@@ -7,6 +7,14 @@ declare class GuestSignInDto {
     phone: string;
     name?: string;
 }
+declare class RequestOtpDto {
+    phone: string;
+}
+declare class VerifyOtpDto {
+    phone: string;
+    code: string;
+    name?: string;
+}
 declare class RefreshDto {
     refreshToken: string;
 }
@@ -30,6 +38,23 @@ export declare class AuthController {
             name: string;
             phone: string | undefined;
             role: import("@fastfood/shared-types").Role;
+            loyaltyPointsBalance: number;
+        };
+        accessToken: string;
+        refreshToken: string;
+    }>;
+    requestOtp(dto: RequestOtpDto): Promise<{
+        ok: boolean;
+        phone: string;
+        expiresInSeconds: number;
+    }>;
+    verifyOtp(dto: VerifyOtpDto): Promise<{
+        user: {
+            _id: string;
+            name: string;
+            phone: string | undefined;
+            role: import("@fastfood/shared-types").Role;
+            loyaltyPointsBalance: number;
         };
         accessToken: string;
         refreshToken: string;

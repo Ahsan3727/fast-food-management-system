@@ -6,10 +6,13 @@ import {
   IsArray,
   IsMongoId,
   Min,
+  Max,
   MinLength,
   MaxLength,
   ArrayMinSize,
   ValidateNested,
+  ValidateIf,
+  IsUrl,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -36,7 +39,8 @@ export class CreateCategoryDto {
   icon?: string;
 
   @IsOptional()
-  @IsString()
+  @ValidateIf((_o, v) => typeof v === 'string' && v.trim().length > 0)
+  @IsUrl({ require_tld: false })
   @MaxLength(500)
   image?: string;
 
@@ -63,7 +67,8 @@ export class UpdateCategoryDto {
   icon?: string;
 
   @IsOptional()
-  @IsString()
+  @ValidateIf((_o, v) => typeof v === 'string' && v.trim().length > 0)
+  @IsUrl({ require_tld: false })
   @MaxLength(500)
   image?: string;
 
@@ -103,7 +108,8 @@ export class CreateMenuItemDto {
   basePrice!: number; // integer paisa
 
   @IsOptional()
-  @IsString()
+  @ValidateIf((_o, v) => typeof v === 'string' && v.trim().length > 0)
+  @IsUrl({ require_tld: false })
   @MaxLength(500)
   image?: string;
 
@@ -115,6 +121,17 @@ export class CreateMenuItemDto {
   @IsOptional()
   @IsBoolean()
   isAvailable?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stockCount?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  prepTimeMinutes?: number;
 
   @IsOptional()
   @IsArray()
@@ -151,9 +168,10 @@ export class UpdateMenuItemDto {
   basePrice?: number;
 
   @IsOptional()
-  @IsString()
+  @ValidateIf((_o, v) => typeof v === 'string' && v.trim().length > 0)
+  @IsUrl({ require_tld: false })
   @MaxLength(500)
-  image?: string;
+  image?: string | null;
 
   @IsOptional()
   @IsString()
@@ -163,6 +181,17 @@ export class UpdateMenuItemDto {
   @IsOptional()
   @IsBoolean()
   isAvailable?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stockCount?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  prepTimeMinutes?: number;
 
   @IsOptional()
   @IsArray()

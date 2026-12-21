@@ -18,6 +18,12 @@ export declare class Order {
     }[];
     subtotalPaisa: number;
     deliveryFeePaisa: number;
+    promoCode?: string;
+    discountPaisa: number;
+    loyaltyPointsUsed: number;
+    loyaltyDiscountPaisa: number;
+    loyaltyPointsEarned: number;
+    loyaltyAwarded: boolean;
     totalPaisa: number;
     deliveryAddress: {
         lat: number;
@@ -29,6 +35,18 @@ export declare class Order {
         method: PaymentMethod;
         status: PaymentStatus;
         amountCollectedPaisa?: number;
+    };
+    cashDiscrepancyPaisa: number;
+    adminOverrideBy?: string;
+    estimatedPrepMinutes?: number;
+    estimatedDeliveryMinutes?: number;
+    estimatedDeliveryAt?: Date;
+    stockReserved?: boolean;
+    rating?: {
+        foodRating: number;
+        riderRating?: number;
+        comment?: string;
+        ratedAt: Date;
     };
     notes?: string;
     rejectionReason?: string;

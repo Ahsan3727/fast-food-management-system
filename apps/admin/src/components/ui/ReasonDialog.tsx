@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Icon } from '@/components/Icon';
 
 interface ReasonDialogProps {
@@ -29,6 +29,13 @@ export function ReasonDialog({
 }: ReasonDialogProps) {
   const [selectedReason, setSelectedReason] = useState<string>('');
   const [customReason, setCustomReason] = useState<string>('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedReason('');
+      setCustomReason('');
+    }
+  }, [isOpen, actionType, orderNumber]);
 
   if (!isOpen) return null;
 

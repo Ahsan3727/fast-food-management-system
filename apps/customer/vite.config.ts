@@ -8,8 +8,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
-    // './' needed for Capacitor APK; Vercel works fine with it too
-    base: './',
+    // './' needed for Capacitor APK; web hosting uses root '/'
+    base: process.env.CAPACITOR_BUILD === 'true' ? './' : '/',
     resolve: {
       alias: {
         '@': resolve(__dirname, './src'),

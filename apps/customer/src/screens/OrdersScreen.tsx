@@ -16,20 +16,31 @@ import { GuestSignInModal } from '@/components/GuestSignInModal';
 export default function OrdersScreen() {
   const navigate = useNavigate();
   const [segment, setSegment] = useState<'active' | 'past'>('active');
+  const [limit, setLimit] = useState(20);
+  const [searchQ, setSearchQ] = useState('');
   const [showGuestModal, setShowGuestModal] = useState(false);
   const { isAuthenticated, customerName, customerPhone } = useAuthStore();
 
-  const { data: orders = [], isLoading, refetch } = useQuery<any[]>({
-    queryKey: QK.myOrders,
-    queryFn: () => api.get('/orders/my').then(r => r.data),
+  const { data: orders = [], isLoading, isError, refetch } = useQuery<any[]>({
+    queryKey: [...QK.myOrders, limit],
+    queryFn: () => api.get(`/orders/my?page=1&limit=${limit}`).then(r => r.data),
     enabled: isAuthenticated,
     refetchInterval: 10_000,
   });
 
-  const activeOrders = orders.filter(
+  const q = searchQ.trim().toLowerCase();
+  const filteredOrders = q
+    ? orders.filter(
+        o =>
+          String(o.orderNumber || '').toLowerCase().includes(q) ||
+          (o.items || []).some((i: any) => String(i.name || '').toLowerCase().includes(q)),
+      )
+    : orders;
+
+  const activeOrders = filteredOrders.filter(
     o => STATUS_META[o.status as OrderStatus]?.isActive
   );
-  const pastOrders = orders.filter(
+  const pastOrders = filteredOrders.filter(
     o => !STATUS_META[o.status as OrderStatus]?.isActive
   );
 
@@ -48,10 +59,31 @@ export default function OrdersScreen() {
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 16px', color: 'var(--text)' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto', paddingBottom: 100 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 12px', color: 'var(--text)' }}>
           My Orders
         </h1>
+
+        {isAuthenticated && orders.length > 0 && (
+          <div style={{ position: 'relative', marginBottom: 12 }}>
+            <input
+              type="search"
+              value={searchQ}
+              onChange={(e) => setSearchQ(e.target.value)}
+              placeholder="Search order # or item..."
+              style={{
+                width: '100%',
+                height: 42,
+                padding: '0 14px',
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--bg-surface)',
+                color: 'var(--text)',
+                fontSize: 14,
+              }}
+            />
+          </div>
+        )}
 
         {/* Segmented Control */}
         <div
@@ -105,6 +137,17 @@ export default function OrdersScreen() {
         {isLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {[1, 2, 3].map(n => <SkeletonRow key={n} />)}
+          </div>
+        ) : isError ? (
+          <div style={{ padding: 24, textAlign: 'center', background: 'var(--bg-surface)', borderRadius: 14, border: '1px solid var(--border)' }}>
+            <p style={{ margin: '0 0 12px', color: 'var(--text-muted)', fontSize: 14 }}>Could not load your orders.</p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: 'var(--action-bg)', color: 'var(--action-fg)', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Retry
+            </button>
           </div>
         ) : displayedOrders.length > 0 ? (
           <div style={{ display: 'grid', gap: 12 }}>
@@ -182,6 +225,24 @@ export default function OrdersScreen() {
                 </div>
               );
             })}
+            {orders.length >= limit && (
+              <button
+                type="button"
+                onClick={() => setLimit((prev) => prev + 20)}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Load more orders
+              </button>
+            )}
           </div>
         ) : !isAuthenticated ? (
           <div

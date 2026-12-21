@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import admin from 'firebase-admin';
 
@@ -7,10 +7,10 @@ export class NotificationsService implements OnModuleInit {
   private readonly logger = new Logger(NotificationsService.name);
   private initialized = false;
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(@Optional() private readonly config?: ConfigService) {}
 
   onModuleInit() {
-    const serviceAccountJson = this.config.get<string>('FCM_SERVICE_ACCOUNT_JSON');
+    const serviceAccountJson = this.config?.get<string>('FCM_SERVICE_ACCOUNT_JSON');
     if (!serviceAccountJson) {
       this.logger.warn('FCM_SERVICE_ACCOUNT_JSON not set — push notifications disabled');
       return;
@@ -61,12 +61,15 @@ export class NotificationsService implements OnModuleInit {
     const chunks = this.chunk(tokens, 500); // FCM max per batch
     for (const chunk of chunks) {
       try {
-        await admin.messaging().sendEachForMulticast({
+        const res = await admin.messaging().sendEachForMulticast({
           tokens: chunk,
           notification: { title, body },
           data: data ?? {},
           android: { priority: 'high', notification: { channelId: 'fastfood_orders', sound: 'default' } },
         });
+        if (res.failureCount > 0) {
+          this.logger.warn(`FCM multicast had ${res.failureCount}/${chunk.length} failed deliveries`);
+        }
       } catch (e: any) {
         this.logger.warn(`FCM multicast failed: ${e.message}`);
       }
@@ -87,6 +90,20 @@ export class NotificationsService implements OnModuleInit {
     );
   }
 
+  // ── Convenience: notify rider if assigned order is cancelled ─
+  async notifyOrderCancelledToRider(
+    fcmToken: string,
+    orderNumber: string,
+    orderId: string,
+  ): Promise<void> {
+    await this.sendToToken(
+      fcmToken,
+      '❌ Delivery Cancelled',
+      `Order #${orderNumber} was cancelled`,
+      { type: 'ORDER_CANCELLED', orderId },
+    );
+  }
+
   // ── Convenience: notify customer of order status ─────────
   async notifyCustomerOrderStatus(
     fcmToken: string,
@@ -95,14 +112,15 @@ export class NotificationsService implements OnModuleInit {
     orderId: string,
   ): Promise<void> {
     const messages: Record<string, string> = {
-      ACCEPTED:      '✅ Your order has been accepted!',
-      PREPARING:     '👨‍🍳 Your order is being prepared',
-      READY:         '🔔 Your order is ready for pickup',
-      RIDER_ASSIGNED:'🏍️ A rider is on their way',
-      PICKED_UP:     '📦 Your order is on the way!',
-      DELIVERED:     '🎉 Your order has been delivered!',
-      CANCELLED:     '❌ Your order was cancelled',
-      REJECTED:      '❌ Your order was rejected',
+      ACCEPTED:        '✅ Your order has been accepted!',
+      PREPARING:       '👨‍🍳 Your order is being prepared',
+      READY:           '🔔 Your order is ready for pickup',
+      RIDER_ASSIGNED:  '🏍️ A rider is on their way',
+      PICKED_UP:       '📦 Your order is on the way!',
+      DELIVERED:       '🎉 Your order has been delivered!',
+      CANCELLED:       '❌ Your order was cancelled',
+      REJECTED:        '❌ Your order was rejected',
+      DELIVERY_FAILED: '⚠️ Delivery could not be completed. Please contact support.',
     };
     const body = messages[status] ?? `Order status: ${status}`;
     await this.sendToToken(fcmToken, `Order #${orderNumber}`, body, { type: 'ORDER_STATUS', orderId, status });

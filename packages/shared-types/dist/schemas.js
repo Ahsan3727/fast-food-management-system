@@ -34,9 +34,13 @@ exports.MenuItemSchema = zod_1.z.object({
     description: zod_1.z.string().optional(),
     categoryId: zod_1.z.string(),
     basePrice: zod_1.z.number().int(), // paisa
-    image: zod_1.z.string().url().optional(),
+    image: zod_1.z.string().url().nullable().optional(),
     emoji: zod_1.z.string().optional(),
     isAvailable: zod_1.z.boolean(),
+    stockCount: zod_1.z.number().int().min(0).nullable().optional(),
+    prepTimeMinutes: zod_1.z.number().int().min(1).max(180).optional(),
+    ratingAvg: zod_1.z.number().min(0).max(5).optional(),
+    ratingCount: zod_1.z.number().int().min(0).optional(),
     sizes: zod_1.z
         .array(zod_1.z.object({
         label: zod_1.z.string(),
@@ -70,14 +74,16 @@ exports.CartItemSchema = zod_1.z.object({
 exports.DeliveryAddressSchema = zod_1.z.object({
     lat: zod_1.z.number(),
     lng: zod_1.z.number(),
-    addressLine: zod_1.z.string().min(5).max(300),
+    addressLine: zod_1.z.string().min(3).max(200),
     landmark: zod_1.z.string().max(100).optional(),
 });
 exports.CreateOrderSchema = zod_1.z.object({
-    items: zod_1.z.array(exports.CartItemSchema).min(1),
+    items: zod_1.z.array(exports.CartItemSchema).min(1).max(50),
     deliveryAddress: exports.DeliveryAddressSchema,
     payment: zod_1.z.object({ method: zod_1.z.nativeEnum(enums_1.PaymentMethod) }),
     notes: zod_1.z.string().max(500).optional(),
+    promoCode: zod_1.z.string().max(40).optional(),
+    redeemPoints: zod_1.z.number().int().min(0).optional(),
 });
 exports.OrderSummarySchema = zod_1.z.object({
     _id: zod_1.z.string(),

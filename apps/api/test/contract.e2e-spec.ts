@@ -50,6 +50,8 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
 
   const mockAuthService = {
     guestSignIn: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
+    requestOtp: jest.fn().mockResolvedValue({ ok: true, phone: '+923001234567', expiresInSeconds: 300 }),
+    verifyOtp: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.CUSTOMER } }),
     login: jest.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { _id: 'u1', role: Role.ADMIN } }),
     refresh: jest.fn().mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2' }),
     logout: jest.fn().mockResolvedValue({ ok: true }),
@@ -72,18 +74,23 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
 
   const mockOrdersService = {
     create: jest.fn().mockResolvedValue({ _id: 'ord1', orderNumber: 'FD-1001', status: OrderStatus.PLACED }),
-    listCustomerOrders: jest.fn().mockResolvedValue([]),
-    getDeliveryOtp: jest.fn().mockResolvedValue({ otp: '1234' }),
-    cancelOrder: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.CANCELLED }),
+    listForCustomer: jest.fn().mockResolvedValue([]),
+    getOtpForCustomer: jest.fn().mockResolvedValue('123456'),
+    getTrackingSnapshot: jest.fn().mockResolvedValue({ orderId: 'ord1', status: OrderStatus.PLACED, riderLocation: null }),
+    cancel: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.CANCELLED }),
+    rateOrder: jest.fn().mockResolvedValue({ _id: 'ord1', rating: { foodRating: 5 } }),
     getAvailableOrders: jest.fn().mockResolvedValue([]),
-    acceptOrder: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.RIDER_ASSIGNED }),
+    riderAccept: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.RIDER_ASSIGNED }),
     getRiderActiveOrder: jest.fn().mockResolvedValue(null),
     verifyOtpAndDeliver: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.DELIVERED }),
     assignRider: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.RIDER_ASSIGNED }),
+    unassignRider: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.READY }),
+    adminDeliverOverride: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.DELIVERED }),
     listAll: jest.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 25 }),
-    transition: jest.fn().mockImplementation(async (id, dto) => ({ _id: id, status: dto.status })),
+    getTodaySummary: jest.fn().mockResolvedValue({ todayOrdersCount: 0, todayDeliveredCount: 0, todayRevenuePaisa: 0, activeOrdersCount: 0 }),
+    transition: jest.fn().mockImplementation(async (id, dto) => ({ _id: id, status: dto })),
     getAnalytics: jest.fn().mockResolvedValue({ rangeDays: 30, timezone: 'Asia/Karachi', summary: { totalOrdersCount: 0 } }),
-    findByIdForUser: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.PLACED }),
+    getById: jest.fn().mockResolvedValue({ _id: 'ord1', status: OrderStatus.PLACED }),
   };
 
   const mockUsersService = {
@@ -108,9 +115,13 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
       };
     }),
     updateProfile: jest.fn().mockResolvedValue({ _id: 'u1', name: 'Updated' }),
-    addAddress: jest.fn().mockResolvedValue({ _id: 'u1', savedAddresses: [] }),
-    updateFcmToken: jest.fn().mockResolvedValue({ ok: true }),
-    clearFcmToken: jest.fn().mockResolvedValue({ ok: true }),
+    updateAddress: jest.fn().mockResolvedValue({ _id: 'u1', savedAddresses: [] }),
+    deleteAddress: jest.fn().mockResolvedValue({ _id: 'u1', savedAddresses: [] }),
+    saveFcmToken: jest.fn().mockResolvedValue(undefined),
+    clearFcmToken: jest.fn().mockResolvedValue(undefined),
+    listBlockedPhones: jest.fn().mockResolvedValue([]),
+    blockPhone: jest.fn().mockResolvedValue({ phone: '+923001112222' }),
+    unblockPhone: jest.fn().mockResolvedValue({ removed: true }),
     createStaff: jest.fn().mockImplementation(async (dto) => ({ user: { _id: 's1', ...dto } })),
     listAllPaginated: jest.fn().mockResolvedValue({ items: [], users: [], total: 0, page: 1, limit: 25 }),
     suspendUser: jest.fn().mockResolvedValue(undefined),
@@ -118,9 +129,9 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
   };
 
   const mockRidersService = {
-    getRiderDashboard: jest.fn().mockResolvedValue({ isOnline: true, unsettledCashPaisa: 0 }),
+    getDashboard: jest.fn().mockResolvedValue({ isOnline: true, unsettledCashPaisa: 0 }),
     setOnlineStatus: jest.fn().mockImplementation(async (_id, isOnline) => ({ isOnline })),
-    updateLocation: jest.fn().mockResolvedValue({ ok: true }),
+    getLiveFleetLocations: jest.fn().mockResolvedValue([]),
     settleRider: jest.fn().mockImplementation(async (id, amountPaisa) => ({
       userId: id,
       settledAmountPaisa: amountPaisa,
@@ -217,15 +228,18 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .expect(404);
     });
 
-    it('returns 404 for removed SMS verification routes', async () => {
+    it('validates phone OTP request and verify endpoints', async () => {
       await request(app.getHttpServer())
         .post('/v1/auth/otp/request')
         .send({ phone: '03001234567' })
-        .expect(404);
+        .expect(200);
+      expect(mockAuthService.requestOtp).toHaveBeenCalledWith('03001234567');
+
       await request(app.getHttpServer())
         .post('/v1/auth/otp/verify')
-        .send({ phone: '03001234567', code: '123456' })
-        .expect(404);
+        .send({ phone: '03001234567', code: '123456', name: 'Ali' })
+        .expect(200);
+      expect(mockAuthService.verifyOtp).toHaveBeenCalledWith('03001234567', '123456', 'Ali');
     });
 
     it('signs in a guest with phone and name without a code', async () => {

@@ -26,10 +26,11 @@ class ListUsersQueryDto {
     role;
     page;
     limit;
+    search;
 }
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsEnum)(shared_types_1.Role),
+    (0, class_validator_1.IsIn)([shared_types_1.Role.CUSTOMER, shared_types_1.Role.RIDER, shared_types_1.Role.STAFF, shared_types_1.Role.ADMIN, 'team']),
     __metadata("design:type", String)
 ], ListUsersQueryDto.prototype, "role", void 0);
 __decorate([
@@ -47,6 +48,12 @@ __decorate([
     (0, class_validator_1.Max)(100),
     __metadata("design:type", Number)
 ], ListUsersQueryDto.prototype, "limit", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(60),
+    __metadata("design:type", String)
+], ListUsersQueryDto.prototype, "search", void 0);
 let UsersController = class UsersController {
     usersService;
     constructor(usersService) {
@@ -65,6 +72,10 @@ let UsersController = class UsersController {
         const user = await this.usersService.updateAddress(req.user.sub, dto);
         return { user };
     }
+    async deleteAddress(req, addressId) {
+        const user = await this.usersService.deleteAddress(req.user.sub, addressId);
+        return { user };
+    }
     async updateFcmToken(req, dto) {
         await this.usersService.saveFcmToken(req.user.sub, dto.fcmToken);
         return { ok: true };
@@ -72,14 +83,24 @@ let UsersController = class UsersController {
     async clearFcmToken(req) {
         await this.usersService.clearFcmToken(req.user.sub);
     }
+    // ── Admin: phone blocklist ──────────────────────────────────────
+    listBlockedPhones() {
+        return this.usersService.listBlockedPhones();
+    }
+    blockPhone(req, dto) {
+        return this.usersService.blockPhone(dto.phone, dto.reason, req.user.sub);
+    }
+    unblockPhone(phone) {
+        return this.usersService.unblockPhone(phone);
+    }
     // ── Admin: create rider / staff / admin account ─────────────────
     async createStaff(dto) {
         const user = await this.usersService.createStaff(dto);
         return { user };
     }
-    // ── Admin: list users by role (riders, customers, staff) ────────
+    // ── Admin: list users by role (riders, customers, staff, team) ──
     async listUsers(query) {
-        const result = await this.usersService.listAllPaginated(query.role, query.page ?? 1, query.limit ?? 50);
+        const result = await this.usersService.listAllPaginated(query.role, query.page ?? 1, query.limit ?? 50, query.search);
         return { ...result, users: result.items };
     }
     // ── Admin: suspend or activate user ─────────────────────────────
@@ -119,6 +140,14 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "updateAddress", null);
 __decorate([
+    (0, common_1.Delete)('me/address/:addressId'),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('addressId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "deleteAddress", null);
+__decorate([
     (0, common_1.Post)('me/fcm-token'),
     __param(0, (0, common_1.Request)()),
     __param(1, (0, common_1.Body)()),
@@ -134,6 +163,33 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "clearFcmToken", null);
+__decorate([
+    (0, common_1.Get)('blocked-phones'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], UsersController.prototype, "listBlockedPhones", null);
+__decorate([
+    (0, common_1.Post)('blocked-phones'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, users_dto_1.BlockPhoneDto]),
+    __metadata("design:returntype", void 0)
+], UsersController.prototype, "blockPhone", null);
+__decorate([
+    (0, common_1.Delete)('blocked-phones/:phone'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Param)('phone')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], UsersController.prototype, "unblockPhone", null);
 __decorate([
     (0, common_1.Post)('staff'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),

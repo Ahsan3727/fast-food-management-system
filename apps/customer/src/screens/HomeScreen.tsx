@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '@/lib/api';
+import { useAppConfig } from '@/hooks/useAppConfig';
 import { useAuthStore } from '@/store/auth.store';
 import { useCartStore } from '@/store/cart.store';
 import AppNav from '@/components/AppNav';
@@ -11,7 +13,7 @@ import { Icon } from '@/components/Icon';
 import { SkeletonCard } from '@/components/Skeleton';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { formatMoneyCompact } from '@fastfood/utils';
-import { STATUS_META, OrderStatus } from '@fastfood/shared-types';
+import { MAX_LINE_QTY, STATUS_META, OrderStatus } from '@fastfood/shared-types';
 import { QK } from '@/api/queryKeys';
 import { ItemDetailSheet } from './ItemDetailSheet';
 import type { MenuItem } from './MenuScreen';
@@ -19,15 +21,21 @@ import type { MenuItem } from './MenuScreen';
 export default function HomeScreen() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const { addItem, totalItems } = useCartStore();
+  const { addItem, items: cartItems, totalItems } = useCartStore();
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const { data: appConfig } = useAppConfig();
 
   const { data: categories = [] } = useQuery<any[]>({
     queryKey: QK.categories,
     queryFn: () => api.get('/menu/categories').then(r => r.data),
   });
 
-  const { data: menuItems = [], isLoading } = useQuery<any[]>({
+  const {
+    data: menuItems = [],
+    isLoading,
+    isError: menuError,
+    refetch: refetchMenu,
+  } = useQuery<any[]>({
     queryKey: QK.menu(),
     queryFn: () => api.get('/menu').then(r => r.data),
   });
@@ -59,7 +67,37 @@ export default function HomeScreen() {
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
 
-      <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
+      <div className="app-container" style={{ flex: 1, overflowY: 'auto', paddingBottom: 140 }}>
+        {appConfig?.acceptingOrders === false && (
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: 12,
+              background: 'var(--bad-bg)',
+              color: 'var(--bad)',
+              fontSize: 13,
+              fontWeight: 600,
+              marginBottom: 14,
+            }}
+          >
+            {appConfig.closedReason || 'Store is currently closed for online orders.'}
+          </div>
+        )}
+        {appConfig?.busyMode && appConfig?.acceptingOrders !== false && (
+          <div
+            style={{
+              padding: '8px 14px',
+              borderRadius: 12,
+              background: 'var(--warn-bg)',
+              color: 'var(--warn)',
+              fontSize: 12,
+              fontWeight: 600,
+              marginBottom: 14,
+            }}
+          >
+            Kitchen is busy right now — delivery may take +{appConfig.busyExtraMinutes ?? 15} min.
+          </div>
+        )}
         {/* Header */}
         <div
           style={{
@@ -257,9 +295,28 @@ export default function HomeScreen() {
             <div className="auto-grid">
               {[1, 2, 3, 4].map(n => <SkeletonCard key={n} />)}
             </div>
+          ) : menuError ? (
+            <div style={{ padding: 24, textAlign: 'center', background: 'var(--bg-surface)', borderRadius: 14, border: '1px solid var(--border)' }}>
+              <p style={{ margin: '0 0 12px', color: 'var(--text-muted)', fontSize: 14 }}>Could not load menu items.</p>
+              <button
+                type="button"
+                onClick={() => void refetchMenu()}
+                style={{ padding: '8px 18px', borderRadius: 10, border: 'none', background: 'var(--action-bg)', color: 'var(--action-fg)', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Retry
+              </button>
+            </div>
           ) : (
             <div className="auto-grid">
-              {menuItems.slice(0, 10).map((item: any) => (
+              {menuItems.slice(0, 10).map((item: any) => {
+                const isOutOfStock = !item.isAvailable || item.stockCount === 0;
+                const needsOptions = (item.sizes?.length ?? 0) > 0 || (item.addOns?.length ?? 0) > 0;
+                const inCart = cartItems
+                  .filter(c => c.menuItemId === item._id)
+                  .reduce((sum, c) => sum + c.quantity, 0);
+                const maxAllowed = item.stockCount != null ? Math.min(MAX_LINE_QTY, item.stockCount) : MAX_LINE_QTY;
+
+                return (
                 <article
                   key={item._id}
                   className="pressable"
@@ -306,7 +363,7 @@ export default function HomeScreen() {
                       ) : (
                         item.emoji || '🍔'
                       )}
-                      {!item.isAvailable && (
+                      {isOutOfStock && (
                         <span
                           style={{
                             position: 'absolute',
@@ -321,6 +378,24 @@ export default function HomeScreen() {
                           }}
                         >
                           Sold out
+                        </span>
+                      )}
+                      {(item.ratingCount ?? 0) > 0 && item.ratingAvg && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: 6,
+                            right: 6,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: '2px 6px',
+                            borderRadius: 999,
+                            background: 'var(--bg-surface)',
+                            color: 'var(--text)',
+                            border: '1px solid var(--border)',
+                          }}
+                        >
+                          ★ {Number(item.ratingAvg).toFixed(1)}
                         </span>
                       )}
                     </div>
@@ -350,13 +425,27 @@ export default function HomeScreen() {
                     }}
                   >
                     <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--action-bg)' }}>
-                      {formatMoneyCompact(item.basePrice)}
+                      {needsOptions ? 'from ' : ''}
+                      {formatMoneyCompact(
+                        item.sizes?.length > 0
+                          ? Math.min(item.basePrice, ...item.sizes.map((s: any) => s.price))
+                          : item.basePrice,
+                      )}
                     </span>
 
                     <button
-                      disabled={!item.isAvailable}
+                      disabled={isOutOfStock}
                       onClick={e => {
                         e.stopPropagation();
+                        if (isOutOfStock) return;
+                        if (needsOptions) {
+                          setSelectedItem(item as unknown as MenuItem);
+                          return;
+                        }
+                        if (inCart >= maxAllowed) {
+                          toast.error(`Maximum ${maxAllowed} available`);
+                          return;
+                        }
                         addItem({
                           menuItemId: item._id,
                           name: item.name,
@@ -366,27 +455,29 @@ export default function HomeScreen() {
                           unitPricePaisa: item.basePrice,
                           quantity: 1,
                         });
+                        toast.success(`${item.name} added`);
                       }}
                       style={{
                         width: 38,
                         height: 38,
                         borderRadius: '50%',
-                        background: item.isAvailable ? 'var(--action-bg)' : 'var(--bg-sunken)',
-                        color: item.isAvailable ? 'var(--action-fg)' : 'var(--text-subtle)',
+                        background: !isOutOfStock ? 'var(--action-bg)' : 'var(--bg-sunken)',
+                        color: !isOutOfStock ? 'var(--action-fg)' : 'var(--text-subtle)',
                         border: 'none',
                         display: 'grid',
                         placeItems: 'center',
-                        cursor: item.isAvailable ? 'pointer' : 'not-allowed',
+                        cursor: !isOutOfStock ? 'pointer' : 'not-allowed',
                         transition: 'transform var(--dur-press), background var(--dur-fast)',
                       }}
-                      title={item.isAvailable ? 'Add to cart' : 'Sold out'}
+                      title={!isOutOfStock ? 'Add to cart' : 'Sold out'}
                       aria-label={`Add ${item.name}`}
                     >
                       <Icon name="plus" size={16} />
                     </button>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,14 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.timeAgo = exports.formatDateTime = exports.formatDate = void 0;
-/** Format a date to "Oct 20, 2026" */
+const PKT_TZ = 'Asia/Karachi';
+/** Format a date to "Oct 20, 2026" in Asia/Karachi */
 const formatDate = (date) => new Date(date).toLocaleDateString('en-PK', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: PKT_TZ,
 });
 exports.formatDate = formatDate;
-/** Format a date to "Oct 20, 2026 at 1:45 AM" */
+/** Format a date to "Oct 20, 2026, 1:45 AM" in Asia/Karachi */
 const formatDateTime = (date) => new Date(date).toLocaleString('en-PK', {
     day: 'numeric',
     month: 'short',
@@ -16,6 +18,7 @@ const formatDateTime = (date) => new Date(date).toLocaleString('en-PK', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
+    timeZone: PKT_TZ,
 });
 exports.formatDateTime = formatDateTime;
 /** Time ago: "2 minutes ago", "1 hour ago" */

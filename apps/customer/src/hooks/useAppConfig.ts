@@ -2,12 +2,34 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
 
-/** Shape of GET /app-config (only what the customer app reads). */
+/** Shape of GET /app-config returned by StoreSettings endpoint. */
 export interface AppConfig {
-  maintenanceMode?: boolean;
   minVersion?: string;
+  currentVersion?: string;
+  maintenanceMode?: boolean;
+  restaurantName?: string;
+  restaurantPhone?: string;
+  restaurantAddress?: string;
+  restaurantLat?: number;
+  restaurantLng?: number;
   deliveryFeePaisa?: number | null;
   freeDeliveryOverPaisa?: number | null;
+  maxDeliveryRadiusKm?: number;
+  minOrderPaisa?: number;
+  isOpen?: boolean;
+  isWithinHours?: boolean;
+  acceptingOrders?: boolean;
+  closedReason?: string;
+  busyMode?: boolean;
+  busyExtraMinutes?: number;
+  openingTime?: string;
+  closingTime?: string;
+  basePrepMinutes?: number;
+  maxActiveCodOrders?: number;
+  otpVerificationRequired?: boolean;
+  loyaltyEnabled?: boolean;
+  loyaltyEarnRatePercent?: number;
+  loyaltyPointValuePaisa?: number;
 }
 
 /**

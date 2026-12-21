@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CreateStaffDto = exports.UpdateUserStatusDto = exports.UpdateFcmTokenDto = exports.UpdateAddressDto = exports.UpdateProfileDto = void 0;
+exports.BlockPhoneDto = exports.CreateStaffDto = exports.UpdateUserStatusDto = exports.UpdateFcmTokenDto = exports.UpdateAddressDto = exports.UpdateProfileDto = void 0;
 const class_validator_1 = require("class-validator");
 const shared_types_1 = require("@fastfood/shared-types");
 class UpdateProfileDto {
@@ -36,29 +36,54 @@ __decorate([
     __metadata("design:type", String)
 ], UpdateProfileDto.prototype, "fcmToken", void 0);
 class UpdateAddressDto {
+    id;
+    label;
     addressLine;
     landmark;
     lat;
     lng;
+    isDefault;
 }
 exports.UpdateAddressDto = UpdateAddressDto;
 __decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(40),
+    __metadata("design:type", String)
+], UpdateAddressDto.prototype, "id", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(30),
+    __metadata("design:type", String)
+], UpdateAddressDto.prototype, "label", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(3),
+    (0, class_validator_1.MaxLength)(200),
     __metadata("design:type", String)
 ], UpdateAddressDto.prototype, "addressLine", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(100),
     __metadata("design:type", String)
 ], UpdateAddressDto.prototype, "landmark", void 0);
 __decorate([
+    (0, class_validator_1.IsLatitude)(),
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], UpdateAddressDto.prototype, "lat", void 0);
 __decorate([
+    (0, class_validator_1.IsLongitude)(),
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], UpdateAddressDto.prototype, "lng", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], UpdateAddressDto.prototype, "isDefault", void 0);
 class UpdateFcmTokenDto {
     fcmToken;
     platform;
@@ -133,4 +158,21 @@ __decorate([
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
 ], CreateStaffDto.prototype, "fixedSalaryPaisa", void 0);
+class BlockPhoneDto {
+    phone;
+    reason;
+}
+exports.BlockPhoneDto = BlockPhoneDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(7),
+    (0, class_validator_1.MaxLength)(20),
+    __metadata("design:type", String)
+], BlockPhoneDto.prototype, "phone", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
+    __metadata("design:type", String)
+], BlockPhoneDto.prototype, "reason", void 0);
 //# sourceMappingURL=users.dto.js.map

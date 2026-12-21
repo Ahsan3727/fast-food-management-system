@@ -94,7 +94,7 @@ describe('RidersService', () => {
     it('includes fixedSalaryPaisa for the rider app', async () => {
       const { service } = build({ userId: 'rider-1', isOnline: true, unsettledCashPaisa: 12000, totalDeliveries: 3, fixedSalaryPaisa: 4000000 }, null);
       const dash = await service.getDashboard('rider-1');
-      expect(dash).toEqual({ isOnline: true, unsettledCashPaisa: 12000, totalDeliveries: 3, fixedSalaryPaisa: 4000000 });
+      expect(dash).toMatchObject({ isOnline: true, unsettledCashPaisa: 12000, totalDeliveries: 3, fixedSalaryPaisa: 4000000 });
     });
   });
 

@@ -1,6 +1,8 @@
 import { Model, Document } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
+import { RealtimeGateway } from '../../realtime/realtime.gateway';
+import { RedisService } from '../../redis/redis.service';
 export type RiderDocument = Rider & Document;
 export declare class Rider {
     userId: string;
@@ -8,6 +10,9 @@ export declare class Rider {
     totalDeliveries: number;
     unsettledCashPaisa: number;
     fixedSalaryPaisa: number;
+    ratingAvg: number;
+    ratingCount: number;
+    ratingSum: number;
     settlements: {
         amountPaisa: number;
         settledBy: string;
@@ -28,7 +33,9 @@ export declare class RidersService {
     private riderModel;
     private usersService;
     private config;
-    constructor(riderModel: Model<RiderDocument>, usersService: UsersService, config: ConfigService);
+    private readonly gateway?;
+    private readonly redis?;
+    constructor(riderModel: Model<RiderDocument>, usersService: UsersService, config: ConfigService, gateway?: RealtimeGateway | undefined, redis?: RedisService | undefined);
     setOnlineStatus(userId: string, isOnline: boolean): Promise<Document<unknown, {}, RiderDocument, {}, {}> & Rider & Document<import("mongoose").Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {
@@ -39,12 +46,15 @@ export declare class RidersService {
         unsettledCashPaisa: number;
         totalDeliveries: number;
         fixedSalaryPaisa: number;
+        ratingAvg: number;
+        ratingCount: number;
     }>;
     setFixedSalary(userId: string, fixedSalaryPaisa: number): Promise<{
         userId: string;
         fixedSalaryPaisa: number;
     }>;
     addUnsettledCash(userId: string, amountPaisa: number): Promise<void>;
+    applyRiderRating(userId: string, rating: number): Promise<void>;
     getSettlements(userId: string): Promise<{
         userId: string;
         unsettledCashPaisa: number;
@@ -58,6 +68,18 @@ export declare class RidersService {
         unsettledCashPaisa: number;
         totalDeliveries: number;
     }>;
+    getLiveFleetLocations(): Promise<{
+        riderId: string;
+        name: any;
+        phone: any;
+        isOnline: boolean;
+        location: import("../../redis/redis.service").CachedRiderLocation | null;
+        activeOrder: {
+            orderId: string;
+            orderNumber: string;
+            status: string;
+        } | null;
+    }[]>;
     private signSettlementQr;
     createSettlementQr(userId: string): {
         token: string;

@@ -92,11 +92,14 @@ class CreateOrderDto {
     deliveryAddress;
     payment;
     notes;
+    promoCode;
+    redeemPoints;
 }
 exports.CreateOrderDto = CreateOrderDto;
 __decorate([
     (0, class_validator_1.IsArray)(),
     (0, class_validator_1.ArrayMinSize)(1),
+    (0, class_validator_1.ArrayMaxSize)(50),
     (0, class_validator_1.ValidateNested)({ each: true }),
     (0, class_transformer_1.Type)(() => OrderItemDto),
     __metadata("design:type", Array)
@@ -117,6 +120,18 @@ __decorate([
     (0, class_validator_1.MaxLength)(500),
     __metadata("design:type", String)
 ], CreateOrderDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(40),
+    __metadata("design:type", String)
+], CreateOrderDto.prototype, "promoCode", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CreateOrderDto.prototype, "redeemPoints", void 0);
 class TransitionDto {
     status;
     note;
@@ -152,6 +167,21 @@ __decorate([
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
 ], DeliverDto.prototype, "cashCollectedPaisa", void 0);
+class AdminDeliverOverrideDto {
+    cashCollectedPaisa;
+    note;
+}
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], AdminDeliverOverrideDto.prototype, "cashCollectedPaisa", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
+    __metadata("design:type", String)
+], AdminDeliverOverrideDto.prototype, "note", void 0);
 class AssignRiderDto {
     riderId;
 }
@@ -159,6 +189,15 @@ __decorate([
     (0, class_validator_1.IsMongoId)(),
     __metadata("design:type", String)
 ], AssignRiderDto.prototype, "riderId", void 0);
+class UnassignRiderDto {
+    reason;
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300),
+    __metadata("design:type", String)
+], UnassignRiderDto.prototype, "reason", void 0);
 class CancelDto {
     reason;
 }
@@ -168,6 +207,30 @@ __decorate([
     (0, class_validator_1.MaxLength)(300),
     __metadata("design:type", String)
 ], CancelDto.prototype, "reason", void 0);
+class RateOrderDto {
+    foodRating;
+    riderRating;
+    comment;
+}
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(5),
+    __metadata("design:type", Number)
+], RateOrderDto.prototype, "foodRating", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(5),
+    __metadata("design:type", Number)
+], RateOrderDto.prototype, "riderRating", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(400),
+    __metadata("design:type", String)
+], RateOrderDto.prototype, "comment", void 0);
 class PaginationQueryDto {
     page;
     limit;
@@ -189,12 +252,19 @@ __decorate([
 ], PaginationQueryDto.prototype, "limit", void 0);
 class ListOrdersQueryDto extends PaginationQueryDto {
     status;
+    search;
 }
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsEnum)(shared_types_1.OrderStatus),
     __metadata("design:type", String)
 ], ListOrdersQueryDto.prototype, "status", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(60),
+    __metadata("design:type", String)
+], ListOrdersQueryDto.prototype, "search", void 0);
 class AnalyticsQueryDto {
     days;
 }
@@ -219,13 +289,22 @@ let OrdersController = class OrdersController {
     listMyOrders(req, query) {
         return this.ordersService.listForCustomer(req.user.sub, query.page ?? 1, query.limit ?? 20);
     }
-    // ── Customer: get delivery OTP (tracking screen only) ─
-    getOtp(req, id) {
-        return this.ordersService.getOtpForCustomer(id, req.user.sub);
+    // ── Customer: get delivery OTP (returns JSON { otp }) ─
+    async getOtp(req, id) {
+        const otp = await this.ordersService.getOtpForCustomer(id, req.user.sub);
+        return { otp };
+    }
+    // ── Tracking snapshot + cached rider GPS ──────────────
+    getTracking(req, id) {
+        return this.ordersService.getTrackingSnapshot(id, req.user.sub, req.user.role);
     }
     // ── Customer: cancel ──────────────────────────────────
     cancelOrder(req, id, dto) {
         return this.ordersService.cancel(id, req.user.sub, dto.reason);
+    }
+    // ── Customer: rate delivered order ────────────────────
+    rateOrder(req, id, dto) {
+        return this.ordersService.rateOrder(id, req.user.sub, dto.foodRating, dto.riderRating, dto.comment);
     }
     // ── Rider: available orders ───────────────────────────
     getAvailable() {
@@ -243,13 +322,22 @@ let OrdersController = class OrdersController {
     deliver(req, id, dto) {
         return this.ordersService.verifyOtpAndDeliver(id, req.user.sub, dto.otp, dto.cashCollectedPaisa);
     }
-    // ── Admin / Staff: assign specific rider ──────────────
+    // ── Admin / Staff: assign / unassign / override ───────
     assignRider(req, id, dto) {
         return this.ordersService.assignRider(id, dto.riderId, req.user.sub);
     }
-    // ── Admin / Staff: all orders ─────────────────────────
+    unassignRider(req, id, dto) {
+        return this.ordersService.unassignRider(id, req.user.sub, dto.reason);
+    }
+    adminDeliverOverride(req, id, dto) {
+        return this.ordersService.adminDeliverOverride(id, req.user.sub, dto.cashCollectedPaisa, dto.note);
+    }
+    // ── Admin / Staff: all orders & today summary ─────────
     listAll(query) {
-        return this.ordersService.listAll(query.status, query.page ?? 1, query.limit ?? 50);
+        return this.ordersService.listAll(query.status, query.page ?? 1, query.limit ?? 50, query.search);
+    }
+    getTodaySummary() {
+        return this.ordersService.getTodaySummary();
     }
     // ── Admin / Staff: transition status ─────────────────
     transition(req, id, dto) {
@@ -290,8 +378,16 @@ __decorate([
     __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], OrdersController.prototype, "getOtp", null);
+__decorate([
+    (0, common_1.Get)(':id/tracking'),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "getTracking", null);
 __decorate([
     (0, common_1.Post)(':id/cancel'),
     __param(0, (0, common_1.Request)()),
@@ -301,6 +397,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, CancelDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "cancelOrder", null);
+__decorate([
+    (0, common_1.Post)(':id/rate'),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, RateOrderDto]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "rateOrder", null);
 __decorate([
     (0, common_1.Get)('available'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
@@ -352,6 +457,28 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "assignRider", null);
 __decorate([
+    (0, common_1.Post)(':id/unassign-rider'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, UnassignRiderDto]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "unassignRider", null);
+__decorate([
+    (0, common_1.Post)(':id/admin-deliver-override'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, AdminDeliverOverrideDto]),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "adminDeliverOverride", null);
+__decorate([
     (0, common_1.Get)(),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
@@ -360,6 +487,14 @@ __decorate([
     __metadata("design:paramtypes", [ListOrdersQueryDto]),
     __metadata("design:returntype", void 0)
 ], OrdersController.prototype, "listAll", null);
+__decorate([
+    (0, common_1.Get)('today-summary'),
+    (0, common_1.UseGuards)(roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], OrdersController.prototype, "getTodaySummary", null);
 __decorate([
     (0, common_1.Patch)(':id/status'),
     (0, common_1.UseGuards)(roles_guard_1.RolesGuard),

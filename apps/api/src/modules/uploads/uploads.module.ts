@@ -1,4 +1,13 @@
-import { Module, Controller, Post, UseGuards, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
+import {
+  Module,
+  Controller,
+  Post,
+  UseGuards,
+  UploadedFile,
+  UseInterceptors,
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -25,12 +34,21 @@ interface MulterFile {
 
 @Controller('uploads')
 class UploadsController {
+  private readonly configured: boolean;
+
   constructor(private config: ConfigService) {
-    cloudinary.config({
-      cloud_name: config.get('CLOUDINARY_CLOUD_NAME'),
-      api_key: config.get('CLOUDINARY_API_KEY'),
-      api_secret: config.get('CLOUDINARY_API_SECRET'),
-    });
+    const cloudName = config.get<string>('CLOUDINARY_CLOUD_NAME');
+    const apiKey = config.get<string>('CLOUDINARY_API_KEY');
+    const apiSecret = config.get<string>('CLOUDINARY_API_SECRET');
+    this.configured = Boolean(cloudName && apiKey && apiSecret);
+
+    if (this.configured) {
+      cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+      });
+    }
   }
 
   @Post('image')
@@ -49,6 +67,11 @@ class UploadsController {
     }),
   )
   async uploadImage(@UploadedFile() file: MulterFile) {
+    if (!this.configured) {
+      throw new ServiceUnavailableException(
+        'Image upload is not configured (set CLOUDINARY_* env vars or paste an image URL)',
+      );
+    }
     if (!file) throw new BadRequestException('No file provided');
 
     const result = await new Promise<{ secure_url: string }>((resolve, reject) => {

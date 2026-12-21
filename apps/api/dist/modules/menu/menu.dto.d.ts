@@ -27,6 +27,8 @@ export declare class CreateMenuItemDto {
     image?: string;
     emoji?: string;
     isAvailable?: boolean;
+    stockCount?: number | null;
+    prepTimeMinutes?: number;
     sizes?: MenuOptionDto[];
     addOns?: MenuOptionDto[];
 }
@@ -35,9 +37,11 @@ export declare class UpdateMenuItemDto {
     description?: string;
     categoryId?: string;
     basePrice?: number;
-    image?: string;
+    image?: string | null;
     emoji?: string;
     isAvailable?: boolean;
+    stockCount?: number | null;
+    prepTimeMinutes?: number;
     sizes?: MenuOptionDto[];
     addOns?: MenuOptionDto[];
 }

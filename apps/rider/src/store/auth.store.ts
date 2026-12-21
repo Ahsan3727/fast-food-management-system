@@ -6,6 +6,8 @@ interface Rider {
   name: string;
   phone?: string;
   role: string;
+  ratingAvg?: number;
+  ratingCount?: number;
 }
 
 interface RiderAuthState {
@@ -13,8 +15,10 @@ interface RiderAuthState {
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  bootStatus: 'booting' | 'ready';
   setTokens: (access: string, refresh: string) => void;
   setRider: (rider: Rider) => void;
+  setBootStatus: (status: 'booting' | 'ready') => void;
   logout: () => void;
 }
 
@@ -25,8 +29,10 @@ export const useRiderAuthStore = create<RiderAuthState>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
+      bootStatus: 'booting',
       setTokens: (accessToken, refreshToken) => set({ accessToken, refreshToken, isAuthenticated: true }),
       setRider: (rider) => set({ rider }),
+      setBootStatus: (bootStatus) => set({ bootStatus }),
       logout: () => set({ rider: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
     }),
     {

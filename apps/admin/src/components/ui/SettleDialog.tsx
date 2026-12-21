@@ -13,7 +13,7 @@ interface SettlementRecord {
 interface SettleDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (amountPaisa: number) => void;
+  onConfirm: (amountPaisa: number, note?: string) => void;
   riderName: string;
   unsettledPaisa: number;
   loading?: boolean;
@@ -34,10 +34,12 @@ export function SettleDialog({
   const [amountRupees, setAmountRupees] = useState<string>(
     String(Math.round(unsettledPaisa / 100)),
   );
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setAmountRupees(String(Math.round(unsettledPaisa / 100)));
+      setNote('');
     }
   }, [isOpen, unsettledPaisa]);
 
@@ -50,7 +52,7 @@ export function SettleDialog({
     const rupees = parseFloat(amountRupees);
     if (isNaN(rupees) || rupees <= 0) return;
     const paisa = Math.min(unsettledPaisa, Math.round(rupees * 100));
-    onConfirm(paisa);
+    onConfirm(paisa, note.trim() || undefined);
   };
 
   return (
@@ -168,6 +170,21 @@ export function SettleDialog({
                 onChange={(e) => setAmountRupees(e.target.value)}
                 className="input"
                 required
+              />
+            </div>
+
+            <div className="input-group">
+              <label className="label" htmlFor="settle-note">
+                Note (optional)
+              </label>
+              <input
+                id="settle-note"
+                type="text"
+                maxLength={200}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. Evening cash drawer reconciliation"
+                className="input"
               />
             </div>
 

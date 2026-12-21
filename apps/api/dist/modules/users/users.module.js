@@ -10,6 +10,7 @@ exports.UsersModule = void 0;
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const user_schema_1 = require("./user.schema");
+const blocked_phone_schema_1 = require("./blocked-phone.schema");
 const users_service_1 = require("./users.service");
 const users_controller_1 = require("./users.controller");
 let UsersModule = class UsersModule {
@@ -17,7 +18,12 @@ let UsersModule = class UsersModule {
 exports.UsersModule = UsersModule;
 exports.UsersModule = UsersModule = __decorate([
     (0, common_1.Module)({
-        imports: [mongoose_1.MongooseModule.forFeature([{ name: user_schema_1.User.name, schema: user_schema_1.UserSchema }])],
+        imports: [
+            mongoose_1.MongooseModule.forFeature([
+                { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
+                { name: blocked_phone_schema_1.BlockedPhone.name, schema: blocked_phone_schema_1.BlockedPhoneSchema },
+            ]),
+        ],
         providers: [users_service_1.UsersService],
         controllers: [users_controller_1.UsersController],
         exports: [users_service_1.UsersService],

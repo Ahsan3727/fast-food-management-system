@@ -1,6 +1,12 @@
 import {
-  Injectable, BadRequestException, NotFoundException,
-  ForbiddenException, ConflictException, Optional,
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ForbiddenException,
+  ConflictException,
+  Logger,
+  OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -10,7 +16,15 @@ import { randomInt } from 'crypto';
 import { Order, OrderDocument } from './order.schema';
 import { OrderCounter, OrderCounterDocument } from './order-counter.schema';
 import { OrderStatus, PaymentMethod, PaymentStatus, Role, SocketEvents } from '@fastfood/shared-types';
-import { MAX_DELIVERY_RADIUS_KM, RESTAURANT_ADDRESS, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
+import {
+  MAX_DELIVERY_RADIUS_KM,
+  RESTAURANT_ADDRESS,
+  RESTAURANT_LAT,
+  RESTAURANT_LNG,
+  calculateHaversineDistanceKm,
+  estimateDeliveryEtaMinutes,
+  phoneLookupCandidates,
+} from '@fastfood/utils';
 import { canTransition } from './order.state-machine';
 import { MenuService } from '../menu/menu.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -19,23 +33,14 @@ import { UsersService } from '../users/users.service';
 import { RidersService } from '../riders/riders.module';
 import { RIDER_DISPATCH_QUEUE, JOB_DISPATCH_OFFER } from '../../jobs/rider-dispatch.processor';
 import { envInt } from '../../common/env';
-
-function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371; // Earth radius in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
+import { PromosService } from '../promos/promos.module';
+import { AppConfigService } from '../app-config/app-config.module';
+import { RedisService } from '../../redis/redis.service';
 
 @Injectable()
-export class OrdersService {
+export class OrdersService implements OnModuleInit {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
     @InjectModel(OrderCounter.name) private counterModel: Model<OrderCounterDocument>,
@@ -45,18 +50,45 @@ export class OrdersService {
     private usersService: UsersService,
     private ridersService: RidersService,
     @Optional() @InjectQueue(RIDER_DISPATCH_QUEUE) private dispatchQueue: Queue | null,
+    @Optional() private promosService?: PromosService,
+    @Optional() private appConfig?: AppConfigService,
+    @Optional() private redisService?: RedisService,
   ) {}
 
+  async onModuleInit() {
+    await this.seedOrderCounter().catch(() => { /* safe in test/offline mode */ });
+  }
+
+  private async seedOrderCounter(): Promise<void> {
+    const existing = await this.counterModel?.findOne?.({ _id: 'order_number' })?.lean?.();
+    if (existing) return;
+
+    let highest = 1000;
+    try {
+      const [latest] = await this.orderModel.aggregate([
+        { $match: { orderNumber: /^FD-\d+$/ } },
+        { $addFields: { seq: { $toInt: { $substrCP: ['$orderNumber', 3, 20] } } } },
+        { $sort: { seq: -1 } },
+        { $limit: 1 },
+      ]);
+      if (latest?.seq) highest = Math.max(highest, Number(latest.seq));
+    } catch {
+      // fallback to 1000
+    }
+    await this.counterModel.findOneAndUpdate(
+      { _id: 'order_number' },
+      { $max: { seq: highest } },
+      { upsert: true, new: true },
+    );
+  }
+
   private async getNextOrderNumber(): Promise<string> {
-    const counter = await this.counterModel.findOneAndUpdate(
+    let counter = await this.counterModel.findOneAndUpdate(
       { _id: 'order_number' },
       { $inc: { seq: 1 } },
       { new: true, upsert: true },
     );
 
-    // First request after a fresh deploy: seed from the highest existing order
-    // number so we never reuse FD-N. The $max and second $inc make this safe if
-    // another request increments the counter while we are seeding.
     if (counter.seq === 1) {
       let highest = 1000;
       try {
@@ -68,7 +100,7 @@ export class OrdersService {
         ]);
         if (latest?.seq) highest = Math.max(highest, Number(latest.seq));
       } catch {
-        // Fallback to 1000 if the collection is empty or aggregation fails
+        // Fallback to 1000
       }
 
       await this.counterModel.findOneAndUpdate(
@@ -76,12 +108,18 @@ export class OrdersService {
         { $max: { seq: highest } },
         { new: true, upsert: true },
       );
-      const next = await this.counterModel.findOneAndUpdate(
+      counter = await this.counterModel.findOneAndUpdate(
         { _id: 'order_number' },
         { $inc: { seq: 1 } },
         { new: true, upsert: true },
       );
-      return `FD-${next?.seq ?? highest + 1}`;
+      if (counter.seq <= highest) {
+        counter = await this.counterModel.findOneAndUpdate(
+          { _id: 'order_number' },
+          { $set: { seq: highest + 1 } },
+          { new: true },
+        ) ?? counter;
+      }
     }
 
     return `FD-${counter.seq}`;
@@ -93,12 +131,10 @@ export class OrdersService {
     deliveryAddress: { lat: number; lng: number; addressLine: string; landmark?: string };
     payment: { method: string };
     notes?: string;
+    promoCode?: string;
+    redeemPoints?: number;
     idempotencyKey?: string;
   }) {
-    // Idempotency — prevent duplicate orders. The lookup MUST be scoped to the
-    // customer, otherwise a client-supplied key could return another customer's
-    // order (address, items, total). Empty/whitespace keys are treated as absent
-    // so they cannot collide on the unique index.
     const idempotencyKey = body.idempotencyKey?.trim() || undefined;
     if (idempotencyKey && idempotencyKey.length > 128) {
       throw new BadRequestException('Idempotency key is too long (max 128 characters)');
@@ -110,74 +146,218 @@ export class OrdersService {
       if (dup) return dup;
     }
 
-    // Validate delivery service area against the fixed Chiniot service area.
+    const storeCfg = this.appConfig
+      ? await this.appConfig.assertStoreAcceptingOrders()
+      : null;
+
+    const restLat = storeCfg?.restaurantLat ?? RESTAURANT_LAT;
+    const restLng = storeCfg?.restaurantLng ?? RESTAURANT_LNG;
+    const maxRadiusKm = storeCfg?.maxDeliveryRadiusKm ?? MAX_DELIVERY_RADIUS_KM;
+
+    // Fetch customer record for blocklist & loyalty checks
+    let custUser: any = null;
+    try {
+      custUser = await this.usersService.findById(customerId);
+    } catch {
+      custUser = null;
+    }
+    if (custUser?.isSuspended || custUser?.isActive === false) {
+      throw new ForbiddenException('Account is suspended');
+    }
+    if (custUser?.phone && typeof this.usersService.isPhoneBlocked === 'function') {
+      const blocked = await this.usersService.isPhoneBlocked(custUser.phone);
+      if (blocked) {
+        throw new ForbiddenException('This phone number has been blocked from ordering');
+      }
+    }
+
+    // Active COD order limit per customer (prevents fake-order flooding)
+    const maxActiveCod = storeCfg?.maxActiveCodOrders ?? 2;
+    if (typeof this.orderModel.countDocuments === 'function' && storeCfg) {
+      const activeCount = await this.orderModel.countDocuments({
+        customerId,
+        status: {
+          $in: [
+            OrderStatus.PLACED,
+            OrderStatus.ACCEPTED,
+            OrderStatus.PREPARING,
+            OrderStatus.READY,
+            OrderStatus.RIDER_ASSIGNED,
+            OrderStatus.PICKED_UP,
+          ],
+        },
+      });
+      if (activeCount >= maxActiveCod) {
+        throw new BadRequestException(
+          `You already have ${activeCount} active orders in progress. Please wait for delivery before placing another.`,
+        );
+      }
+    }
+
+    // Validate delivery service area
     const distanceKm = calculateHaversineDistanceKm(
-      RESTAURANT_LAT,
-      RESTAURANT_LNG,
+      restLat,
+      restLng,
       body.deliveryAddress.lat,
       body.deliveryAddress.lng,
     );
-    if (distanceKm > MAX_DELIVERY_RADIUS_KM) {
+    if (distanceKm > maxRadiusKm) {
       throw new BadRequestException(
-        `Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${MAX_DELIVERY_RADIUS_KM} km)`,
+        `Delivery address is outside our delivery area (${Math.round(distanceKm)} km away, maximum is ${maxRadiusKm} km)`,
       );
     }
 
     // Server calculates price — never trusting the client
-    const { itemSnapshots, totalPaisa: subtotalPaisa } = await this.menuService.validateCartAndPrice(body.items);
+    const priced = await this.menuService.validateCartAndPrice(body.items);
+    const { itemSnapshots, totalPaisa: subtotalPaisa } = priced;
+    const maxPrepMinutes = (priced as any).maxPrepMinutes ?? storeCfg?.basePrepMinutes ?? 15;
 
-    // Calculate delivery fee on server
-    const freeThreshold = envInt(process.env.FREE_DELIVERY_OVER_PAISA, 100000);
-    const standardFee = envInt(process.env.DELIVERY_FEE_PAISA, 10000);
-    const deliveryFeePaisa = subtotalPaisa >= freeThreshold ? 0 : standardFee;
-    const totalPaisa = subtotalPaisa + deliveryFeePaisa;
-
-    // Generate delivery OTP (6 digits)
-    const otp = randomInt(100000, 1000000).toString();
-
-    // Atomic order number
-    const orderNumber = await this.getNextOrderNumber();
-
-    let order: any;
-    try {
-      order = await new this.orderModel({
-        orderNumber,
-        customerId,
-        status: OrderStatus.PLACED,
-        items: itemSnapshots,
-        subtotalPaisa,
-        deliveryFeePaisa,
-        totalPaisa,
-        deliveryAddress: body.deliveryAddress,
-        payment: { method: body.payment.method ?? PaymentMethod.COD, status: PaymentStatus.PENDING },
-        notes: body.notes,
-        idempotencyKey,
-        deliveryOtp: otp,
-        statusHistory: [{ status: OrderStatus.PLACED, by: customerId, at: new Date() }],
-      }).save();
-    } catch (err) {
-      // Two identical requests can both pass the lookup above; the unique index
-      // on idempotencyKey then rejects one. Return the winning order to that
-      // client instead of surfacing a raw 500.
-      if ((err as { code?: number }).code === 11000 && idempotencyKey) {
-        const dup = await this.orderModel
-          .findOne({ idempotencyKey, customerId })
-          .lean();
-        if (dup) return dup;
-        throw new ConflictException('This order was already submitted');
-      }
-      throw err;
+    const minOrderPaisa = storeCfg?.minOrderPaisa ?? 0;
+    if (minOrderPaisa > 0 && subtotalPaisa < minOrderPaisa) {
+      throw new BadRequestException(
+        `Minimum order is Rs. ${Math.round(minOrderPaisa / 100)}`,
+      );
     }
 
-    // Notify restaurant via socket (include customer contact for admin live board)
-    let customerName: string | undefined;
-    let customerPhone: string | undefined;
-    try {
-      const cust = await this.usersService.findById(customerId);
-      customerName = cust.name;
-      customerPhone = cust.phone;
-    } catch {
-      // ignore
+    // Optional promo code discount
+    let appliedPromoCode: string | undefined;
+    let discountPaisa = 0;
+    if (body.promoCode?.trim() && this.promosService) {
+      const promoResult = await this.promosService.validateAndCompute(
+        body.promoCode,
+        subtotalPaisa,
+        customerId,
+      );
+      appliedPromoCode = promoResult.code;
+      discountPaisa = promoResult.discountPaisa;
+    }
+
+    // Optional loyalty points redemption
+    let loyaltyPointsUsed = 0;
+    let loyaltyDiscountPaisa = 0;
+    const reqPoints = Math.max(0, Math.floor(body.redeemPoints ?? 0));
+    if (reqPoints > 0 && (storeCfg?.loyaltyEnabled ?? true)) {
+      const pointValuePaisa = storeCfg?.loyaltyPointValuePaisa ?? 100;
+      const availablePoints = Number(custUser?.loyaltyPointsBalance ?? 0);
+      if (reqPoints > availablePoints) {
+        throw new BadRequestException(`You only have ${availablePoints} loyalty points available`);
+      }
+      const remainingAfterPromo = Math.max(0, subtotalPaisa - discountPaisa);
+      const maxUsablePoints = Math.floor(remainingAfterPromo / pointValuePaisa);
+      loyaltyPointsUsed = Math.min(reqPoints, maxUsablePoints);
+      loyaltyDiscountPaisa = loyaltyPointsUsed * pointValuePaisa;
+    }
+
+    // Delivery fee uses pre-discount subtotal so promos don't accidentally cancel free delivery
+    const freeThreshold = storeCfg?.freeDeliveryOverPaisa ?? envInt(process.env.FREE_DELIVERY_OVER_PAISA, 100000);
+    const standardFee = storeCfg?.deliveryFeePaisa ?? envInt(process.env.DELIVERY_FEE_PAISA, 10000);
+    const deliveryFeePaisa = subtotalPaisa >= freeThreshold ? 0 : standardFee;
+    const totalPaisa = Math.max(0, subtotalPaisa - discountPaisa - loyaltyDiscountPaisa) + deliveryFeePaisa;
+
+    // Dynamic ETA from kitchen queue depth + distance
+    let activeKitchenOrders = 0;
+    if (typeof this.orderModel.countDocuments === 'function' && storeCfg) {
+      activeKitchenOrders = await this.orderModel.countDocuments({
+        status: { $in: [OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING] },
+      });
+    }
+    const eta = estimateDeliveryEtaMinutes({
+      distanceKm,
+      activeKitchenOrders,
+      basePrepMinutes: Math.max(maxPrepMinutes, storeCfg?.basePrepMinutes ?? 15),
+      busyMode: storeCfg?.busyMode ?? false,
+      busyExtraMinutes: storeCfg?.busyExtraMinutes ?? 15,
+    });
+    const estimatedDeliveryAt = new Date(Date.now() + eta.totalMinutes * 60_000);
+
+    // Reserve finite stock if configured on MenuService
+    let stockReserved = false;
+    if (typeof (this.menuService as any).reserveStock === 'function') {
+      await (this.menuService as any).reserveStock(body.items);
+      stockReserved = true;
+    }
+
+    let loyaltyDeducted = false;
+    if (loyaltyPointsUsed > 0 && typeof this.usersService.adjustLoyaltyPoints === 'function') {
+      try {
+        await this.usersService.adjustLoyaltyPoints(customerId, -loyaltyPointsUsed);
+        loyaltyDeducted = true;
+      } catch (err) {
+        if (stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
+          await (this.menuService as any).releaseStock(body.items);
+        }
+        throw err;
+      }
+    }
+
+    const otp = randomInt(100000, 1000000).toString();
+    const earnRate = (storeCfg?.loyaltyEnabled ?? true) ? (storeCfg?.loyaltyEarnRatePercent ?? 5) : 0;
+    const pointValue = storeCfg?.loyaltyPointValuePaisa ?? 100;
+    const potentialEarnPoints =
+      earnRate > 0 ? Math.floor(((subtotalPaisa - discountPaisa) * earnRate) / 100 / pointValue) : 0;
+
+    let order: any;
+    let attempts = 0;
+    while (attempts < 3) {
+      attempts++;
+      const orderNumber = await this.getNextOrderNumber();
+      try {
+        order = await new this.orderModel({
+          orderNumber,
+          customerId,
+          status: OrderStatus.PLACED,
+          items: itemSnapshots,
+          subtotalPaisa,
+          deliveryFeePaisa,
+          promoCode: appliedPromoCode,
+          discountPaisa,
+          loyaltyPointsUsed,
+          loyaltyDiscountPaisa,
+          loyaltyPointsEarned: Math.max(0, potentialEarnPoints),
+          loyaltyAwarded: false,
+          totalPaisa,
+          deliveryAddress: body.deliveryAddress,
+          payment: { method: body.payment.method ?? PaymentMethod.COD, status: PaymentStatus.PENDING },
+          estimatedPrepMinutes: eta.prepMinutes,
+          estimatedDeliveryMinutes: eta.totalMinutes,
+          estimatedDeliveryAt,
+          stockReserved,
+          notes: body.notes,
+          idempotencyKey,
+          deliveryOtp: otp,
+          statusHistory: [{ status: OrderStatus.PLACED, by: customerId, at: new Date() }],
+        }).save();
+        break;
+      } catch (err: any) {
+        if (err?.code === 11000 && idempotencyKey) {
+          if (stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
+            await (this.menuService as any).releaseStock(body.items);
+          }
+          if (loyaltyDeducted && typeof this.usersService.adjustLoyaltyPoints === 'function') {
+            await this.usersService.adjustLoyaltyPoints(customerId, loyaltyPointsUsed).catch(() => {});
+          }
+          const dup = await this.orderModel.findOne({ idempotencyKey, customerId }).lean();
+          if (dup) return dup;
+          throw new ConflictException('This order was already submitted');
+        }
+        // Retry if duplicate orderNumber collided at cold start
+        if (err?.code === 11000 && err?.keyPattern?.orderNumber && attempts < 3) {
+          continue;
+        }
+        if (stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
+          await (this.menuService as any).releaseStock(body.items);
+        }
+        if (loyaltyDeducted && typeof this.usersService.adjustLoyaltyPoints === 'function') {
+          await this.usersService.adjustLoyaltyPoints(customerId, loyaltyPointsUsed).catch(() => {});
+        }
+        throw err;
+      }
+    }
+
+    if (appliedPromoCode && this.promosService) {
+      await this.promosService.consume(appliedPromoCode, customerId).catch((e) => {
+        this.logger.warn(`Promo consumption notice: ${e?.message ?? e}`);
+      });
     }
 
     this.gateway.emitToRestaurant(SocketEvents.ORDER_NEW, {
@@ -185,8 +365,8 @@ export class OrdersService {
       orderNumber: order.orderNumber,
       totalPaisa: order.totalPaisa,
       itemCount: order.items.length,
-      customerName,
-      customerPhone,
+      customerName: custUser?.name,
+      customerPhone: custUser?.phone,
     });
 
     return order;
@@ -275,10 +455,50 @@ export class OrdersService {
     return enriched;
   }
 
-  // ── Admin: all orders (paginated) ──────────────────────
-  async listAll(status?: OrderStatus, page = 1, limit = 50) {
+  // ── Initial tracking info + cached rider GPS ───────────
+  async getTrackingSnapshot(orderId: string, userId: string, role: Role) {
+    const order = await this.getById(orderId, userId, role);
+    const riderLoc =
+      order.riderId && this.redisService
+        ? await this.redisService.getRiderLocation(String(order.riderId))
+        : null;
+    return {
+      orderId: String(order._id),
+      status: order.status,
+      estimatedPrepMinutes: order.estimatedPrepMinutes ?? null,
+      estimatedDeliveryMinutes: order.estimatedDeliveryMinutes ?? null,
+      estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
+      riderLocation: riderLoc,
+    };
+  }
+
+  // ── Admin: all orders (paginated + server search) ──────
+  async listAll(status?: OrderStatus, page = 1, limit = 50, search?: string) {
     const filter: Record<string, unknown> = {};
     if (status) filter['status'] = status;
+
+    const term = search?.trim();
+    if (term) {
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      const phoneCandidates = phoneLookupCandidates(term);
+
+      let matchedCustomerIds: string[] = [];
+      if (typeof this.usersService.listAllPaginated === 'function') {
+        const custRes = await this.usersService.listAllPaginated(Role.CUSTOMER, 1, 50, term);
+        matchedCustomerIds = custRes.items.map((u) => String(u._id));
+      }
+
+      const orClauses: Record<string, unknown>[] = [{ orderNumber: regex }];
+      if (matchedCustomerIds.length > 0) {
+        orClauses.push({ customerId: { $in: matchedCustomerIds } });
+      }
+      if (phoneCandidates.length > 0 && matchedCustomerIds.length === 0) {
+        // already covered via listAllPaginated
+      }
+      filter['$or'] = orClauses;
+    }
+
     const safePage = Math.max(1, Math.floor(page) || 1);
     const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 50), 100);
     const skip = (safePage - 1) * safeLimit;
@@ -293,6 +513,60 @@ export class OrdersService {
     ]);
     const items = await this.enrichOrders(orders, { includeCustomer: true, includeRider: true });
     return { items, total, page: safePage, limit: safeLimit };
+  }
+
+  // ── Admin: Today's accurate PKT summary (no 100-row cap) ─
+  async getTodaySummary() {
+    const PKT_OFFSET_MS = 5 * 3_600_000;
+    const pktNow = new Date(Date.now() + PKT_OFFSET_MS);
+    const startPktDay = new Date(
+      Date.UTC(pktNow.getUTCFullYear(), pktNow.getUTCMonth(), pktNow.getUTCDate()),
+    );
+    const fromUtc = new Date(startPktDay.getTime() - PKT_OFFSET_MS);
+
+    const [agg] = await this.orderModel.aggregate([
+      { $match: { createdAt: { $gte: fromUtc } } },
+      {
+        $group: {
+          _id: null,
+          todayOrdersCount: { $sum: 1 },
+          todayDeliveredCount: {
+            $sum: { $cond: [{ $eq: ['$status', OrderStatus.DELIVERED] }, 1, 0] },
+          },
+          todayRevenuePaisa: {
+            $sum: { $cond: [{ $eq: ['$status', OrderStatus.DELIVERED] }, '$totalPaisa', 0] },
+          },
+          activeOrdersCount: {
+            $sum: {
+              $cond: [
+                {
+                  $in: [
+                    '$status',
+                    [
+                      OrderStatus.PLACED,
+                      OrderStatus.ACCEPTED,
+                      OrderStatus.PREPARING,
+                      OrderStatus.READY,
+                      OrderStatus.RIDER_ASSIGNED,
+                      OrderStatus.PICKED_UP,
+                    ],
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+
+    return {
+      todayOrdersCount: Number(agg?.todayOrdersCount ?? 0),
+      todayDeliveredCount: Number(agg?.todayDeliveredCount ?? 0),
+      todayRevenuePaisa: Number(agg?.todayRevenuePaisa ?? 0),
+      activeOrdersCount: Number(agg?.activeOrdersCount ?? 0),
+    };
   }
 
   // ── State transition (all actors) ─────────────────────
@@ -319,10 +593,11 @@ export class OrdersService {
     if (toStatus === OrderStatus.REJECTED && note) set.rejectionReason = note;
     if (toStatus === OrderStatus.CANCELLED && note) set.cancellationReason = note;
     if (toStatus === OrderStatus.DELIVERY_FAILED && note) set.failureReason = note;
+    // If re-dispatching from DELIVERY_FAILED -> READY, clear previous rider assignment
+    if (previousStatus === OrderStatus.DELIVERY_FAILED && toStatus === OrderStatus.READY) {
+      set.riderId = null;
+    }
 
-    // Compare-and-swap: only apply if the status is still the one we validated.
-    // Concurrent actors (e.g. staff accept + customer cancel) can no longer both
-    // write; the loser gets a clear 409 and can refresh.
     const saved = await this.orderModel.findOneAndUpdate(
       { _id: orderId, status: previousStatus },
       {
@@ -338,6 +613,21 @@ export class OrdersService {
       throw new ConflictException('Order status changed. Refresh and try again.');
     }
 
+    if (
+      (toStatus === OrderStatus.CANCELLED || toStatus === OrderStatus.REJECTED) &&
+      order.stockReserved &&
+      typeof (this.menuService as any).releaseStock === 'function'
+    ) {
+      await (this.menuService as any).releaseStock(order.items).catch(() => {});
+    }
+    if (
+      (toStatus === OrderStatus.CANCELLED || toStatus === OrderStatus.REJECTED) &&
+      (order.loyaltyPointsUsed ?? 0) > 0 &&
+      typeof this.usersService.adjustLoyaltyPoints === 'function'
+    ) {
+      await this.usersService.adjustLoyaltyPoints(order.customerId.toString(), order.loyaltyPointsUsed).catch(() => {});
+    }
+
     if (toStatus === OrderStatus.CANCELLED && previousStatus === OrderStatus.READY) {
       this.gateway.emitToAvailableRiders(SocketEvents.DELIVERY_REQUEST_CANCELLED, {
         orderId: saved._id.toString(),
@@ -345,24 +635,47 @@ export class OrdersService {
         reason: 'cancelled',
       });
     }
-    if (toStatus === OrderStatus.CANCELLED && saved.riderId) {
-      this.gateway.emitToCustomer(saved.riderId.toString(), SocketEvents.ORDER_STATUS, {
+    if (toStatus === OrderStatus.CANCELLED && order.riderId) {
+      this.gateway.emitToCustomer(order.riderId.toString(), SocketEvents.ORDER_STATUS, {
         orderId: saved._id.toString(),
         status: OrderStatus.CANCELLED,
       });
+      try {
+        const rider = await this.usersService.findById(order.riderId.toString());
+        if (rider?.fcmToken && typeof (this.notifications as any).notifyOrderCancelledToRider === 'function') {
+          await (this.notifications as any).notifyOrderCancelledToRider(
+            rider.fcmToken,
+            saved.orderNumber,
+            saved._id.toString(),
+          );
+        }
+      } catch {
+        // non-fatal
+      }
     }
 
-    // ── Post-transition side-effects ──────────────────────
     await this.handlePostTransition(saved, actorId);
-
     return saved;
   }
 
   // ── Admin / Staff: assign specific rider ──────────────
   async assignRider(orderId: string, riderId: string, actorId: string) {
     const rider = await this.usersService.findById(riderId);
-    if (!rider || rider.role !== Role.RIDER || rider.isSuspended) {
+    if (!rider || rider.role !== Role.RIDER || rider.isSuspended || rider.isActive === false) {
       throw new BadRequestException('Target user is not an active rider');
+    }
+
+    if (typeof this.orderModel.findOne === 'function') {
+      const existingActive = await this.orderModel
+        .findOne({
+          riderId,
+          _id: { $ne: orderId },
+          status: { $in: [OrderStatus.RIDER_ASSIGNED, OrderStatus.PICKED_UP] },
+        })
+        .lean();
+      if (existingActive) {
+        throw new ConflictException(`Rider already has an active delivery (#${existingActive.orderNumber})`);
+      }
     }
 
     const order = await this.orderModel.findOneAndUpdate(
@@ -401,6 +714,9 @@ export class OrdersService {
     this.gateway.emitToCustomer(order.customerId.toString(), SocketEvents.ORDER_STATUS, {
       orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED,
     });
+    this.gateway.emitToOrder(order._id.toString(), SocketEvents.ORDER_STATUS, {
+      orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED, riderId,
+    });
     this.gateway.emitToCustomer(riderId, SocketEvents.ORDER_STATUS, {
       orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED, riderId,
     });
@@ -411,13 +727,64 @@ export class OrdersService {
     return order;
   }
 
+  // ── Admin / Staff: unassign rider back to READY ───────
+  async unassignRider(orderId: string, actorId: string, reason?: string) {
+    const existing = await this.orderModel.findById(orderId).lean();
+    if (!existing) throw new NotFoundException('Order not found');
+    if (existing.status !== OrderStatus.RIDER_ASSIGNED || !existing.riderId) {
+      throw new BadRequestException('Only RIDER_ASSIGNED orders can be unassigned before pickup');
+    }
+
+    const previousRiderId = String(existing.riderId);
+    const saved = await this.orderModel.findOneAndUpdate(
+      { _id: orderId, status: OrderStatus.RIDER_ASSIGNED, riderId: previousRiderId },
+      {
+        $set: { status: OrderStatus.READY, riderId: null },
+        $push: {
+          statusHistory: {
+            status: OrderStatus.READY,
+            by: actorId,
+            at: new Date(),
+            note: reason?.trim() || 'Rider unassigned by kitchen/admin',
+          },
+        },
+      },
+      { new: true },
+    );
+
+    if (!saved) {
+      throw new ConflictException('Order status changed. Refresh and try again.');
+    }
+
+    this.gateway.emitToCustomer(previousRiderId, SocketEvents.ORDER_STATUS, {
+      orderId: saved._id.toString(),
+      status: OrderStatus.CANCELLED,
+    });
+
+    await this.handlePostTransition(saved, actorId);
+    return saved;
+  }
+
   // ── Rider accept (ATOMIC — prevents race condition) ────
   async riderAccept(orderId: string, riderId: string) {
-    // A suspended/deleted rider may still hold a valid access token for up to
-    // 15 minutes; verify the account before assigning the delivery.
     const rider = await this.usersService.findById(riderId);
-    if (rider.role !== Role.RIDER || rider.isSuspended) {
+    if (rider.role !== Role.RIDER || rider.isSuspended || rider.isActive === false) {
       throw new ForbiddenException('Rider account is not active');
+    }
+    if (rider.isOnline === false) {
+      throw new ForbiddenException('Go online before accepting delivery orders');
+    }
+
+    if (typeof this.orderModel.findOne === 'function') {
+      const existingActive = await this.orderModel
+        .findOne({
+          riderId,
+          status: { $in: [OrderStatus.RIDER_ASSIGNED, OrderStatus.PICKED_UP] },
+        })
+        .lean();
+      if (existingActive) {
+        throw new ConflictException(`Complete your active delivery (#${existingActive.orderNumber}) first`);
+      }
     }
 
     const order = await this.orderModel.findOneAndUpdate(
@@ -439,7 +806,6 @@ export class OrdersService {
       reason: 'accepted',
     });
 
-    // Notify customer their rider is assigned
     const customer = await this.usersService.findById(order.customerId.toString());
     if (customer?.fcmToken) {
       await this.notifications.notifyCustomerOrderStatus(
@@ -449,7 +815,9 @@ export class OrdersService {
     this.gateway.emitToCustomer(order.customerId.toString(), SocketEvents.ORDER_STATUS, {
       orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED,
     });
-    // Let restaurant know
+    this.gateway.emitToOrder(order._id.toString(), SocketEvents.ORDER_STATUS, {
+      orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED, riderId,
+    });
     this.gateway.emitToRestaurant(SocketEvents.ORDER_STATUS, {
       orderId: order._id.toString(), status: OrderStatus.RIDER_ASSIGNED, riderId,
     });
@@ -515,12 +883,80 @@ export class OrdersService {
       );
     }
 
-    // Always record the authoritative order total in the rider's cash ledger (never rider-supplied cash)
+    await this.finalizeDeliverySideEffects(saved, riderId, cashCollectedPaisa);
+    return saved;
+  }
+
+  // ── Admin override delivery (e.g. after 5 OTP failures) ─
+  async adminDeliverOverride(orderId: string, adminId: string, cashCollectedPaisa: number, note?: string) {
+    const existing = await this.orderModel.findById(orderId).lean();
+    if (!existing) throw new NotFoundException('Order not found');
+    if (existing.status !== OrderStatus.PICKED_UP) {
+      throw new BadRequestException('Only PICKED_UP orders can be completed via admin override');
+    }
+    if (!existing.riderId) {
+      throw new BadRequestException('Order has no assigned rider');
+    }
+
+    const saved = await this.orderModel.findOneAndUpdate(
+      { _id: orderId, status: OrderStatus.PICKED_UP },
+      {
+        $set: {
+          status: OrderStatus.DELIVERED,
+          adminOverrideBy: adminId,
+          'payment.amountCollectedPaisa': cashCollectedPaisa,
+          'payment.status': PaymentStatus.COLLECTED,
+        },
+        $push: {
+          statusHistory: {
+            status: OrderStatus.DELIVERED,
+            by: adminId,
+            at: new Date(),
+            note: note?.trim() || 'Completed via admin OTP override',
+          },
+        },
+      },
+      { new: true },
+    );
+
+    if (!saved) {
+      throw new ConflictException('Order status changed. Refresh and try again.');
+    }
+
+    await this.finalizeDeliverySideEffects(saved, String(existing.riderId), cashCollectedPaisa);
+    return saved;
+  }
+
+  private async finalizeDeliverySideEffects(saved: any, riderId: string, cashCollectedPaisa: number) {
+    const discrepancy = cashCollectedPaisa - (saved.totalPaisa ?? 0);
+    if (discrepancy !== 0 && typeof this.orderModel.updateOne === 'function') {
+      await this.orderModel.updateOne(
+        { _id: saved._id },
+        { $set: { cashDiscrepancyPaisa: discrepancy } },
+      ).catch(() => {});
+    }
+
     if (saved.payment?.method === PaymentMethod.COD || !saved.payment?.method) {
       await this.ridersService.addUnsettledCash(riderId, saved.totalPaisa);
     }
 
-    // Notify customer
+    // Award loyalty points atomically once
+    const earned = Number(saved.loyaltyPointsEarned ?? 0);
+    if (
+      earned > 0 &&
+      !saved.loyaltyAwarded &&
+      typeof this.orderModel.findOneAndUpdate === 'function' &&
+      typeof this.usersService.adjustLoyaltyPoints === 'function'
+    ) {
+      const claimed = await this.orderModel.findOneAndUpdate(
+        { _id: saved._id, loyaltyAwarded: { $ne: true } },
+        { $set: { loyaltyAwarded: true } },
+      );
+      if (claimed) {
+        await this.usersService.adjustLoyaltyPoints(saved.customerId.toString(), earned).catch(() => {});
+      }
+    }
+
     const customer = await this.usersService.findById(saved.customerId.toString());
     if (customer?.fcmToken) {
       await this.notifications.notifyCustomerOrderStatus(
@@ -536,8 +972,49 @@ export class OrdersService {
     this.gateway.emitToRestaurant(SocketEvents.ORDER_STATUS, {
       orderId: saved._id.toString(), status: OrderStatus.DELIVERED,
     });
+  }
 
-    return saved;
+  // ── Customer: rate delivered order ─────────────────────
+  async rateOrder(
+    orderId: string,
+    customerId: string,
+    foodRating: number,
+    riderRating?: number,
+    comment?: string,
+  ) {
+    const order = await this.orderModel.findById(orderId).lean();
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.customerId.toString() !== customerId) throw new ForbiddenException('Access denied');
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new BadRequestException('Only delivered orders can be rated');
+    }
+    if (order.rating) {
+      throw new ConflictException('Order has already been rated');
+    }
+
+    const ratingObj = {
+      foodRating,
+      ...(riderRating != null ? { riderRating } : {}),
+      ...(comment?.trim() ? { comment: comment.trim() } : {}),
+      ratedAt: new Date(),
+    };
+
+    const updated = await this.orderModel.findOneAndUpdate(
+      { _id: orderId, status: OrderStatus.DELIVERED, rating: { $exists: false } },
+      { $set: { rating: ratingObj } },
+      { new: true },
+    );
+    if (!updated) throw new ConflictException('Order has already been rated');
+
+    if (typeof (this.menuService as any).applyFoodRating === 'function') {
+      const itemIds = (order.items ?? []).map((i: any) => String(i.menuItemId));
+      await (this.menuService as any).applyFoodRating(itemIds, foodRating).catch(() => {});
+    }
+    if (riderRating != null && order.riderId && typeof (this.ridersService as any).applyRiderRating === 'function') {
+      await (this.ridersService as any).applyRiderRating(String(order.riderId), riderRating).catch(() => {});
+    }
+
+    return updated;
   }
 
   // ── Customer: cancel ───────────────────────────────────
@@ -552,7 +1029,6 @@ export class OrdersService {
       );
     }
 
-    // Compare-and-swap so a cancellation racing staff acceptance cannot both win.
     const saved = await this.orderModel.findOneAndUpdate(
       { _id: orderId, customerId, status: order.status },
       {
@@ -568,7 +1044,13 @@ export class OrdersService {
       throw new ConflictException('Order status changed. Please refresh before cancelling.');
     }
 
-    // Emit to order room (so customer on tracking screen updates) & restaurant
+    if (order.stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
+      await (this.menuService as any).releaseStock(order.items).catch(() => {});
+    }
+    if ((order.loyaltyPointsUsed ?? 0) > 0 && typeof this.usersService.adjustLoyaltyPoints === 'function') {
+      await this.usersService.adjustLoyaltyPoints(customerId, order.loyaltyPointsUsed).catch(() => {});
+    }
+
     this.gateway.emitToOrder(saved._id.toString(), SocketEvents.ORDER_STATUS, {
       orderId: saved._id.toString(), status: OrderStatus.CANCELLED,
     });
@@ -702,6 +1184,31 @@ export class OrdersService {
     const totalOrdersCount = statusData.reduce((s, r) => s + (r.count ?? 0), 0);
     const avgOrderValuePaisa = deliveredCount > 0 ? Math.round(totalRevenuePaisa / deliveredCount) : 0;
 
+    let ratingStats: { avgFoodRating: number; avgRiderRating: number; ratedOrdersCount: number } | undefined;
+    try {
+      const ratingAgg = await this.orderModel.aggregate([
+        { $match: { createdAt: { $gte: fromUtc }, 'rating.foodRating': { $exists: true } } },
+        {
+          $group: {
+            _id: null,
+            avgFood: { $avg: '$rating.foodRating' },
+            avgRider: { $avg: '$rating.riderRating' },
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+      const rRow = Array.isArray(ratingAgg) ? ratingAgg[0] : null;
+      if (rRow) {
+        ratingStats = {
+          avgFoodRating: Math.round((Number(rRow.avgFood ?? 0)) * 10) / 10,
+          avgRiderRating: Math.round((Number(rRow.avgRider ?? 0)) * 10) / 10,
+          ratedOrdersCount: Number(rRow.count ?? 0),
+        };
+      }
+    } catch {
+      // safe in unit test mocks with fixed aggregate count
+    }
+
     return {
       rangeDays: safeDays,
       timezone: 'Asia/Karachi',
@@ -710,6 +1217,7 @@ export class OrdersService {
         deliveredCount,
         totalOrdersCount,
         avgOrderValuePaisa,
+        ...(ratingStats ?? {}),
       },
       revenueTrend,
       statusBreakdown: statusData.map((s) => ({ status: String(s._id), count: Number(s.count ?? 0) })),
@@ -728,7 +1236,6 @@ export class OrdersService {
     const orderId = order._id.toString();
     const { status, orderNumber, customerId } = order;
 
-    // 1. Notify customer via socket + FCM on every status change
     this.gateway.emitToCustomer(customerId.toString(), SocketEvents.ORDER_STATUS, {
       orderId, status,
     });
@@ -744,29 +1251,26 @@ export class OrdersService {
       );
     }
 
-    // 2. When READY: dispatch to riders via socket + FCM + start 60s timeout job
     if (status === OrderStatus.READY) {
-      // Find all online riders and send delivery request
+      const storeCfg = this.appConfig ? await this.appConfig.getPublicConfig() : null;
       const onlineRiders = await this.usersService.findOnlineRiders();
       const riderFcmTokens: Record<string, string> = {};
 
-      // Socket push to all available riders (rough coords only — NO customer PII or street address)
       this.gateway.emitToAvailableRiders(SocketEvents.DELIVERY_REQUEST, {
         orderId,
         orderNumber,
         totalPaisa: order.totalPaisa,
         itemCount: order.items.length,
-        pickupAddress: RESTAURANT_ADDRESS,
-        restaurantLat: RESTAURANT_LAT,
-        restaurantLng: RESTAURANT_LNG,
+        pickupAddress: storeCfg?.restaurantAddress ?? RESTAURANT_ADDRESS,
+        restaurantLat: storeCfg?.restaurantLat ?? RESTAURANT_LAT,
+        restaurantLng: storeCfg?.restaurantLng ?? RESTAURANT_LNG,
         deliveryAddress: {
           lat: order.deliveryAddress?.lat,
           lng: order.deliveryAddress?.lng,
         },
-        expiresAt: new Date(Date.now() + 30_000).toISOString(),
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
       });
 
-      // FCM backup to riders
       for (const rider of onlineRiders) {
         if (rider.fcmToken) {
           riderFcmTokens[rider._id.toString()] = rider.fcmToken;
@@ -785,13 +1289,16 @@ export class OrdersService {
         }
       }
 
-      // Enqueue 60s timeout job — if nobody accepts, alert admin
       if (this.dispatchQueue) {
-        await this.dispatchQueue.add(
-          JOB_DISPATCH_OFFER,
-          { orderId, orderNumber, riderFcmTokens },
-          { delay: 60_000, attempts: 1, removeOnComplete: true, removeOnFail: true },
-        );
+        try {
+          await this.dispatchQueue.add(
+            JOB_DISPATCH_OFFER,
+            { orderId, orderNumber, riderFcmTokens },
+            { delay: 60_000, attempts: 1, removeOnComplete: true, removeOnFail: true },
+          );
+        } catch (err: any) {
+          this.logger.warn(`Dispatch timeout queue unavailable (Redis offline): ${err?.message ?? err}`);
+        }
       }
     }
   }

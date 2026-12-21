@@ -17,4 +17,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./money"), exports);
 __exportStar(require("./date"), exports);
 __exportStar(require("./restaurant"), exports);
+__exportStar(require("./phone"), exports);
+__exportStar(require("./semver"), exports);
 //# sourceMappingURL=index.js.map

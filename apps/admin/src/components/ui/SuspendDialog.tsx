@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Icon } from '@/components/Icon';
 
 interface SuspendDialogProps {
@@ -19,6 +19,12 @@ export function SuspendDialog({
   loading = false,
 }: SuspendDialogProps) {
   const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setReason('');
+    }
+  }, [isOpen, isCurrentlySuspended]);
 
   if (!isOpen) return null;
 

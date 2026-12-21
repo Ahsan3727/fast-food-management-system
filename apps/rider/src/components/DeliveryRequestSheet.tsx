@@ -69,21 +69,22 @@ export function DeliveryRequestSheet({
     }
   }, []);
 
-  // 30-second countdown timer
+  // 30-second countdown timer (pure state decrement)
   useEffect(() => {
     const interval = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          onDecline('expired');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft(prev => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [onDecline]);
+  }, []);
+
+  const expiredTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (timeLeft === 0 && !expiredTriggeredRef.current) {
+      expiredTriggeredRef.current = true;
+      onDecline('expired');
+    }
+  }, [timeLeft, onDecline]);
 
   // Circular timer SVG parameters
   const strokeWidth = 3.5;

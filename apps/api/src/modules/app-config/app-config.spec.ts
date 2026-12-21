@@ -11,7 +11,7 @@ describe('GET /app-config numbers', () => {
     if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
   }));
 
-  const config = () => new AppConfigController().getConfig();
+  const config = () => new AppConfigController().getConfig() as Record<string, any>;
 
   it('returns the documented defaults when nothing is configured', () => {
     expect(config()).toMatchObject({

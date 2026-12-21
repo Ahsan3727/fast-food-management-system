@@ -92,6 +92,26 @@ export function OrderTicket({
         <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.3, color: 'var(--text-subtle)' }}>
           {itemsSummary}
         </div>
+        {order.notes && (
+          <div
+            style={{
+              marginTop: 4,
+              fontSize: 11,
+              fontWeight: 600,
+              color: 'var(--warning)',
+              background: 'var(--warning-bg)',
+              padding: '2px 6px',
+              borderRadius: 'var(--r-xs)',
+              display: 'inline-block',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Note: {order.notes}
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border)' }}>

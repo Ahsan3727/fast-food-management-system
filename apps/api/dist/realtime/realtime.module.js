@@ -11,14 +11,17 @@ const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
 const realtime_gateway_1 = require("./realtime.gateway");
 const auth_module_1 = require("../modules/auth/auth.module");
+const users_module_1 = require("../modules/users/users.module");
 const order_schema_1 = require("../modules/orders/order.schema");
 let RealtimeModule = class RealtimeModule {
 };
 exports.RealtimeModule = RealtimeModule;
 exports.RealtimeModule = RealtimeModule = __decorate([
+    (0, common_1.Global)(),
     (0, common_1.Module)({
         imports: [
             auth_module_1.AuthModule,
+            users_module_1.UsersModule,
             mongoose_1.MongooseModule.forFeature([{ name: order_schema_1.Order.name, schema: order_schema_1.OrderSchema }]),
         ],
         providers: [realtime_gateway_1.RealtimeGateway],

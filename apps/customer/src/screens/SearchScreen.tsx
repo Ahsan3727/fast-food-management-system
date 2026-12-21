@@ -6,8 +6,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
+import { QK } from '@/api/queryKeys';
 import { formatMoneyCompact } from '@fastfood/utils';
 import AppNav from '@/components/AppNav';
+import CartBar from '@/components/CartBar';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Icon } from '@/components/Icon';
 import { SkeletonRow } from '@/components/Skeleton';
 import { ItemDetailSheet } from './ItemDetailSheet';
@@ -53,8 +56,8 @@ export default function SearchScreen() {
     }
   }, [debounced]);
 
-  const { data: results = [], isFetching } = useQuery<MenuItem[]>({
-    queryKey: ['search', debounced],
+  const { data: results = [], isFetching, isError, refetch } = useQuery<MenuItem[]>({
+    queryKey: QK.search(debounced),
     queryFn:  () =>
       debounced.length >= 2
         ? api.get(`/menu/search?q=${encodeURIComponent(debounced)}`).then(r => r.data)
@@ -65,11 +68,12 @@ export default function SearchScreen() {
 
   const showRecent  = q.trim().length === 0 && recent.length > 0;
   const showPrompt  = q.trim().length === 0 && recent.length === 0;
-  const showEmpty   = !isFetching && debounced.length >= 2 && results.length === 0;
-  const showResults = !isFetching && results.length > 0;
+  const showEmpty   = !isFetching && !isError && debounced.length >= 2 && results.length === 0;
+  const showResults = !isFetching && !isError && results.length > 0;
 
   return (
     <div className={styles.page}>
+      <ConnectionBanner />
 
       {/* ── Search header ── */}
       <div className={styles.header}>
@@ -104,6 +108,30 @@ export default function SearchScreen() {
 
       {/* ── Body ── */}
       <div className={styles.body}>
+
+        {/* Body bottom space for CartBar */}
+        {isError && (
+          <div className={styles.emptyState}>
+            <p className={styles.emptyTitle}>Search failed</p>
+            <p className={styles.emptyText}>Could not load results right now.</p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              style={{
+                marginTop: 10,
+                padding: '8px 16px',
+                borderRadius: 10,
+                border: 'none',
+                background: 'var(--action-bg)',
+                color: 'var(--action-fg)',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Loading */}
         {isFetching && (
@@ -175,14 +203,18 @@ export default function SearchScreen() {
                   {item.description && (
                     <p className={styles.resultDesc}>{item.description}</p>
                   )}
-                  {!item.isAvailable && (
+                  {(!item.isAvailable || item.stockCount === 0) && (
                     <p className={styles.soldOut}>Sold out</p>
                   )}
                 </div>
 
                 <span className={styles.resultPrice}>
                   {item.sizes?.length > 0 ? 'from ' : ''}
-                  {formatMoneyCompact(item.basePrice)}
+                  {formatMoneyCompact(
+                    item.sizes?.length > 0
+                      ? Math.min(item.basePrice, ...item.sizes.map((s) => s.price))
+                      : item.basePrice,
+                  )}
                 </span>
               </button>
             ))}
@@ -201,6 +233,7 @@ export default function SearchScreen() {
         )}
       </div>
 
+      <CartBar />
       <AppNav active="menu" />
 
       {/* In-place detail sheet — same as MenuScreen */}

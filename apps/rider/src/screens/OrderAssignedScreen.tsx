@@ -1,19 +1,32 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { useRiderAuthStore } from '@/store/auth.store';
-import { SocketEvents, OrderStatus } from '@fastfood/shared-types';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { OrderStatus } from '@fastfood/shared-types';
 import { formatMoneyCompact, RESTAURANT_ADDRESS, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
-import api, { SOCKET_URL } from '@/lib/api';
+import api from '@/lib/api';
+import { startLocationTracking, stopLocationTracking } from '@/lib/location';
+import { joinOrderRoom, emitRiderLocation } from '@/lib/socket';
+import { openUrl, googleMapsDirectionsUrl } from '@/lib/platform';
 import { Icon } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import RiderBottomNav from '@/components/RiderBottomNav';
 import { SlideToConfirm } from '@/components/SlideToConfirm';
 import { DeliveryOtpInput } from '@/components/DeliveryOtpInput';
 import toast from 'react-hot-toast';
 import L from 'leaflet';
+
+function MapFitBounds({ points }: { points: [number, number][] }) {
+  const map = useMap();
+  const key = points.map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('|');
+  useEffect(() => {
+    if (points.length >= 2) {
+      map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 15 });
+    }
+  }, [map, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 const restaurantIcon = L.divIcon({
   html: '<div class="ff-map-marker ff-map-marker--store" aria-hidden="true">🏪</div>',
@@ -41,9 +54,8 @@ const FAILED_REASONS = [
 export default function OrderAssignedScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { accessToken } = useRiderAuthStore();
   const queryClient = useQueryClient();
-  const socketRef = useRef<Socket | null>(null);
+  const lastEmitRef = useRef(0);
 
   const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -53,10 +65,22 @@ export default function OrderAssignedScreen() {
   const [showFailedModal, setShowFailedModal] = useState(false);
   const [failedReason, setFailedReason] = useState(FAILED_REASONS[0]);
 
-  const { data: order, refetch } = useQuery({
+  const { data: appConfig } = useQuery<any>({
+    queryKey: ['app-config'],
+    queryFn: () => api.get('/app-config').then((r) => r.data),
+    staleTime: 5 * 60_000,
+  });
+
+  const {
+    data: order,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['order', id],
-    queryFn: () => api.get(`/orders/${id}`).then(r => r.data),
-    refetchInterval: 10000,
+    queryFn: () => api.get(`/orders/${id}`).then((r) => r.data),
+    enabled: Boolean(id),
+    refetchInterval: 10_000,
   });
 
   // Pre-fill cash collected with order total if not edited
@@ -64,58 +88,39 @@ export default function OrderAssignedScreen() {
     if (order?.totalPaisa && !cashCollected) {
       setCashCollected(String((order.totalPaisa / 100).toFixed(0)));
     }
-  }, [order?.totalPaisa]); // eslint-disable-line
+  }, [order?.totalPaisa]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Emit rider live GPS coordinates every 4s
+  // Join order room on mount & reconnect, and stream background GPS while order is active
+  const isOrderActive = Boolean(
+    order &&
+      [OrderStatus.RIDER_ASSIGNED, OrderStatus.PICKED_UP].includes(order.status),
+  );
+
   useEffect(() => {
-    if (!accessToken || !id) return;
+    if (!id) return;
+    joinOrderRoom(id);
+    const onReconnect = () => joinOrderRoom(id);
+    window.addEventListener('ff:socket-reconnect', onReconnect);
+    return () => window.removeEventListener('ff:socket-reconnect', onReconnect);
+  }, [id]);
 
-    const socket = io(SOCKET_URL, {
-      auth: { token: accessToken },
-      transports: ['websocket'],
-    });
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      socket.emit('join:order', { orderId: id });
-    });
-
-    socket.on(SocketEvents.ORDER_STATUS, (payload: { orderId?: string; status?: string }) => {
-      if (payload?.orderId && payload.orderId !== id) return;
-      if (payload?.status === OrderStatus.CANCELLED) {
-        queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
-        toast.error('Order was cancelled by the restaurant');
-        navigate('/', { replace: true });
-      } else {
-        refetch();
-      }
-    });
-
-    let watchId: number | null = null;
-    let lastEmit = 0;
-
-    if ('geolocation' in navigator) {
-      watchId = navigator.geolocation.watchPosition(
-        pos => {
-          const now = Date.now();
-          if (now - lastEmit < 4000) return;
-          lastEmit = now;
-          socket.emit(SocketEvents.RIDER_LOCATION_EMIT, {
-            orderId: id,
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-          });
-        },
-        err => console.warn('Geolocation:', err),
-        { enableHighAccuracy: true, maximumAge: 3000 }
-      );
+  useEffect(() => {
+    if (!id || !isOrderActive) {
+      void stopLocationTracking();
+      return;
     }
 
+    void startLocationTracking(id, (lat, lng) => {
+      const now = Date.now();
+      if (now - lastEmitRef.current < 4000) return;
+      lastEmitRef.current = now;
+      emitRiderLocation(id, lat, lng);
+    });
+
     return () => {
-      socket.disconnect();
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      void stopLocationTracking();
     };
-  }, [accessToken, id]);
+  }, [id, isOrderActive]);
 
   const markPickedUp = async () => {
     setPickingUp(true);
@@ -180,7 +185,7 @@ export default function OrderAssignedScreen() {
     }
   };
 
-  if (!order) {
+  if (isLoading) {
     return (
       <div
         style={{
@@ -197,9 +202,32 @@ export default function OrderAssignedScreen() {
     );
   }
 
-  const dropLat = order.deliveryAddress?.lat ?? RESTAURANT_LAT;
-  const dropLng = order.deliveryAddress?.lng ?? RESTAURANT_LNG;
+  if (isError || !order) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--bg)', color: 'var(--text)', textAlign: 'center' }}>
+        <p style={{ marginBottom: 14, color: 'var(--text-muted)' }}>Could not load delivery assignment.</p>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button type="button" onClick={() => void refetch()} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: 'var(--action-bg)', color: 'var(--action-fg)', fontWeight: 700, cursor: 'pointer' }}>
+            Retry
+          </button>
+          <button type="button" onClick={() => navigate('/', { replace: true })} style={{ padding: '10px 18px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer' }}>
+            Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const restLat = appConfig?.restaurantLat ?? RESTAURANT_LAT;
+  const restLng = appConfig?.restaurantLng ?? RESTAURANT_LNG;
+  const restAddress = appConfig?.restaurantAddress || RESTAURANT_ADDRESS;
+  const restName = appConfig?.restaurantName || 'FastFood Kitchen';
+  const dropLat = order.deliveryAddress?.lat ?? restLat;
+  const dropLng = order.deliveryAddress?.lng ?? restLng;
   const isPickedUp = order.status === OrderStatus.PICKED_UP;
+  const isTerminal = ![OrderStatus.RIDER_ASSIGNED, OrderStatus.PICKED_UP].includes(order.status);
+  const cashEnteredPaisa = Math.round((parseFloat(cashCollected || '0') || 0) * 100);
+  const cashMismatch = isPickedUp && cashCollected.trim() !== '' && cashEnteredPaisa !== order.totalPaisa;
 
   return (
     <div
@@ -270,7 +298,7 @@ export default function OrderAssignedScreen() {
           }}
         >
           <MapContainer
-            center={[RESTAURANT_LAT, RESTAURANT_LNG]}
+            center={[restLat, restLng]}
             zoom={13}
             style={{ height: '100%', width: '100%' }}
             zoomControl={false}
@@ -279,8 +307,9 @@ export default function OrderAssignedScreen() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution="&copy; OpenStreetMap"
             />
-            <Marker position={[RESTAURANT_LAT, RESTAURANT_LNG]} icon={restaurantIcon}>
-              <Popup>Pickup: FastFood Kitchen</Popup>
+            <MapFitBounds points={[[restLat, restLng], [dropLat, dropLng]]} />
+            <Marker position={[restLat, restLng]} icon={restaurantIcon}>
+              <Popup>Pickup: {restName}</Popup>
             </Marker>
             <Marker position={[dropLat, dropLng]} icon={dropIcon}>
               <Popup>Drop: Customer</Popup>
@@ -292,7 +321,7 @@ export default function OrderAssignedScreen() {
               position: 'absolute',
               top: 10,
               left: 10,
-              zIndex: 1,
+              zIndex: 450,
               background: 'var(--toast-bg)',
               color: 'var(--toast-fg)',
               padding: '4px 10px',
@@ -312,9 +341,59 @@ export default function OrderAssignedScreen() {
                 background: 'var(--ok)',
               }}
             />
-            {isPickedUp ? 'Heading to Customer Drop' : 'Heading to Kitchen Pickup'}
+            {isTerminal
+              ? `Order ${String(order.status).replace(/_/g, ' ')}`
+              : isPickedUp
+                ? 'Heading to Customer Drop'
+                : 'Heading to Kitchen Pickup'}
           </div>
+
+          {!isTerminal && (
+            <button
+              type="button"
+              onClick={() => void openUrl(googleMapsDirectionsUrl(isPickedUp ? dropLat : restLat, isPickedUp ? dropLng : restLng))}
+              style={{
+                position: 'absolute',
+                bottom: 10,
+                right: 10,
+                zIndex: 450,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                borderRadius: 10,
+                border: 'none',
+                background: 'var(--action-bg)',
+                color: 'var(--action-fg)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: 'var(--shadow-2)',
+              }}
+            >
+              <Icon name="nav" size={14} />
+              <span>Navigate</span>
+            </button>
+          )}
         </div>
+
+        {/* Special Order Notes Banner */}
+        {order.notes && (
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: 12,
+              background: 'var(--warn-bg)',
+              border: '1px solid var(--warn)',
+              color: 'var(--warn)',
+              fontSize: 13,
+              fontWeight: 600,
+              marginBottom: 16,
+            }}
+          >
+            Note: {order.notes}
+          </div>
+        )}
 
         {/* Phase 1: Restaurant Pickup Information */}
         {!isPickedUp && (
@@ -331,10 +410,10 @@ export default function OrderAssignedScreen() {
               Pickup Location
             </div>
             <h2 style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 2px', color: 'var(--text)' }}>
-              FastFood Kitchen
+              {restName}
             </h2>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 12px' }}>
-              {RESTAURANT_ADDRESS}
+              {restAddress}
             </p>
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
@@ -345,19 +424,22 @@ export default function OrderAssignedScreen() {
                 <div
                   key={i}
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 13,
-                    color: 'var(--text)',
                     padding: '4px 0',
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>
-                    {item.quantity}x {item.name}
-                  </span>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    {item.sizeLabel ? `(${item.sizeLabel})` : ''}
-                  </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text)' }}>
+                    <span style={{ fontWeight: 600 }}>
+                      {item.quantity}x {item.nameSnapshot || item.name}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {item.sizeLabel ? `(${item.sizeLabel})` : ''}
+                    </span>
+                  </div>
+                  {Array.isArray(item.addOns) && item.addOns.length > 0 && (
+                    <div style={{ fontSize: 11, color: 'var(--text-subtle)', paddingLeft: 14 }}>
+                      + {item.addOns.map((a: any) => (typeof a === 'string' ? a : a?.label || a?.name || '')).filter(Boolean).join(', ')}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -481,7 +563,7 @@ export default function OrderAssignedScreen() {
                     width: '100%',
                     height: 48,
                     borderRadius: 10,
-                    border: '1.5px solid var(--border-strong)',
+                    border: `1.5px solid ${cashMismatch ? 'var(--warn)' : 'var(--border-strong)'}`,
                     background: 'var(--bg-surface)',
                     color: 'var(--text)',
                     fontSize: 16,
@@ -489,6 +571,11 @@ export default function OrderAssignedScreen() {
                     padding: '0 14px',
                   }}
                 />
+                {cashMismatch && (
+                  <p style={{ fontSize: 12, color: 'var(--warn)', fontWeight: 600, margin: '6px 0 0' }}>
+                    Differs from expected {formatMoneyCompact(order.totalPaisa)} — discrepancy will be logged.
+                  </p>
+                )}
               </div>
             </div>
           </>
@@ -507,7 +594,25 @@ export default function OrderAssignedScreen() {
           boxShadow: 'var(--shadow-nav)',
         }}
       >
-        {!isPickedUp ? (
+        {isTerminal ? (
+          <button
+            type="button"
+            onClick={() => navigate('/', { replace: true })}
+            style={{
+              width: '100%',
+              height: 48,
+              borderRadius: 12,
+              border: 'none',
+              background: 'var(--action-bg)',
+              color: 'var(--action-fg)',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Back to Dispatch Dashboard
+          </button>
+        ) : !isPickedUp ? (
           <SlideToConfirm
             label="Slide to Confirm Pickup"
             onConfirm={markPickedUp}
@@ -546,6 +651,8 @@ export default function OrderAssignedScreen() {
           </>
         )}
       </div>
+
+      <RiderBottomNav active="jobs" hasActiveJob={!isTerminal} />
 
       {/* Reason-Gated Delivery Failed Modal */}
       {showFailedModal && (

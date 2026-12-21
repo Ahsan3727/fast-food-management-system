@@ -18,9 +18,7 @@ exports.ORDER_TRANSITIONS = {
         { to: shared_types_1.OrderStatus.CANCELLED, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
     ],
     [shared_types_1.OrderStatus.READY]: [
-        // RIDER_ASSIGNED is intentionally NOT reachable through the generic
-        // transition endpoint: rider assignment must be atomic and also set
-        // riderId. Use POST /orders/:id/accept (rider) or /assign-rider (staff).
+        // RIDER_ASSIGNED uses atomic POST /orders/:id/accept or /assign-rider
         { to: shared_types_1.OrderStatus.CANCELLED, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
     ],
     [shared_types_1.OrderStatus.RIDER_ASSIGNED]: [
@@ -29,6 +27,10 @@ exports.ORDER_TRANSITIONS = {
     ],
     [shared_types_1.OrderStatus.PICKED_UP]: [
         { to: shared_types_1.OrderStatus.DELIVERY_FAILED, roles: [shared_types_1.Role.RIDER] },
+    ],
+    [shared_types_1.OrderStatus.DELIVERY_FAILED]: [
+        { to: shared_types_1.OrderStatus.READY, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
+        { to: shared_types_1.OrderStatus.CANCELLED, roles: [shared_types_1.Role.ADMIN, shared_types_1.Role.STAFF] },
     ],
 };
 function canTransition(from, to, role) {

@@ -33,41 +33,54 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Refresh token on 401 + retry once
-let isRefreshing = false;
-let refreshQueue: Array<(token: string) => void> = [];
+// Single-flight refresh token promise shared by boot and 401 interceptor
+let refreshPromise: Promise<string> | null = null;
+
+export async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) return refreshPromise;
+
+  const { refreshToken, setTokens, logout } = useAuthStore.getState();
+  if (!refreshToken) {
+    logout();
+    return Promise.reject(new Error('No refresh token available'));
+  }
+
+  refreshPromise = axios
+    .post(`${BASE_URL}/auth/refresh`, { refreshToken })
+    .then(({ data }) => {
+      setTokens(data.accessToken, data.refreshToken);
+      return data.accessToken as string;
+    })
+    .catch((err) => {
+      logout();
+      throw err;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
 
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
-    const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+    const original = error.config as (typeof error.config & { _retry?: boolean }) | undefined;
+    const url = original?.url ?? '';
+    const isAuthEndpoint =
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/guest') ||
+      url.includes('/auth/otp/');
+
+    if (error.response?.status === 401 && original && !original._retry && !isAuthEndpoint) {
       original._retry = true;
-
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          refreshQueue.push((token) => {
-            original.headers.Authorization = `Bearer ${token}`;
-            resolve(api(original));
-          });
-        });
-      }
-
-      isRefreshing = true;
-      const { refreshToken, setTokens, logout } = useAuthStore.getState();
-
       try {
-        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
-        setTokens(data.accessToken, data.refreshToken);
-        refreshQueue.forEach((cb) => cb(data.accessToken));
-        refreshQueue = [];
-        original.headers.Authorization = `Bearer ${data.accessToken}`;
+        const token = await refreshAccessToken();
+        original.headers = original.headers ?? {};
+        original.headers.Authorization = `Bearer ${token}`;
         return api(original);
-      } catch {
-        logout();
-        return Promise.reject(error);
-      } finally {
-        isRefreshing = false;
+      } catch (refreshErr) {
+        return Promise.reject(refreshErr);
       }
     }
     return Promise.reject(error);

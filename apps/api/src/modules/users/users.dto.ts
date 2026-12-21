@@ -1,4 +1,17 @@
-import { IsString, IsOptional, IsEmail, MinLength, MaxLength, IsNumber, IsBoolean, IsIn, IsInt, Min } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEmail,
+  MinLength,
+  MaxLength,
+  IsNumber,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  Min,
+  IsLatitude,
+  IsLongitude,
+} from 'class-validator';
 import { Role } from '@fastfood/shared-types';
 
 export class UpdateProfileDto {
@@ -18,18 +31,37 @@ export class UpdateProfileDto {
 }
 
 export class UpdateAddressDto {
+  @IsOptional()
   @IsString()
+  @MaxLength(40)
+  id?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  label?: string;
+
+  @IsString()
+  @MinLength(3)
+  @MaxLength(200)
   addressLine!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   landmark?: string;
 
+  @IsLatitude()
   @IsNumber()
   lat!: number;
 
+  @IsLongitude()
   @IsNumber()
   lng!: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
 }
 
 export class UpdateFcmTokenDto {
@@ -81,4 +113,16 @@ export class CreateStaffDto {
   @IsInt()
   @Min(0)
   fixedSalaryPaisa?: number;
+}
+
+export class BlockPhoneDto {
+  @IsString()
+  @MinLength(7)
+  @MaxLength(20)
+  phone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reason?: string;
 }

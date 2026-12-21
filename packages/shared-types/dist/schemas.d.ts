@@ -52,9 +52,13 @@ export declare const MenuItemSchema: z.ZodObject<{
     description: z.ZodOptional<z.ZodString>;
     categoryId: z.ZodString;
     basePrice: z.ZodNumber;
-    image: z.ZodOptional<z.ZodString>;
+    image: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     emoji: z.ZodOptional<z.ZodString>;
     isAvailable: z.ZodBoolean;
+    stockCount: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    prepTimeMinutes: z.ZodOptional<z.ZodNumber>;
+    ratingAvg: z.ZodOptional<z.ZodNumber>;
+    ratingCount: z.ZodOptional<z.ZodNumber>;
     sizes: z.ZodOptional<z.ZodArray<z.ZodObject<{
         label: z.ZodString;
         price: z.ZodNumber;
@@ -82,8 +86,12 @@ export declare const MenuItemSchema: z.ZodObject<{
     basePrice: number;
     isAvailable: boolean;
     description?: string | undefined;
-    image?: string | undefined;
+    image?: string | null | undefined;
     emoji?: string | undefined;
+    stockCount?: number | null | undefined;
+    prepTimeMinutes?: number | undefined;
+    ratingAvg?: number | undefined;
+    ratingCount?: number | undefined;
     sizes?: {
         label: string;
         price: number;
@@ -99,8 +107,12 @@ export declare const MenuItemSchema: z.ZodObject<{
     basePrice: number;
     isAvailable: boolean;
     description?: string | undefined;
-    image?: string | undefined;
+    image?: string | null | undefined;
     emoji?: string | undefined;
+    stockCount?: number | null | undefined;
+    prepTimeMinutes?: number | undefined;
+    ratingAvg?: number | undefined;
+    ratingCount?: number | undefined;
     sizes?: {
         label: string;
         price: number;
@@ -208,6 +220,8 @@ export declare const CreateOrderSchema: z.ZodObject<{
         method: PaymentMethod;
     }>;
     notes: z.ZodOptional<z.ZodString>;
+    promoCode: z.ZodOptional<z.ZodString>;
+    redeemPoints: z.ZodOptional<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
     items: {
         menuItemId: string;
@@ -226,6 +240,8 @@ export declare const CreateOrderSchema: z.ZodObject<{
         method: PaymentMethod;
     };
     notes?: string | undefined;
+    promoCode?: string | undefined;
+    redeemPoints?: number | undefined;
 }, {
     items: {
         menuItemId: string;
@@ -244,6 +260,8 @@ export declare const CreateOrderSchema: z.ZodObject<{
         method: PaymentMethod;
     };
     notes?: string | undefined;
+    promoCode?: string | undefined;
+    redeemPoints?: number | undefined;
 }>;
 export declare const OrderSummarySchema: z.ZodObject<{
     _id: z.ZodString;

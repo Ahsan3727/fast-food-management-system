@@ -224,9 +224,11 @@ export default function MenuScreen() {
       setSelectedItem(item);
       return;
     }
-    if (!item.isAvailable) return;
-    if ((cartCounts.get(item._id) ?? 0) >= MAX_LINE_QTY) {
-      toast(`You can order up to ${MAX_LINE_QTY} of one item`);
+    const maxAllowed =
+      item.stockCount != null ? Math.min(MAX_LINE_QTY, Math.max(0, item.stockCount)) : MAX_LINE_QTY;
+    if (!item.isAvailable || maxAllowed === 0) return;
+    if ((cartCounts.get(item._id) ?? 0) >= maxAllowed) {
+      toast(`Only ${maxAllowed} allowed for this item`);
       return;
     }
     await lightHaptic();
@@ -301,6 +303,20 @@ export default function MenuScreen() {
   return (
     <div className={styles.page}>
       <ConnectionBanner offlineMessage="You're offline. Showing the last menu we loaded." />
+      {config?.acceptingOrders === false && (
+        <div
+          style={{
+            padding: '8px 14px',
+            background: 'var(--bad-bg)',
+            color: 'var(--bad)',
+            fontSize: 12,
+            fontWeight: 600,
+            textAlign: 'center',
+          }}
+        >
+          {config.closedReason || 'Store is currently closed for orders'}
+        </div>
+      )}
 
       {isLaptop ? (
         <h1 className={styles.srOnly}>Menu</h1>

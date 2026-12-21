@@ -10,6 +10,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { RealtimeModule } from '../../realtime/realtime.module';
 import { UsersModule } from '../users/users.module';
 import { RidersModule } from '../riders/riders.module';
+import { PromosModule } from '../promos/promos.module';
 import { RIDER_DISPATCH_QUEUE } from '../../jobs/rider-dispatch.processor';
 
 @Module({
@@ -23,7 +24,7 @@ import { RIDER_DISPATCH_QUEUE } from '../../jobs/rider-dispatch.processor';
     RealtimeModule,
     UsersModule,
     RidersModule,
-    // BullMQ queue — Optional: if Redis isn't available the @Optional() in service prevents crash
+    PromosModule,
     BullModule.registerQueue({ name: RIDER_DISPATCH_QUEUE }),
   ],
   providers: [OrdersService],

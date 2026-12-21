@@ -40,6 +40,11 @@ export default function AnalyticsPage() {
       totalOrdersCount: number;
       avgOrderValuePaisa: number;
     };
+    ratingStats?: {
+      avgFoodRating: number;
+      avgRiderRating: number;
+      ratedOrdersCount: number;
+    };
     revenueTrend: Array<{ isoDate: string; date: string; revenuePaisa: number; orders: number }>;
     statusBreakdown: Array<{ status: string; count: number }>;
     hourlyBreakdown: Array<{ hour: string; orders: number }>;
@@ -171,6 +176,20 @@ export default function AnalyticsPage() {
             {formatMoneyCompact(avgOrderValue)}
           </div>
           <div className="stat-delta delta-up">Average revenue per basket</div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-label">Customer Rating</div>
+          <div className="stat-value" style={{ color: 'var(--warning)' }}>
+            {analytics?.ratingStats?.ratedOrdersCount
+              ? `★ ${analytics.ratingStats.avgFoodRating}`
+              : '—'}
+          </div>
+          <div className="stat-delta">
+            {analytics?.ratingStats?.ratedOrdersCount
+              ? `Rider ★ ${analytics.ratingStats.avgRiderRating} · ${analytics.ratingStats.ratedOrdersCount} reviews`
+              : 'No ratings yet'}
+          </div>
         </div>
       </div>
 
@@ -370,6 +389,35 @@ export default function AnalyticsPage() {
             )}
           </div>
         </div>
+
+        {/* Order Status Breakdown */}
+        {(analytics?.statusBreakdown?.length ?? 0) > 0 && (
+          <div className="card" style={{ padding: 'var(--space-5)' }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Order Status Breakdown</h2>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
+              Fulfillment vs cancellations across this period
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {analytics!.statusBreakdown.map((s) => (
+                <div
+                  key={s.status}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    borderRadius: 'var(--r-sm)',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: 13 }}>{s.status.replace(/_/g, ' ')}</span>
+                  <span style={{ fontWeight: 800, color: 'var(--action-bg)' }}>{s.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

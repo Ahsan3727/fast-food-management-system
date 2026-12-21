@@ -4,10 +4,12 @@
  */
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { MAX_LINE_QTY } from '@fastfood/shared-types';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
+import { useAppConfig } from '@/hooks/useAppConfig';
 import { useCartStore } from '@/store/cart.store';
 import { formatMoneyCompact, formatDateTime } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
@@ -34,15 +36,24 @@ const CANCEL_REASONS = [
 export default function OrderDetailScreen() {
   const { id }   = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const qc       = useQueryClient();
   const { addItem } = useCartStore();
+  const { data: appConfig } = useAppConfig();
 
   const [showCancel,   setShowCancel  ] = useState(false);
   const [cancelReason, setCancelReason] = useState(CANCEL_REASONS[0]);
   const [cancelling,   setCancelling  ] = useState(false);
 
-  const { data: order, isLoading } = useQuery({
-    queryKey: ['order', id],
+  const [showRate,         setShowRate        ] = useState(false);
+  const [foodRating,       setFoodRating      ] = useState(5);
+  const [riderRating,      setRiderRating     ] = useState(5);
+  const [ratingComment,    setRatingComment   ] = useState('');
+  const [submittingRating, setSubmittingRating] = useState(false);
+
+  const { data: order, isLoading, isError, refetch } = useQuery({
+    queryKey: QK.order(id ?? ''),
     queryFn:  () => api.get(`/orders/${id}`).then(r => r.data),
+    enabled: Boolean(id),
     refetchInterval: 8_000,
   });
 
@@ -62,8 +73,30 @@ export default function OrderDetailScreen() {
       </div>
     );
   }
-  if (!order) {
-    return <div className={styles.loading}>Order not found</div>;
+  if (isError || !order) {
+    return (
+      <div className={styles.loading} style={{ textAlign: 'center', paddingTop: 64 }}>
+        <p style={{ marginBottom: 14 }}>{isError ? 'Could not load order details.' : 'Order not found'}</p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          {isError && (
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: 'var(--action-bg)', color: 'var(--action-fg)', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Retry
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/orders')}
+            style={{ padding: '10px 18px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer' }}
+          >
+            Back to Orders
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const currentStepIdx = STATUS_STEPS.findIndex(s => s.key === order.status);
@@ -96,35 +129,45 @@ export default function OrderDetailScreen() {
 
     for (const item of (order.items || [])) {
       const current = menuMap.get(item.menuItemId);
-      if (!current || !current.isAvailable) {
+      if (!current || !current.isAvailable || current.stockCount === 0) {
         skippedCount++;
         toast.error(`"${item.name}" is currently unavailable and was skipped`);
         continue;
       }
 
-      // Re-calculate current unit price from active menu
+      let resolvedSize: string | undefined = item.sizeLabel ?? undefined;
       let unitPrice = current.basePrice;
-      if (item.sizeLabel) {
-        const matchingSize = current.sizes?.find((s: any) => s.label === item.sizeLabel);
+      if (resolvedSize) {
+        const matchingSize = current.sizes?.find((s: any) => s.label === resolvedSize);
         if (matchingSize) {
           unitPrice = matchingSize.price;
+        } else if (current.sizes?.length > 0) {
+          resolvedSize = current.sizes[0].label;
+          unitPrice = current.sizes[0].price;
+        } else {
+          resolvedSize = undefined;
         }
       }
+
+      const validAddOns: string[] = [];
       for (const addOnLabel of (item.addOns || [])) {
         const matchingAddon = current.addOns?.find((a: any) => a.label === addOnLabel);
         if (matchingAddon) {
+          validAddOns.push(matchingAddon.label);
           unitPrice += matchingAddon.price;
         }
       }
 
+      const maxQty = current.stockCount != null ? Math.min(MAX_LINE_QTY, current.stockCount) : MAX_LINE_QTY;
       addItem({
         menuItemId:     current._id,
         name:           current.name,
         image:          current.image ?? undefined,
-        sizeLabel:      item.sizeLabel ?? undefined,
-        addOns:         item.addOns || [],
+        emoji:          current.emoji ?? undefined,
+        sizeLabel:      resolvedSize,
+        addOns:         validAddOns,
         unitPricePaisa: unitPrice,
-        quantity:       item.quantity || 1,
+        quantity:       Math.min(item.quantity || 1, Math.max(1, maxQty)),
       });
       addedCount++;
     }
@@ -146,6 +189,8 @@ export default function OrderDetailScreen() {
     setCancelling(true);
     try {
       await api.post(`/orders/${id}/cancel`, { reason: cancelReason });
+      await qc.invalidateQueries({ queryKey: QK.order(id ?? '') });
+      await qc.invalidateQueries({ queryKey: QK.myOrders });
       toast.success('Order cancelled');
       setShowCancel(false);
       navigate('/orders');
@@ -153,6 +198,27 @@ export default function OrderDetailScreen() {
       toast.error(err?.response?.data?.message ?? 'Failed to cancel order');
     } finally {
       setCancelling(false);
+    }
+  };
+
+  // ── Rate Order ───────────────────────────────────────────────────────────
+  const handleRate = async () => {
+    setSubmittingRating(true);
+    try {
+      await api.post(`/orders/${id}/rate`, {
+        foodRating,
+        riderRating: order.riderId ? riderRating : undefined,
+        comment: ratingComment.trim() || undefined,
+      });
+      await qc.invalidateQueries({ queryKey: QK.order(id ?? '') });
+      await qc.invalidateQueries({ queryKey: QK.myOrders });
+      await qc.invalidateQueries({ queryKey: QK.menu() });
+      toast.success('Thank you for your feedback!');
+      setShowRate(false);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? 'Could not submit rating');
+    } finally {
+      setSubmittingRating(false);
     }
   };
 
@@ -211,7 +277,11 @@ export default function OrderDetailScreen() {
       {isCancelled && (
         <div className={styles.cancelledBanner}>
           ❌ Order {order.status.toLowerCase().replace(/_/g, ' ')}
-          {order.cancellationReason && <p>{order.cancellationReason}</p>}
+          {(order.cancellationReason || order.rejectionReason || order.failureReason) && (
+            <p style={{ margin: '6px 0 0', fontWeight: 500, fontSize: 13 }}>
+              {order.cancellationReason || order.rejectionReason || order.failureReason}
+            </p>
+          )}
         </div>
       )}
 
@@ -248,6 +318,24 @@ export default function OrderDetailScreen() {
           <span className={styles.feeLabel}>Subtotal</span>
           <span className={styles.feeAmt}>{formatMoneyCompact(itemsTotal)}</span>
         </div>
+        {(order.discountPaisa ?? 0) > 0 && (
+          <div className={styles.feeRow}>
+            <span className={styles.feeLabel}>
+              Promo {order.promoCode ? `(${order.promoCode})` : ''}
+            </span>
+            <span className={`${styles.feeAmt} ${styles.feeFree}`}>
+              -{formatMoneyCompact(order.discountPaisa)}
+            </span>
+          </div>
+        )}
+        {(order.loyaltyDiscountPaisa ?? 0) > 0 && (
+          <div className={styles.feeRow}>
+            <span className={styles.feeLabel}>Loyalty Points</span>
+            <span className={`${styles.feeAmt} ${styles.feeFree}`}>
+              -{formatMoneyCompact(order.loyaltyDiscountPaisa)}
+            </span>
+          </div>
+        )}
         <div className={styles.feeRow}>
           <span className={styles.feeLabel}>Delivery fee</span>
           <span className={`${styles.feeAmt} ${deliveryFee === 0 ? styles.feeFree : ''}`}>
@@ -259,6 +347,44 @@ export default function OrderDetailScreen() {
           <span>{formatMoneyCompact(order.totalPaisa)}</span>
         </div>
       </div>
+
+      {/* Kitchen / Delivery Notes */}
+      {order.notes && (
+        <div className={styles.section}>
+          <p className={styles.sectionTitle}>Instructions</p>
+          <p className={styles.address}>{order.notes}</p>
+        </div>
+      )}
+
+      {/* Rating Summary / Prompt (Delivered orders) */}
+      {order.status === 'DELIVERED' && (
+        <div className={styles.section}>
+          <p className={styles.sectionTitle}>Feedback</p>
+          {order.foodRating ? (
+            <div style={{ fontSize: 14, color: 'var(--text)' }}>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                Food: {'★'.repeat(order.foodRating)}{'☆'.repeat(5 - order.foodRating)}
+                {order.riderRating
+                  ? ` · Rider: ${'★'.repeat(order.riderRating)}${'☆'.repeat(5 - order.riderRating)}`
+                  : ''}
+              </div>
+              {order.ratingComment && (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                  “{order.ratingComment}”
+                </p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={styles.trackBtn}
+              onClick={() => setShowRate(true)}
+            >
+              Rate Food & Delivery
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Delivery address */}
       <div className={styles.section}>
@@ -292,11 +418,109 @@ export default function OrderDetailScreen() {
         ) : (
           isActive && (
             <p style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', margin: '4px 0' }}>
-              Order is being prepared. To request cancellation, please contact the restaurant directly.
+              Order is being prepared. To request cancellation, please contact the restaurant
+              {appConfig?.restaurantPhone ? (
+                <> at <a href={`tel:${appConfig.restaurantPhone}`} style={{ color: 'var(--link)', fontWeight: 700 }}>{appConfig.restaurantPhone}</a></>
+              ) : ' directly'}.
             </p>
           )
         )}
       </div>
+
+      {/* ── Rate order modal ── */}
+      {showRate && (
+        <>
+          <div className={styles.scrim} onClick={() => setShowRate(false)} aria-hidden="true" />
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Rate order">
+            <div className={styles.modalHandle} />
+            <h3 className={styles.modalTitle}>Rate your order</h3>
+            <p className={styles.modalSub}>How was the food and delivery?</p>
+
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Food quality</div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setFoodRating(star)}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      border: `1.5px solid ${star <= foodRating ? 'var(--action-bg)' : 'var(--border)'}`,
+                      background: star <= foodRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
+                      color: star <= foodRating ? 'var(--action-bg)' : 'var(--text-subtle)',
+                      fontSize: 18,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {order.riderId && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Rider service</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRiderRating(star)}
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 10,
+                        border: `1.5px solid ${star <= riderRating ? 'var(--action-bg)' : 'var(--border)'}`,
+                        background: star <= riderRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
+                        color: star <= riderRating ? 'var(--action-bg)' : 'var(--text-subtle)',
+                        fontSize: 18,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <textarea
+              rows={2}
+              maxLength={300}
+              value={ratingComment}
+              onChange={(e) => setRatingComment(e.target.value)}
+              placeholder="Optional comment..."
+              style={{
+                width: '100%',
+                padding: 12,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                fontSize: 14,
+                marginBottom: 14,
+                resize: 'none',
+              }}
+            />
+
+            <button
+              className={styles.trackBtn}
+              onClick={() => void handleRate()}
+              disabled={submittingRating}
+              style={{ marginBottom: 10 }}
+            >
+              {submittingRating ? 'Submitting…' : 'Submit Rating'}
+            </button>
+            <button className={styles.keepBtn} onClick={() => setShowRate(false)}>
+              Not now
+            </button>
+          </div>
+        </>
+      )}
 
       {/* ── Cancel modal ── */}
       {showCancel && (

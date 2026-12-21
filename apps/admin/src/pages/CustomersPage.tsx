@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -13,28 +13,48 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import toast from 'react-hot-toast';
 
 export default function CustomersPage() {
+  const [tab, setTab] = useState<'customers' | 'blocked'>('customers');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const limit = 25;
   const [suspendTarget, setSuspendTarget] = useState<any | null>(null);
+  const [blockPhone, setBlockPhone] = useState('');
+  const [blockReason, setBlockReason] = useState('');
   const qc = useQueryClient();
   const { user } = useAdminStore();
   const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const {
     data: customerPage,
     isError,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.customers.all(`page-${page}`),
+    queryKey: queryKeys.customers.all(`page-${page}-${debouncedSearch}`),
     queryFn: async () => {
-      const res = await api.get(`/users?role=customer&page=${page}&limit=${limit}`);
+      const sParam = debouncedSearch ? `&search=${encodeURIComponent(debouncedSearch)}` : '';
+      const res = await api.get(`/users?role=customer&page=${page}&limit=${limit}${sParam}`);
       const items = unwrapList(res.data);
       const total = typeof res.data?.total === 'number' ? res.data.total : items.length;
       return { items, total };
     },
     staleTime: 30_000,
   });
+
+  const { data: blockedRaw } = useQuery({
+    queryKey: ['blocked-phones'],
+    queryFn: () => api.get('/users/blocked-phones').then((r) => unwrapList(r.data)),
+    enabled: tab === 'blocked',
+  });
+  const blockedPhones: any[] = unwrapList(blockedRaw);
 
   const customers: any[] = useMemo(() => customerPage?.items ?? [], [customerPage]);
   const totalCustomers = customerPage?.total ?? customers.length;
@@ -46,7 +66,7 @@ export default function CustomersPage() {
     },
     onSuccess: (_, vars) => {
       toast.success(vars.isSuspended ? 'Customer suspended' : 'Customer reactivated');
-      qc.invalidateQueries({ queryKey: queryKeys.customers.all() });
+      qc.invalidateQueries({ queryKey: ['customers'] });
       setSuspendTarget(null);
     },
     onError: (err: any) => {
@@ -54,17 +74,32 @@ export default function CustomersPage() {
     },
   });
 
-  const filtered = useMemo(() => {
-    return customers.filter((c) => {
-      if (!search.trim()) return true;
-      const term = search.toLowerCase();
-      return (
-        c.name?.toLowerCase().includes(term) ||
-        c.phone?.includes(term) ||
-        c.email?.toLowerCase().includes(term)
-      );
-    });
-  }, [customers, search]);
+  const blockMutation = useMutation({
+    mutationFn: () =>
+      api.post('/users/blocked-phones', {
+        phone: blockPhone.trim(),
+        reason: blockReason.trim() || undefined,
+      }),
+    onSuccess: () => {
+      toast.success('Phone number blocked');
+      setBlockPhone('');
+      setBlockReason('');
+      qc.invalidateQueries({ queryKey: ['blocked-phones'] });
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to block phone'),
+  });
+
+  const unblockMutation = useMutation({
+    mutationFn: (phone: string) =>
+      api.delete(`/users/blocked-phones/${encodeURIComponent(phone)}`),
+    onSuccess: () => {
+      toast.success('Phone number unblocked');
+      qc.invalidateQueries({ queryKey: ['blocked-phones'] });
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to unblock phone'),
+  });
+
+  const filtered = customers;
 
   if (isError) {
     return (
@@ -83,27 +118,143 @@ export default function CustomersPage() {
     <div className="page">
       <PageHeader
         title="Customer Directory"
-        subtitle={`Showing ${filtered.length} of ${totalCustomers} registered customers (Page ${page} of ${totalPages})`}
+        subtitle={
+          tab === 'customers'
+            ? `Showing ${filtered.length} of ${totalCustomers} registered customers (Page ${page} of ${totalPages})`
+            : `${blockedPhones.length} blocked phone numbers (COD & OTP protection)`
+        }
         actions={
-          <div style={{ position: 'relative', width: 280 }}>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, phone, email…"
-              className="input"
-              style={{ paddingLeft: 34, height: 38 }}
-            />
-            <Icon
-              name="search"
-              size={16}
-              style={{ position: 'absolute', left: 10, top: 11, color: 'var(--text-subtle)' }}
-            />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ display: 'inline-flex', background: 'var(--bg-sunken)', padding: 3, borderRadius: 'var(--r-md)', border: '1px solid var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setTab('customers')}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--r-sm)',
+                  border: 'none',
+                  background: tab === 'customers' ? 'var(--bg-surface)' : 'transparent',
+                  color: tab === 'customers' ? 'var(--text)' : 'var(--text-muted)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Customers
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('blocked')}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--r-sm)',
+                  border: 'none',
+                  background: tab === 'blocked' ? 'var(--bg-surface)' : 'transparent',
+                  color: tab === 'blocked' ? 'var(--text)' : 'var(--text-muted)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Blocked Phones
+              </button>
+            </div>
+
+            {tab === 'customers' && (
+              <div style={{ position: 'relative', width: 260 }}>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name, phone, email…"
+                  className="input"
+                  style={{ paddingLeft: 34, height: 38 }}
+                />
+                <Icon
+                  name="search"
+                  size={16}
+                  style={{ position: 'absolute', left: 10, top: 11, color: 'var(--text-subtle)' }}
+                />
+              </div>
+            )}
           </div>
         }
       />
 
-      {filtered.length === 0 ? (
+      {tab === 'blocked' ? (
+        <div className="card" style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {isAdmin && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (blockPhone.trim()) blockMutation.mutate();
+              }}
+              style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+            >
+              <input
+                className="input"
+                placeholder="Phone (e.g. 03001234567)"
+                value={blockPhone}
+                onChange={(e) => setBlockPhone(e.target.value)}
+                style={{ flex: 1, minWidth: 180 }}
+                required
+              />
+              <input
+                className="input"
+                placeholder="Reason (e.g. Repeated fake COD)"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                style={{ flex: 1.5, minWidth: 200 }}
+              />
+              <button type="submit" disabled={blockMutation.isPending} className="btn btn-danger" style={{ fontWeight: 700 }}>
+                <Icon name="shield" size={16} />
+                <span>{blockMutation.isPending ? 'Blocking…' : 'Block Phone'}</span>
+              </button>
+            </form>
+          )}
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Phone</th>
+                  <th>Reason</th>
+                  <th>Blocked At</th>
+                  {isAdmin && <th style={{ textAlign: 'right' }}>Action</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {blockedPhones.length === 0 ? (
+                  <tr>
+                    <td colSpan={isAdmin ? 4 : 3} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                      No blocked phone numbers
+                    </td>
+                  </tr>
+                ) : (
+                  blockedPhones.map((b) => (
+                    <tr key={b._id || b.phone}>
+                      <td style={{ fontWeight: 700 }}>{b.phone}</td>
+                      <td>{b.reason || '—'}</td>
+                      <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatDateTime(b.createdAt)}</td>
+                      {isAdmin && (
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => unblockMutation.mutate(b.phone)}
+                          >
+                            Unblock
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon="users"
           title="No customers found"
@@ -121,6 +272,7 @@ export default function CustomersPage() {
                   <th>Customer</th>
                   <th>Contact</th>
                   <th>Saved Address</th>
+                  <th>Loyalty</th>
                   <th>Joined Date</th>
                   <th>Status</th>
                   {isAdmin && <th style={{ textAlign: 'right' }}>Actions</th>}
@@ -177,7 +329,10 @@ export default function CustomersPage() {
                       )}
                     </td>
                     <td style={{ fontSize: 13, color: 'var(--text)', maxWidth: 220 }}>
-                      {c.address?.street || c.address?.formatted || c.address || '—'}
+                      {c.savedAddress?.addressLine || c.savedAddresses?.[0]?.addressLine || c.address?.street || '—'}
+                    </td>
+                    <td style={{ fontWeight: 700, color: 'var(--action-bg)', fontSize: 13 }}>
+                      {c.loyaltyPointsBalance ?? 0} pts
                     </td>
                     <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {formatDateTime(c.createdAt)}
