@@ -1,0 +1,24 @@
+﻿{
+  "match": "r1-m02",
+  "scores": {
+    "a008": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a014": {"correctness": 8, "completeness": 8, "specificity": 9, "robustness": 7, "clarity": 8, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "a008 fixes all received attacks and also documents two major grounded gaps a014 still misses/overstates (store config updates not pushed to customers and CartScreen Sync Cart preserving deleted/renamed sizes causing 400 Invalid size), making it more complete and reliable.",
+  "survived": [
+    "Attack 1 (loyalty redemption coerces to 1 point) - fixed with explicit UI/server mismatch and examples",
+    "Attack 2 (store:config:updated not pushed to customers) - fixed by removing false claim and documenting room/stale-cache gap",
+    "Attack 3 (desktop CartPanel bypasses cart gates) - fixed by documenting closed/unavailable/stockCount bypasses",
+    "Attack 4 (Sync Cart keeps deleted/renamed sizeLabel) - fixed by documenting preserved-size 400 failure",
+    "Attack 5 (checkout phone validation and silent name-edit failures) - fixed with concrete format/revert/validation caveats",
+    "Attack 6 (Home/tracking factual errors) - fixed for oldest-10 items, active-order strip, rider vehicle label, and terminal reasons"
+  ],
+  "standing": {
+    "a008": [],
+    "a014": [
+      "Missed/overstated: CartScreen Sync Cart still described as reconciling sizes generally but omits deleted/renamed sizeLabel causing POST /v1/orders 400 Invalid size (MAJOR, grounded in CartScreen.tsx/MenuService.validateCartAndPrice)",
+      "Missed: store:config:updated is emitted only to restaurant:main (not customers), so live store-rule changes are not pushed to customer clients (MAJOR, grounded in app-config.module.ts/realtime.gateway.ts)"
+    ]
+  }
+}

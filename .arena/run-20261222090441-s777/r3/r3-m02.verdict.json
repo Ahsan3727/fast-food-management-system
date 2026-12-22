@@ -1,0 +1,18 @@
+{
+  "match": "r3-m02",
+  "scores": {
+    "a016": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a008": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "Both fixed every attack, but a008 is factually cleaner and broader - it reports more verified real defects and never miscounts, while a016 undercounts the analytics aggregations (four vs five, orders.service.ts:1189 is the fifth) and is denser to use.",
+  "survived": [
+    "tech table lacked measurable benefit and risk",
+    "Now roadmap was a month of work",
+    "error handling and naming unreviewed",
+    "500 orders/hour stated as fact despite no load test",
+    "Dockerfile unreviewed and contradicted the Node advice",
+    "undefined 60-120 busy-peak figure"
+  ],
+  "standing": {"a016": [], "a008": []}
+}

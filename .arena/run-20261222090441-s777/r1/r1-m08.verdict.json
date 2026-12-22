@@ -1,0 +1,17 @@
+{
+  "match": "r1-m08",
+  "scores": {
+    "a011": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a007": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a011",
+  "reason": "Both revisions are complete and all attacks are handled, but a011's revised report has no verified factual errors while a007's still miscounts the unit specs (19 vs the actual 18, 6 customer vs the actual 5).",
+  "survived": [
+    "Q8 invented order-creation crash (removed, real adjacent leak reported)",
+    "C6 rider offer payload marked fixed (corrected, I14 added)",
+    "tech section missing risk for replacements (risk column added)",
+    "test-suite line count mismatch (now exact and verified)",
+    "lockfile count five vs six (corrected)"
+  ],
+  "standing": {"a011": [], "a007": []}
+}

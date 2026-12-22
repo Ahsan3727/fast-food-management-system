@@ -1,0 +1,26 @@
+﻿{
+  "match": "r1-m08",
+  "scores": {
+    "a015": {"correctness": 6, "completeness": 9, "specificity": 9, "robustness": 4, "clarity": 8, "fatal": false},
+    "a004": {"correctness": 8, "completeness": 8, "specificity": 8, "robustness": 9, "clarity": 8, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "a004 fixed its conceded attacks across the document, while a015 still claims customer live store:config:updated socket invalidation in its inventory matrix and leaves other conceded issues only partially corrected.",
+  "survived": [
+    "store-config push claim corrected to refetch-only behavior",
+    "checkout ETA corrected to exclude live queue depth",
+    "guest promo/loyalty access and sign-in handoff edge cases documented",
+    "cart sync/reorder stock and deleted-size limits documented",
+    "nav/banner/polling/deep-link gaps added",
+    "menu quick-add/busy-banner/track terminal details corrected",
+    "palette, idempotency-key, and checkout validation mismatches corrected"
+  ],
+  "standing": {
+    "a015": [
+      "MAJOR: inventory matrix still claims live store-config socket invalidation for customers (GET /v1/app-config + Socket store:config:updated)",
+      "MINOR: variant-split cart lines bypassing per-line stock checks (qty aggregated by menuItemId) not documented after concession",
+      "MINOR: ConnectionBanner described as '(all screens)' despite per-screen mounting/absence on gate/error screens"
+    ],
+    "a004": []
+  }
+}

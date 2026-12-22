@@ -1,0 +1,22 @@
+{
+  "match": "r1-m03",
+  "scores": {
+    "a001": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a008": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "Both are accurate and fixed every attack, but a008's review is more thorough at the same accuracy - more verified, actionable defects (menu add-on and size pricing, stock release re-enabling sold-out items, rider presence, socket revalidation) each with exact evidence - while a001's clear edge is its risk-annotated technology table.",
+  "survived": [
+    "fleet-capacity math missing - added Little's Law and the 5-20 rider envelope",
+    "OTP toggle left dead by the DTO fix - IN-04 now demands one source of truth",
+    "map re-fit and mobile startup unexamined - added PF-19 and PF-20",
+    "socket auth never expires - added SEC-21 with room and revalidation detail",
+    "PF-08 misread staleTime as polling - corrected to mount/focus refetch",
+    "PF-14 blamed items and statusHistory - retargeted to riders.settlements",
+    "dead-code row incomplete - added the four verified items"
+  ],
+  "standing": {
+    "a001": [],
+    "a008": []
+  }
+}

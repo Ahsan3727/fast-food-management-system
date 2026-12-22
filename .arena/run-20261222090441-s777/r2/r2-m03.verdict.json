@@ -1,0 +1,11 @@
+{
+  "match": "r2-m03",
+  "scores": {
+    "a011": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "Both are accurate and comprehensive with every attack fixed, but a016 caught the deepest money and concurrency bugs (the rider ledger booking order totals instead of cash collected, and the racy one-active-delivery guard) that a011 missed.",
+  "survived": ["push 'already integrated' claim", "Store Settings 400 gap", "input-validation gap", "load model ignored polling", "isOtpRequired mechanism"],
+  "standing": {"a011": [], "a016": []}
+}

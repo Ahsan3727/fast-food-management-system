@@ -1,0 +1,18 @@
+{
+  "match": "r1-m02",
+  "scores": {
+    "a003": {"correctness": 9, "completeness": 7, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a005": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a005",
+  "reason": "Both are accurate and fixed every attack, but a005 fully covers the requested performance dimensions (capacity model, measured bundle weights, boot path, map/tracking loop) and the technology-table risk/benefit requirement, where a003 is thin.",
+  "survived": [
+    "Performance dimensions: added the 500 orders/hour capacity model, bundle-weight table with budget, boot path, and tracking map update-loop analysis",
+    "Technology table: added a risk column with quantified benefit and cost per replacement",
+    "Top-10 #8: restated as catching the rejected transition instead of a toast that already works",
+    "IX-10: relabelled from the rider app to the customer app's TrackOrderScreen",
+    "CQ-2: corrected the function-shape guard inventory (no guards in users.service.ts)",
+    "ST-6: corrected the tracked dist file counts (188 total, 160 in apps/api)"
+  ],
+  "standing": {"a003": [], "a005": []}
+}

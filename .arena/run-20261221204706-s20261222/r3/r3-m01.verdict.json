@@ -1,0 +1,17 @@
+{
+  "match": "r3-m01",
+  "scores": {
+    "a006": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a007": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "a007 matches a006's breadth and fixes every attack, with all its concrete claims verified in code, while a006 twice misdescribes the opaque UUID refresh token as a JWT.",
+  "survived": [
+    "15 km radius/center presented as fixed (now described as configurable defaults)",
+    "stock-0/available-true trigger wording (now attributed to admin edits)",
+    "Orders nav dot cache key split (now documented)",
+    "refresh token called JWT (now opaque UUID with SHA-256 hash)",
+    "missing non-ready Menu/Search/Cart/Orders states (now a states table)"
+  ],
+  "standing": {"a006": [], "a007": []}
+}

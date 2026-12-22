@@ -1,0 +1,11 @@
+{
+  "match": "r2-m01",
+  "scores": {
+    "a009": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a008": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "Both reports are complete and well evidenced, but after checking the claims against the code a008 had no verifiable errors while a009 kept two wrong details in PF-11 (orders.service.ts:714-725 emits four ORDER_STATUS events, not three, and AdminLayout.tsx:239-242 is the rider-status handler, not a per-tick invalidation), so a008 edges it on correctness.",
+  "survived": ["fleet-map evidence attack (text misattributed, not in a008's report)", "ORDER_STATUS triple-count attack (text misattributed, not in a008's report)", "rider capacity range attack (15-60 at conservative rate now stated)"],
+  "standing": {"a009": [], "a008": []}
+}

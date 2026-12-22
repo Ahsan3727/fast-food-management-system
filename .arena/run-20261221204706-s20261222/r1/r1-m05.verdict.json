@@ -1,0 +1,25 @@
+{
+  "match": "r1-m05",
+  "scores": {
+    "a007": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false},
+    "a009": {"correctness": 6, "completeness": 8, "specificity": 8, "robustness": 6, "clarity": 8, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "a007 fixed all seven attacks and stayed code-accurate, while a009 still falsely claims customers receive live store:config:updated pushes despite the server emitting them only to restaurant:main and omits several code-grounded cautions a007 documents.",
+  "survived": [
+    "Attack 1 (store config socket scope): fixed to note emitToRestaurant/restaurant:main only and stale config behavior",
+    "Attack 2 (loyalty earn formula): fixed to paisa-based formula with loyaltyPointValuePaisa and concrete example",
+    "Attack 3 (checkout pin >15km UI): fixed to describe green pin-set readout and submit-time rejection/rounding edge",
+    "Attack 4 (sold-out visibility): fixed to document stockCount==0/isAvailable mismatch on /menu and search filtering",
+    "Attack 5 (/menu/:id double navigate/error states): fixed to document double navigate(-1), direct-tab, and missing retry/banner",
+    "Attack 6 (layout/nav scope): fixed CartBar/CartPanel scope, cat deep-link behavior, and hidden phone row secondary text",
+    "Attack 7 (checkout identity bugs): fixed to document unsigned name patch and GuestSignInModal stale overwrite cases"
+  ],
+  "standing": {
+    "a007": [],
+    "a009": [
+      "Major (unraised): claims authenticated Socket.IO pushes store:config:updated to customers, but AppConfigService emits only to restaurant:main (ADMIN/STAFF) so customer sockets never receive it",
+      "Minor (unraised): omits checkout out-of-radius green Pin-set UX/rounding nuance and several identity/menu-detail sold-out cautions documented by a007"
+    ]
+  }
+}

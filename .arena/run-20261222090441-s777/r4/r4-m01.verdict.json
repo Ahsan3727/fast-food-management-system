@@ -1,0 +1,11 @@
+{
+  "match": "r4-m01",
+  "scores": {
+    "a008": {"correctness": 9, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false},
+    "a015": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "Both are accurate and fixed every attack, but a015 caught the live credentials committed inside the tracked release archive and the admin-mutable 15 km rule that a008 missed, outweighing a008's unique catch of the non-atomic rider accept race and socket privilege staleness.",
+  "survived": ["latency budget and deployment region", "socket fan-out arithmetic", "frontend state layer verdict", "naming finding"],
+  "standing": {"a008": [], "a015": []}
+}

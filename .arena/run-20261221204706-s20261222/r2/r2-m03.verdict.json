@@ -1,0 +1,19 @@
+{
+  "match": "r2-m03",
+  "scores": {
+    "a007": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a004": {"correctness": 9, "completeness": 9, "specificity": 8, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "Both are accurate and fixed every attack, but a007 is fuller and more specific (exact ETA/loyalty formulas, caps, rate limits, endpoint rules and 12 code-grounded cautions), while a004 is easier to read but more general.",
+  "survived": [
+    "loyalty conversion hedge now settled as 1 point",
+    "add-button badge cap and cross-size aggregation",
+    "maintenance described as full-screen gate",
+    "orders 50-cap real cause on client",
+    "15 km rounding interval corrected",
+    "sheet quantity capped by remaining room",
+    "validateCartAndPrice attribution corrected"
+  ],
+  "standing": {"a007": [], "a004": []}
+}

@@ -1,0 +1,18 @@
+{
+  "match": "r1-m05",
+  "scores": {
+    "a013": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "Dead even on the rubric (92-92): both reports are accurate where checked, cover every required area, and fixed every attack, so the tie-break goes to the report I would hand the user - a016 - for its broader set of verified money-path risks (ledger credits order totals not cash collected, racy rider-slot guard) and testable go-live checklist, against a013's deeper 500 orders/hour analysis.",
+  "survived": [
+    "racy one-active-order guard (now C11)",
+    "promo redemptions never released (A7)",
+    "map/tracking hot path unexamined (D11)",
+    "customer manifest allowBackup (F10)",
+    "wrong line counts (A8/B1)",
+    "observability replacement missing benefit/cost/risk"
+  ],
+  "standing": {"a013": [], "a016": []}
+}

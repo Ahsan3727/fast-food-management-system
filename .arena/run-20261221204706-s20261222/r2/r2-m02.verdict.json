@@ -1,0 +1,18 @@
+{
+  "match": "r2-m02",
+  "scores": {
+    "a011": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a006": {"correctness": 10, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a006",
+  "reason": "Both fixed every attack, but a006 stayed more code-accurate about realtime/store-config limits and was easier to navigate, narrowly outweighing a011's broader UI-state coverage.",
+  "survived": [
+    "tracking terminal states (REJECTED, step-1 tracker)",
+    "per-line vs per-item stock cap",
+    "admin-configurable 15 km radius",
+    "loyalty boolean-to-one-point redemption",
+    "Section 5 missing rate/cancel/swipe actions",
+    "duplicate saved addresses on repeat orders"
+  ],
+  "standing": {"a011": [], "a006": []}
+}

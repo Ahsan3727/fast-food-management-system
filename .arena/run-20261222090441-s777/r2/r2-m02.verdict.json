@@ -1,0 +1,17 @@
+{
+  "match": "r2-m02",
+  "scores": {
+    "a014": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a005": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a005",
+  "reason": "Both fixed every attack and both are accurate and specific, but a005 goes deeper on the stated performance dimensions with a derived 500-orders/hour capacity model and an end-to-end lifecycle table, and covers the Node 20 EOL upgrade that a014 misses.",
+  "survived": [
+    "capacity model omitted the admin refetch storm - re-derived (~3.9 req/s per tab, totals 32-40 / 66-74)",
+    "Maps recommendation contradicted the OSM business rule with no measurable benefit - now keeps OSM, marks commercial tiles as an owner-approved constraint change, gives ETA MAE target",
+    "ETA '3-5 min understated' figure not reproducible - replaced by PF-15 with the implied-speed argument and a calibration plan",
+    "three API clients' production-URL fallback missed - added ST-10",
+    "Node 20 EOL advice without pins and no Dockerfile finding - pins named and SEC-15 added"
+  ],
+  "standing": {"a014": [], "a005": []}
+}

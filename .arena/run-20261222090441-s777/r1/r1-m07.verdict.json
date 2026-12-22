@@ -1,0 +1,19 @@
+{
+  "match": "r1-m07",
+  "scores": {
+    "a004": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a014": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a014",
+  "reason": "Both fixed every attack, but a014's findings are the more factually accurate: its bundle numbers come from the real built output on disk and its dist counts were corrected, while a004 claims no production build was available even though the three frontend dist folders exist.",
+  "survived": [
+    "missed admin store-settings 400 (fixed as CQ-2)",
+    "missed promo creation 400 (fixed as CQ-3)",
+    "tech table lacked measurable benefit, cost and risk (rewritten with baseline/target and risk)",
+    "missed OTP hash weakness and untimed SMS call (fixed as SEC-13/SEC-14)",
+    "missed analytics rating KPI path mismatch (fixed as CQ-9)",
+    "missed logout leaving cached orders (fixed as SEC-15)",
+    "wrong tracked dist file count (corrected in ST-1)"
+  ],
+  "standing": {"a004": [], "a014": []}
+}

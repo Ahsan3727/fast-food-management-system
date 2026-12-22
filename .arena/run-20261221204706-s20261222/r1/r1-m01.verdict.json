@@ -1,0 +1,26 @@
+﻿{
+  "match": "r1-m01",
+  "scores": {
+    "a001": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false},
+    "a003": {"correctness": 7, "completeness": 8, "specificity": 9, "robustness": 6, "clarity": 9, "fatal": false}
+  },
+  "winner": "a001",
+  "reason": "a001's revised solution fixed all raised attacks and stayed code-accurate on runtime-configurable radius/coords, customer-invisible store-config socket broadcasts, and the 50-order history cap, while a003 still presents coords/radius as fixed, implies customers receive store:config updates, and omits the 50-order retrieval ceiling.",
+  "survived": [
+    "Orders pagination hardcodes page=1 and server caps at 50 (fixed with explicit UI cap)",
+    "Track screen lacks post-PLACED restaurant call guidance (scoped to OrderDetail)",
+    "STORE_CONFIG_UPDATED not delivered to customer sockets (documented as restaurant:main-only gap)",
+    "Restaurant coords/radius are admin-configurable at runtime (reframed as defaults)",
+    "Menu sold-out/from pricing inconsistencies (documented per-screen behavior)",
+    "Unsigned-in promo 401 shows misleading 'Invalid or expired promo code' toast (corrected)",
+    "GPS auto-fill bypasses 10-char street-address manual entry (documented)"
+  ],
+  "standing": {
+    "a001": [],
+    "a003": [
+      "Claims service area/radius are fixed to 31.72,72.9789/15km and ignores only env overrides, omitting runtime admin configurability via PATCH /v1/app-config (Attack 4 class)",
+      "Implies customers receive Socket.IO store:config:updated updates, but server emits STORE_CONFIG_UPDATED only to restaurant:main (Attack 3 class)",
+      "Orders history page=1+limit flow omits server 50-order cap, leaving >50 older orders unretrievable (Attack 1 class)"
+    ]
+  }
+}

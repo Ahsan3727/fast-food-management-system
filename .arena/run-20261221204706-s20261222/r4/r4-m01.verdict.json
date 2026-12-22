@@ -1,0 +1,18 @@
+{
+  "match": "r4-m01",
+  "scores": {
+    "a008": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a007": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "Both documents are accurate and deeply detailed, but a007 covers the non-ready state of every customer screen and reads more cleanly, so it edges ahead on completeness and clarity.",
+  "survived": [
+    "idempotency 'never' overclaim",
+    "non-ready states for only 5 routes",
+    "missing checkout phone-format caution",
+    "'full session wipe' contradiction",
+    "restaurant-call claim vs tracking screen",
+    "'instant distance validation' misquote"
+  ],
+  "standing": {"a008": [], "a007": []}
+}

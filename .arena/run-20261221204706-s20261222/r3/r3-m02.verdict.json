@@ -1,0 +1,11 @@
+{
+  "match": "r3-m02",
+  "scores": {
+    "a008": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a002": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "Both fixed all five attacks, but a008's document is tighter and fully precise, while a002 still states the server ETA prep input without the 15-minute floor that maxPrepMinutes starts at and repeats itself across sections.",
+  "survived": ["idempotency is session-scoped, not durable", "clear-data leaves FCM token and cart", "pricing attribution split from promo/loyalty", "cancel tel link only on active non-PLACED", "server ETA prep floor of 15"],
+  "standing": {"a008": [], "a002": []}
+}

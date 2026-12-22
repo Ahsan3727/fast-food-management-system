@@ -1,0 +1,11 @@
+{
+  "match": "r1-m06",
+  "scores": {
+    "a010": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a015": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "Both are accurate, specific and fixed every attack, but a015 fully reviews the explicitly requested test-coverage gaps and states benefit, cost and risk for every replacement, while a010 leaves test coverage thin.",
+  "survived": ["tech table now gives benefit, cost and risk for every replacement", "test coverage gaps reviewed with CQ-25/26/27", "severity labels made consistent and reordered"],
+  "standing": {"a010": [], "a015": []}
+}

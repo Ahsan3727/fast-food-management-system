@@ -1,0 +1,21 @@
+{
+  "match": "r1-m04",
+  "scores": {
+    "a006": {"correctness": 9, "completeness": 8, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a002": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a006",
+  "reason": "Both reports are outstanding and every attack was genuinely fixed, but a006 has no verified false claim while a002's test-file count is off by one (19 vs the actual 20), and correctness carries the heaviest weight.",
+  "survived": [
+    "test-coverage gap (CQ-17 added with a verified inventory)",
+    "load behaviour and mobile startup (quantified load model plus PS-09)",
+    "tracked-dist documentation example (corrected in ST-08)",
+    "order-number reseed description and fix (CQ-11 rewritten around the real race)",
+    "tracking-poll counterexample (PS-02 corrected to 30s/10s and terminal gating)",
+    "technology table missing measurable benefit and risk (columns added)"
+  ],
+  "standing": {
+    "a006": [],
+    "a002": []
+  }
+}

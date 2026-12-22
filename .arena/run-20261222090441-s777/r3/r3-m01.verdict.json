@@ -1,0 +1,11 @@
+{
+  "match": "r3-m01",
+  "scores": {
+    "a015": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a005": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "Both fixed every attack, but a015's code claims all checked out, while a005's SEC-15 wrongly says there is no .dockerignore (one exists), costing it a point of correctness.",
+  "survived": ["$text search semantics", "15 km radius pinned", "42 DTO count", "reserveStock round-trip count", "admin-only settings 400"],
+  "standing": {"a015": [], "a005": []}
+}

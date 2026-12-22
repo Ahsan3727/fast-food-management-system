@@ -1,0 +1,19 @@
+{
+  "match": "r2-m01",
+  "scores": {
+    "a008": {"correctness": 9, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a001": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a008",
+  "reason": "Both documents are comprehensive and every attack was fixed, but a001 still states in four places that the orders search accepts '#FD-...' when the code only matches the stored 'FD-...' form, while a008 makes no false claim I could verify and only misses the saved name/phone prefill detail.",
+  "survived": [
+    "'#' order search documented as matching nothing",
+    "Search screen correctly has no '+' quick-add",
+    "phone-only recovery corrected to name + phone",
+    "address save, cart clear, toast and navigation attributed to Checkout screen, not the server",
+    "ConnectionBanner separated from menu offline/empty/error states",
+    "CartBar scoped to Home/Menu/Search",
+    "ETA prep floor, configurable busy buffer and rounding corrected"
+  ],
+  "standing": {"a008": [], "a001": []}
+}

@@ -1,0 +1,27 @@
+﻿{
+  "match": "r1-m07",
+  "scores": {
+    "a006": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false},
+    "a005": {"correctness": 6, "completeness": 7, "specificity": 7, "robustness": 5, "clarity": 8, "fatal": false}
+  },
+  "winner": "a006",
+  "reason": "a006 fixed all seven attacks and stayed code-accurate, while a005 still falsely implies customers receive STORE_CONFIG_UPDATED and omits the verified offline/cold-start session-wipe and other customer-facing edge cases.",
+  "survived": [
+    "A1 store-config broadcast: clarified backend emits to restaurant room only and customer propagation is eventual",
+    "A2 orders pagination: documented page=1 growing-limit fetch and 50-item backend cap",
+    "A3 offline/cold-start session wipe: documented refresh/profile failure logout behavior",
+    "A4 checkout phone validation: distinguished strict checkout regex from permissive normalization",
+    "A5 nav-dot cache split: documented exact ['my-orders'] vs ['my-orders',limit'] observer behavior",
+    "A6 zero-stock/cart-panel gaps: documented dead Menu add and CartPanel stock-cap/precheck bypass",
+    "A7 ETA mismatch: documented omitted prep/queue inputs and overdue 'Arriving soon' clamp"
+  ],
+  "standing": {
+    "a006": [],
+    "a005": [
+      "Misstates live config updates as customer-received STORE_CONFIG_UPDATED even though backend emits only to restaurant room (customers not joined)",
+      "Misses verified startup session wipe when refresh/profile fetch fails during offline launch or slow cold start",
+      "Omits promo validation auth requirement and checkout phone-format strictness vs normalization",
+      "Omits checkout ETA underestimation factors and TrackOrderScreen overdue 'Arriving soon' clamp"
+    ]
+  }
+}

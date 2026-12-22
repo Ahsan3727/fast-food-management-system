@@ -1,0 +1,28 @@
+{
+  "match": "r1-m06",
+  "scores": {
+    "a013": {"correctness": 9, "completeness": 7, "specificity": 8, "robustness": 9, "clarity": 8, "fatal": false},
+    "a016": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "a016 covers more verified customer-facing gaps and behaviors (promo-apply auth, idempotency reload limits, deep-link sign-in gap, socket transport/timeout limits, address-duplication, cart-sync edge cases) with only one minor lingering inaccuracy, while a013 misses several grounded cautions.",
+  "survived": [
+    "Promo apply requires JWT before guest sign-in (fixed with accurate caveat)",
+    "Idempotency key not payload-derived/persisted across reloads (fixed)",
+    "Cart sync/CartPanel miss reduced-stock/multi-variant/removed-size cases (fixed)",
+    "Unauthenticated /orders/:id and /orders/:id/track deep links lack sign-in prompt (fixed)",
+    "Store-config socket not pushed to customers; websocket-only gateway and 15s timeout limits documented (fixed)",
+    "Saved auth stores refresh token only; checkout save-address can duplicate entries (fixed)",
+    "Menu search highlighting limited to name/secondary line behavior (fixed)"
+  ],
+  "standing": {
+    "a013": [
+      "Misses Socket.IO websocket-only vs client polling mismatch and 15s API timeout/Render free-plan wake-up caution",
+      "Misses checkout save-address duplicate-entry/eviction behavior and device-only checkout name-change caveat",
+      "Misses menu-row sold-out visual gap when stockCount is 0 but item remains available-flagged, and no web background push/per-item note limitations"
+    ],
+    "a016": [
+      "Walkthrough still claims unauthenticated promo Apply 'may ask you to sign in first' though code shows invalid/expired-style failure without opening sign-in modal"
+    ]
+  }
+}

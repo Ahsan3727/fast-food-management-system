@@ -1,0 +1,18 @@
+{
+  "match": "r2-m04",
+  "scores": {
+    "a002": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 10, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 10, "fatal": false}
+  },
+  "winner": "a002",
+  "reason": "Both are accurate and fixed every attack, but a002 carries more exact mechanics (ETA formula, rate limits, storage keys, full status table) while a016 is slightly terser on those details and a few summaries approximate, which costs it on the heavier specificity weight.",
+  "survived": [
+    "idempotency key is memory-only and dies on reload",
+    "OTP trust point ignored the admin override",
+    "Assumptions section misquoted PROJECT.md",
+    "tracker ring described as pulsing but is static",
+    "swipe-to-dismiss works only on the drag handle",
+    "rider marker appears from rider assignment, not pickup"
+  ],
+  "standing": {"a002": [], "a016": []}
+}

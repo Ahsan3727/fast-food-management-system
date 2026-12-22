@@ -1,0 +1,19 @@
+﻿{
+  "match": "r1-m04",
+  "scores": {
+    "a011": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false},
+    "a012": {"correctness": 9, "completeness": 9, "specificity": 8, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a011",
+  "reason": "A011 edges ahead with slightly more concrete, end-to-end specifics (exact endpoints/storage keys/boot behavior) while both fully addressed their attacks and remained factually grounded.",
+  "survived": [
+    "Orders pagination 50-cap clarified (not +20 unlimited)",
+    "CartPanel stock/closed-store bypass documented",
+    "Track terminal/cancel notification nuances corrected",
+    "Menu stockCount==0 sold-out gap documented"
+  ],
+  "standing": {
+    "a011": [],
+    "a012": []
+  }
+}

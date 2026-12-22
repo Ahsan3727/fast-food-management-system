@@ -1,0 +1,11 @@
+{
+  "match": "r1-m01",
+  "scores": {
+    "a012": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a009": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a009",
+  "reason": "a009 is more accurate on the order-number retry path (the third collision throws, so there is no undefined dereference) while matching a012's breadth, whereas a012's one false crash finding lowers its correctness.",
+  "survived": ["speed sub-areas (PF-10-PF-13) added", "socket token expiry (IN-14)", "shared UI package reviewed (ST-9)", "order-number finding corrected (CQ-5)", "analytics aggregation count corrected (PF-5)", "Vite bundle-report step corrected (PF-7)"],
+  "standing": {"a012": [], "a009": []}
+}

@@ -1,0 +1,26 @@
+﻿{
+  "match": "r1-m03",
+  "scores": {
+    "a010": {"correctness": 7, "completeness": 8, "specificity": 8, "robustness": 6, "clarity": 8, "fatal": false},
+    "a002": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 7, "fatal": false}
+  },
+  "winner": "a002",
+  "reason": "a002 fixed all its attacks and remained more code-accurate, while a010 still falsely claims customers receive store:config:updated over WebSocket and omits several verified checkout/cart/logout gaps.",
+  "survived": [
+    "A1 store:config:updated WS scope corrected (FIXED)",
+    "A2 Android FCM token not cleared on clear-data documented (FIXED)",
+    "A3 unauth returning checkout promo/loyalty/address and modal-overwrite gaps fixed (FIXED)",
+    "A4 checkout ETA vs server queue/item-prep mismatch clarified (FIXED)",
+    "A5 cart sync misses partial stock drops documented (FIXED)"
+  ],
+  "standing": {
+    "a010": [
+      "A1 MAJOR: still states customers receive store:config:updated via Socket.IO despite server emitting only to restaurant:main",
+      "A2 MAJOR (omission): does not document Android clear-data leaving FCM token registered server-side (401 on delete)",
+      "A3 MAJOR (partial): covers promo 401 but misses returning-unauth saved-address/loyalty pre-submit block and modal phone/name overwrite",
+      "A4 MINOR: checkout ETA omits kitchen queue load and per-item prep times",
+      "A5 MINOR: cart sync omits partial stock-drop case (0 < stockCount < quantity)"
+    ],
+    "a002": []
+  }
+}
