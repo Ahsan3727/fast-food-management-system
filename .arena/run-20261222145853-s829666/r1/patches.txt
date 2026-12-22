@@ -1,0 +1,389 @@
+@@PATCH assumption-4
+===OLD
+4. **No SMS provider is configured today.** Customer verification (§11, decision D1) must work with a PIN/device-trust fallback until an SMS or WhatsApp provider is bought.
+===NEW
+4. **No SMS provider is configured today.** Customer verification (§11, decision D1) runs on a 6-digit PIN plus device trust until an SMS or WhatsApp provider is bought, controlled by exactly one switch (`CUSTOMER_VERIFICATION_MODE`, environment only).
+===END
+
+@@PATCH exec-security-row
+===OLD
+| **Security** | 4.5 | 10 | Rotate and purge leaked credentials; verify customer identity; refresh-token families; password reset; separate QR secret; Atlas backups + restore drill; Sentry + pino + uptime alerts; audit log; CI scanning; Node 24 |
+===NEW
+| **Security** | 4.5 | 10 | Rotate and purge leaked credentials; verify customer identity behind one authorization matrix; refresh-token families; password reset; separate QR secret; Atlas backups + restore drill; Sentry + pino + uptime alerts; audit log; CI scanning; Node 24 |
+===END
+
+@@PATCH 2-4-takeover-row
+===OLD
+| A phone number alone cannot read history, addresses or points; device trust or OTP/PIN required; one phone normaliser everywhere | Attempted-takeover test in §8 | P0-02 |
+===NEW
+| A phone number alone cannot read history, addresses or points, change the profile or FCM token, or spend points; every endpoint is verified-only by default; one phone normaliser everywhere | The endpoint × session-type authorization matrix in §8 | P0-02 |
+===END
+
+@@PATCH 2-4-redteam-row
+===OLD
+| External security review or documented red-team exercise completed; zero Critical/High open | Report attached to the repo | Phase 2 exit gate |
+===NEW
+| Documented red-team exercise (takeover, authorization matrix, token-family reuse, QR replay, upload, headers) completed with zero Critical/High open; an external review is optional and priced in §11 (D9) | `docs/RED_TEAM.md` attached to the repo | P2-07 |
+===END
+
+@@PATCH 2-5-policy-row
+===OLD
+| Customer support channel, privacy policy, terms, refund/cancellation policy, restaurant contact visible in the app | Published links + in-app footer | Phase 2 exit gate |
+===NEW
+| Customer support channel, privacy policy, terms, refund/cancellation policy, restaurant contact visible in the app | Published links + in-app footer | P2-16 |
+===END
+
+@@PATCH 2-5-unit-row
+===OLD
+| Unit economics documented (fee, rider cost, infra per order) | `docs/UNIT_ECONOMICS.md` | §11 |
+===NEW
+| Unit economics documented (fee, rider cost, infra per order) | `docs/UNIT_ECONOMICS.md` | P2-16, §11 D10 |
+===END
+
+@@PATCH 3-5-limited-checkout
+===OLD
+Promo codes are applied only after the customer is signed in (the modal opens first if needed). Loyalty redemption is a numeric number of points with a live server-side preview.
+===NEW
+Promo codes are applied only after the customer is verified (the modal opens first if needed). Loyalty redemption is a numeric number of points with a live server-side preview. A customer in a limited session (§3.6) sees the form without saved-address chips, promo or points and can place one COD order.
+===END
+
+@@PATCH 3-6-identity
+===OLD
+### 3.6 Stage 6 — Identity check
+
+**Finished state.** A returning customer on a device they have used before is recognised silently. On a new device, the app asks for a 6-digit code (SMS/WhatsApp, if configured) or the customer's 4-digit PIN before showing order history, saved addresses or loyalty points. A first-time customer can order with name + phone and sets a PIN (or receives a code) at that moment. The customer is never renamed silently: if the phone exists under another name, the app shows the stored name and asks the customer to edit it in Profile rather than overwriting it. The same phone normaliser (`packages/utils/src/phone.ts`) is used by the modal, checkout and the API.
+
+**States.** Trusted device (no prompt), new device (code/PIN prompt with attempts left, resend timer, lockout after 5), wrong code, expired session, offline (explain that verification needs a connection), rate-limited.
+
+**Behind it.** `POST /v1/auth/guest` returns `{ requiresVerification, method }` instead of a token when the phone exists and the device is not trusted; `POST /v1/auth/verify` (OTP or PIN); `POST /v1/auth/refresh`; `GET /v1/users/me`. A `trusted_devices` collection stores a hash of a long-lived device token, never the raw value. Unverified sessions may place an order but cannot read history, addresses or points.
+
+**Closes.** SEC-01 / CE #4 (anyone with a phone number can take over an account).
+===NEW
+### 3.6 Stage 6 — Identity check
+
+**Finished state.** The customer is known by their phone number, and the app asks for proof only when it has none.
+
+- *Same device, used before:* the device token stored on the phone (30-day sliding expiry) is presented silently and the customer is signed in; nothing is asked.
+- *New device, existing customer:* the app says "Welcome back, +92 3xx…" and asks for the 6-digit PIN. Five wrong tries lock the PIN for 15 minutes (doubling per lock, capped at 24 hours), the screen shows when it unlocks, and a "Call the restaurant" link explains how the owner can unlock or reset it. If an SMS/WhatsApp provider is configured, "Send me a code instead" is shown; otherwise the restaurant can give a one-time reset code by phone.
+- *First-time customer:* name + phone, straight into the order; after the order the app offers to set a 6-digit PIN so the next device is easy.
+- *Never renamed silently:* if the phone exists under another name, the app shows the stored name and asks the customer to edit it in Profile.
+
+Crucially, an unverified or locked-out customer can still order. They get a limited session that can place one COD order, cannot read history, addresses or points, cannot redeem points or use a promo, and tracks that order with a tracking token. The identity prompt only blocks account data, not food.
+
+**States.** Trusted device (no prompt) · new device (PIN/code prompt with attempts left, resend timer, unlock time when locked) · wrong PIN (attempts left) · locked (ordering continues, account data blocked) · no PIN and no provider ("Call the restaurant" + admin reset code) · expired challenge · offline (verification needs a connection) · rate-limited · verified.
+
+**Behind it (the exact contract).**
+
+```
+POST /v1/auth/guest { phone, name? }
+200 {
+  accessToken, tokenType: 'Bearer', expiresIn: 1800,
+  verified: true|false,
+  refreshToken?, deviceToken?,                        // only when verified
+  user: { id, phone, name?, loyaltyPointsBalance? },  // name/points only when verified
+  verification?: { required, method: 'pin'|'otp'|'admin-reset'|'pin-setup', challengeToken?, lockedUntil? }
+}
+```
+
+- `accessToken` is always issued. Unverified tokens carry `ver: false` and live 30 minutes; they get no refresh token.
+- Endpoints: `POST /v1/auth/pin/verify { challengeToken, pin }`; `POST /v1/auth/pin/setup { pin }` (a brand-new account only); `POST /v1/auth/pin/change { oldPin, newPin }` (verified session); `POST /v1/auth/reset-code/verify { phone, code }` (admin-issued, single-use). Existing: `POST /v1/auth/otp/request` and `POST /v1/auth/otp/verify` (only when a provider is configured), `POST /v1/auth/refresh`, `POST /v1/auth/logout`.
+- `challengeToken` is a 5-minute signed token with `{ sub, purpose: 'verify' }`; it can call nothing except the verify endpoints.
+- `deviceToken` is a random 32-byte value returned once; only its hash is stored in `trusted_devices`.
+- `POST /v1/orders` returns `trackingToken`, a 24-hour token scoped to that order. Tracking, OTP and cancel accept the verified owner's session or that token.
+- With a limited session the tracking screen uses the 10-second REST poll; live socket tracking starts after verification.
+
+**The authorization matrix (enforced by one default-deny `VerifiedGuard`).**
+
+| Endpoint group | No token | Limited session (`ver:false`) | Tracking token | Verified customer | Staff / rider / admin |
+|---|---|---|---|---|---|
+| app-config, menu, health | yes | yes | yes | yes | yes |
+| auth guest / verify / refresh / logout | yes | yes | n/a | yes | yes |
+| `POST /orders/quote`, `POST /orders` | no | yes (0 points, no promo, max 1 active order) | no | yes | no |
+| `GET /orders/:id/tracking`, `/:id/otp`, `POST /:id/cancel`, `GET /orders/:id` | no | no | yes (that order only) | yes (own orders) | yes |
+| `GET /orders/my`, `POST /orders/:id/rate` | no | **no** | no | yes | no |
+| `GET/PATCH /users/me`, `POST /users/me/address`, `POST/DELETE /users/me/fcm-token` | no | **no** | no | yes | yes (admin endpoints are separate) |
+| admin and rider endpoints | no | no | no | no | role-checked |
+
+**Closes.** SEC-01 / CE #4 (anyone with a phone number can take over an account), and CQ-15 / CE #14 through the one phone normaliser.
+===END
+
+@@PATCH 3-7-idempotency
+===OLD
+The idempotency key is stable for that payload, survives a reload (it is stored in `sessionStorage` keyed by a hash of the cart + address + promo + points), and the server's unique `(customerId, idempotencyKey)` index returns the same order for a retry.
+===NEW
+The idempotency key is stable only while an attempt is unresolved: it is stored in `localStorage` as `{ signature, key, createdAt, state }`, keyed by a hash of cart + address + promo + points, with a 24-hour TTL and a random nonce inside every new key. A key is reused only when the same signature has an attempt still in flight or with an unknown result (timeout, tab kill, Android WebView kill); it is deleted on every terminal response (order created, 4xx). So a retry after a killed tab returns the same order, while the same cart ordered again next week gets a new key and a new order. The server stores a `requestHash` with the key: a retry with the same key and payload returns the original order, and the same key with a different payload is rejected with 409.
+===END
+
+@@PATCH 3-7-response
+===OLD
+**Behind it.** `POST /v1/orders` with `Idempotency-Key`; response `{ id, orderNumber, totalPaisa, status }`.
+===NEW
+**Behind it.** `POST /v1/orders` with `Idempotency-Key`; response `{ id, orderNumber, totalPaisa, status, trackingToken }`.
+===END
+
+@@PATCH 3-8-tracking-token
+===OLD
+**Behind it.** `GET /v1/orders/:id`, `GET /v1/orders/:id/tracking`, `GET /v1/orders/:id/otp`. Socket events:
+===NEW
+**Behind it.** `GET /v1/orders/:id`, `GET /v1/orders/:id/tracking`, `GET /v1/orders/:id/otp`, authorized by the verified owner session or by the order-scoped `trackingToken` returned at creation (§3.6). Socket events:
+===END
+
+@@PATCH 3-11-charged-twice
+===OLD
+| **The customer is never charged twice** | Stable idempotency key across reloads; unique `(customerId, idempotencyKey)` index; post-timeout lookup before retry; max 2 active COD orders; delivery is idempotent and only one transition to DELIVERED is possible | Double-submit test; timeout-then-retry test; concurrent deliver test |
+===NEW
+| **The customer is never charged twice** | One idempotency key per unresolved attempt, kept across tab/WebView kills with a TTL and a nonce; unique `(customerId, idempotencyKey)` index + stored `requestHash`; post-timeout lookup before retry; max 2 active COD orders (1 for a limited session); delivery is idempotent and only one transition to DELIVERED is possible | Double-submit, timeout-then-retry, killed-tab retry, next-day repeat-order and concurrent-deliver tests |
+===END
+
+@@PATCH 4-3-6-auth
+===OLD
+- *Finished:* 15-minute access JWT, 7-day rotating refresh token stored hashed with a TTL index, token families with reuse detection, device trust for customers, password reset/change, per-identifier lockout, separate settlement-QR secret, and DB-checked JWT strategy (already present) kept.
+===NEW
+- *Finished:* 15-minute access JWT, 7-day rotating refresh token stored hashed with a TTL index, token families with reuse detection, one customer verification gate (limited vs verified session, §3.6), device trust, password reset/change, PIN set/verify/change with lockout, admin-issued reset codes, per-identifier lockout, separate settlement-QR secret, and DB-checked JWT strategy (already present) kept. One environment switch (`CUSTOMER_VERIFICATION_MODE=pin|otp`) controls the method; there is no store-settings toggle.
+===END
+
+@@PATCH P0-02
+===OLD
+#### P0-02 · Customer identity and one phone contract
+- **Apps:** API (auth, users), customer.
+- **Files/modules:** `apps/api/src/modules/auth/auth.service.ts`, `auth.controller.ts`, `phone-otp.schema.ts`, `refresh-token.schema.ts`, new `trusted-device.schema.ts`; `apps/customer/src/components/GuestSignInModal.tsx`, `screens/CheckoutScreen.tsx`, `screens/ProfileScreen.tsx`, `store/auth.store.ts`; `packages/utils/src/phone.ts`; `packages/shared-types/src/schemas.ts`.
+- **Closes:** SEC-01, CQ-15; CE #4, CE #14.
+- **Approach:** one exported `normalizePakistaniPhone` + `isValidPakistaniPhone` used by the modal, checkout, the API and the OTP flow. Add device trust: `POST /auth/guest` returns `{ requiresVerification: true, method: 'otp' | 'pin' }` when the phone exists and the device token is unknown/expired; `POST /auth/verify` accepts an OTP (existing dormant endpoints) or a 4-digit PIN (hashed with argon2). A first order creates the account and asks the customer to set a PIN (or sends a code if an SMS provider exists). Until verified, an account can place an order but cannot read history, saved addresses or loyalty. Fix `allowRename`: never silently overwrite a stored name; the UI shows it and points to Profile. Rate-limit guest/verify by phone and IP, and lock after 5 wrong attempts.
+- **Acceptance criteria:** with only a phone number, an attacker cannot fetch `/orders/my`, addresses or points (403/verification prompt); a trusted device skips the prompt for 30 days; the same phone string (`0300-1234567`, `+92 300 1234567`, `0092…`) is accepted everywhere; 5 wrong PINs lock with a clear message; a first-time customer can still order in under 2 minutes.
+- **Tests:** a table-driven unit test for every phone format; e2e for new-device challenge, trusted-device skip, PIN lockout, and data access before/after verification; a Playwright test for checkout + modal with the same number.
+- **Effort:** M · **Depends on:** P0-01 (new secrets) · **Risk:** conversion drop from the extra step; SMS costs if OTP is chosen. · **Rollback:** a `CUSTOMER_VERIFICATION_MODE` setting (`off` / `pin` / `otp`) in `StoreSettings`, defaulting to the chosen mode; `off` restores today's behaviour.
+===NEW
+#### P0-02 · Customer identity: one verification gate and one phone contract
+- **Apps:** API (auth, users, orders, app-config), customer, admin.
+- **Files/modules:** `apps/api/src/modules/auth/auth.service.ts`, `auth.controller.ts`, `auth.module.ts`, new `auth/guards/verified.guard.ts`, new `auth/decorators/allow-limited.decorator.ts`, new `auth/trusted-device.schema.ts`, `auth/phone-otp.schema.ts`, `auth/refresh-token.schema.ts`; `apps/api/src/modules/users/users.controller.ts`, `users.service.ts`, `users.dto.ts`, `user.schema.ts` (add `pinHash`, `pinUpdatedAt`, `pinFailedAttempts`, `pinLockedUntil`); `apps/api/src/modules/orders/orders.controller.ts`, `orders.service.ts` (limited-session rules, `trackingToken`, `requestHash`); `apps/api/src/modules/app-config/app-config.module.ts` (read-only verification info); `apps/api/src/app.module.ts` (Joi for `CUSTOMER_VERIFICATION_MODE`); `apps/customer/src/components/GuestSignInModal.tsx`, `screens/CheckoutScreen.tsx`, `screens/TrackOrderScreen.tsx`, `screens/ProfileScreen.tsx`, `store/auth.store.ts`, `lib/api.ts`; `apps/admin/src/pages/CustomersPage.tsx` (unlock, reset code), `StoreAndPromosPage.tsx` (remove the OTP field); `packages/utils/src/phone.ts`; `packages/shared-types/src/schemas.ts`.
+- **Closes:** SEC-01, CQ-15; CE #4, CE #14.
+- **Approach:**
+  1. One phone contract: exported `normalizePakistaniPhone` + `isValidPakistaniPhone`, used by the modal, checkout, admin, OTP and the API.
+  2. One switch: `CUSTOMER_VERIFICATION_MODE=pin|otp` in env (default `pin`). Joi fails startup if `otp` is selected without a configured provider. No `StoreSettings` field and no admin toggle; `getPublicConfig()` exposes `{ customerVerification: { method, otpAvailable } }` read-only.
+  3. The session model and authorization matrix of §3.6: default-deny `VerifiedGuard`, `@AllowLimited()` only on order quote/create and order-scoped reads, and a tracking token for orders placed by a limited session.
+  4. PIN policy: 6 digits, rejected if in a weak list (000000, 123456, repeated digits, a birth-year pattern), argon2-hashed, never logged. Set only from a verified session or a brand-new account; reset only via OTP or an admin single-use code. Five wrong tries → 15-minute lock, doubling per lock, capped at 24 h, with an admin unlock. Ordering stays available while locked.
+  5. Device trust: a random 32-byte device token, its hash stored in `trusted_devices` with a 30-day sliding expiry, revoked on PIN change, password reset or logout-all.
+  6. Admin tools: on the customer page, "Unlock PIN" and "Issue reset code" (single-use, 15 min, shown once, audited). The code is read to the customer by phone or in person.
+  7. Never rename silently: remove `allowRename`; the UI shows the stored name and points to Profile.
+  8. Rate-limit guest/verify/reset by phone + IP, and log every failure.
+- **Acceptance criteria:**
+  1. The matrix test: a limited token gets 403 on `/users/me` (read and write), address, FCM token, `/orders/my` and rating, and the created order has zero promo and zero point discount.
+  2. A limited session can place one order; a second is refused with 409 until the first is terminal; the tracking token reads exactly that order and nothing else.
+  3. A trusted device skips the prompt for 30 days; 5 wrong PINs lock 15 minutes while ordering still works; admin unlock and the reset code restore access.
+  4. A phone-only session cannot set or change the PIN of an existing account.
+  5. `/auth/guest` returns the documented shape in all three cases (new phone, existing phone, trusted device).
+  6. `CUSTOMER_VERIFICATION_MODE=otp` with no provider fails startup with a clear message; the admin settings page sends no `otpVerificationRequired` field.
+  7. The same phone string (`0300-1234567`, `+92 300 1234567`, `0092…`) is accepted everywhere.
+- **Tests:** the authorization matrix as a table-driven e2e (endpoint × session type), a takeover attempt, PIN lockout with continued ordering, PIN setup rules, device-trust expiry, startup config validation, a phone table unit test, and a Playwright test for checkout + modal with the same number.
+- **Effort:** L (3–4 days) · **Depends on:** P0-01 (new secrets) · **Risk:** conversion drop from the prompt on a new device; SMS cost if OTP is enabled; the limited-order path must not leak account data. · **Rollback:** revert the customer UI first while the API guard stays enforced; a full image rollback reopens SEC-01 and is an incident-level owner decision. There is no `off` switch in production (`off` exists only in dev/test).
+===END
+
+@@PATCH P1-01-approach
+===OLD
+- **Approach:** make `otpVerificationRequired` a real `StoreSettings` field (schema + DTO + `isOtpRequired()`), since P0-02 gives it meaning; otherwise remove it from the form. Pin the service area: centre fields removed from the editable form (server keeps the Chiniot constant as source of truth), radius `@Max(15)` and defaulted from `MAX_DELIVERY_RADIUS_KM`; order creation uses `min(stored, 15)`. Rename the promo field to `usageLimit` in form state, payload and table.
+===NEW
+- **Approach:** remove `otpVerificationRequired` from the admin form state and PATCH payload; the verification method is environment-only (P0-02) and the form must not send a field the global `forbidNonWhitelisted` pipe rejects (today it does). Pin the service area: centre fields removed from the editable form (server keeps the Chiniot constant as source of truth), radius `@Max(15)` and defaulted from `MAX_DELIVERY_RADIUS_KM`; order creation uses `min(stored, 15)`. Rename the promo field to `usageLimit` in form state, payload and table.
+===END
+
+@@PATCH P1-08-idempotency
+===OLD
+  - Idempotency key persists in `sessionStorage` keyed by payload hash; after a timeout the app queries `orders/my` for a matching order before retrying.
+===NEW
+  - Idempotency key persists in `localStorage` as `{ signature, key, createdAt, state }` (24 h TTL, random nonce per key) and is reused only while an attempt is unresolved; it is deleted on a terminal response. After a timeout the app first queries `orders/my` for a matching order before retrying, and the server stores `requestHash` to reject the same key with a different payload (409).
+===END
+
+@@PATCH P1-08-acceptance
+===OLD
+- **Acceptance criteria:** every CE item is reproduced by a test before the fix and passes after; the totals/preview/order parity holds; no item with zero stock looks buyable; a rejected order has a terminal explanation; a reloaded checkout cannot create a second order for the same payload.
+===NEW
+- **Acceptance criteria:** every CE item is reproduced by a test before the fix and passes after; the totals/preview/order parity holds; no item with zero stock looks buyable; a rejected order has a terminal explanation; a killed-tab retry cannot create a second order for the same payload, and the same cart ordered again next day does create a new order.
+===END
+
+@@PATCH P2-07-approach
+===OLD
+- **Approach:** append-only `AuditLog` written by every sensitive service; CI adds `pnpm audit --prod`, Dependabot, CodeQL, gitleaks and a Docker build; static hosts send CSP/HSTS/X-Frame-Options/nosniff; OTP stored as HMAC with a pepper; settlement QR gets a `jti` and is single-use (or bound to the amount); per-identifier login backoff; upload magic-byte check with `file-type`; production-only pruned Docker image; `.env.example` defaults to development. Add privacy policy/terms/support links in this package too.
+===NEW
+- **Approach:** append-only `AuditLog` written by every sensitive service; CI adds `pnpm audit --prod`, Dependabot, CodeQL, gitleaks and a Docker build; static hosts send CSP/HSTS/X-Frame-Options/nosniff; OTP stored as HMAC with a pepper; settlement QR gets a `jti` and is single-use (or bound to the amount); per-identifier login backoff; upload magic-byte check with `file-type`; production-only pruned Docker image; `.env.example` defaults to development. Finish with a documented red-team exercise (`docs/RED_TEAM.md`): the takeover attempt, the authorization matrix, token-family reuse, QR replay, upload rename, header scan and rate-limit bypass, each with its result and evidence.
+===END
+
+@@PATCH P2-07-acceptance
+===OLD
+- **Acceptance criteria:** each item has a test or scan; audit entries exist for salary/settlement/suspend/settings/staff; a replayed QR is rejected; a renamed non-image is rejected; the static site sends the headers; `docker images` size drops.
+===NEW
+- **Acceptance criteria:** each item has a test or scan; audit entries exist for salary/settlement/suspend/settings/staff; a replayed QR is rejected; a renamed non-image is rejected; the static site sends the headers; `docker images` size drops; the red-team report lists every scenario tried with evidence and zero open Critical/High.
+===END
+
+@@PATCH P2-16-insert
+===OLD
+- **Rollback:** a URL swap back to OSM for development only.
+
+**Phase 2 exit:**
+===NEW
+- **Rollback:** a URL swap back to OSM for development only.
+
+#### P2-16 · Launch paperwork, support and unit economics
+- **Apps:** customer (footer), admin (refund record), docs; owner.
+- **Files/modules:** new `docs/POLICIES.md` (privacy, terms, refund/cancellation), new `docs/UNIT_ECONOMICS.md`, a shared `FooterLinks` component in `apps/customer/src`, `apps/admin/src/components/OrderDrawer.tsx` (refund note + ledger adjustment), support channel setup.
+- **Closes:** no finding ID; required by §2.5 and §10.
+- **Approach:** publish the privacy policy, terms and a refund/cancellation policy that matches COD reality (free cancellation before dispatch; a refused or undeliverable order is cancelled with a reason; a missing or wrong item is refunded in cash or as a credit note recorded in the admin); show the restaurant phone, support hours and policy links in the customer app; write the unit-economics sheet from D10 with a break-even line; set up one support channel (WhatsApp Business + phone) and a 15-minute daily review during the pilot.
+- **Acceptance criteria:** every link opens on the live site; an admin can record a refund against an order and it appears in the reconciliation report; `UNIT_ECONOMICS.md` shows contribution per order at 30/100/300 orders/day and the owner has signed it; the support number is answered during the pilot.
+- **Tests:** a link check in CI; a tabletop walkthrough of a refused delivery and a missing-item refund.
+- **Effort:** S (1 developer-day + owner review) · **Depends on:** none (D10) · **Risk:** the policy text needs owner review; the refund action touches money state, so it is audited. · **Rollback:** hide the links; the refund action is additive and audited.
+
+**Phase 2 exit:**
+===END
+
+@@PATCH 7-2-hosting-row
+===OLD
+| **API hosting** | Render free, Singapore | **Replace plan; keep host initially** | Always-on Starter. Co-locate Atlas + Redis. See the region matrix below. Cost $0 → ~$7–25/month. | S (~1 h) + DB move window | Low |
+===NEW
+| **API hosting** | Render free, Singapore | **Replace plan; keep host initially** | Always-on Starter ($7/month; Standard $25 only if the load test needs it). Co-locate Atlas + Redis. See the region matrix below. | S (~1 h) + DB move window | Low |
+===END
+
+@@PATCH 7-3-hosting-matrix
+===OLD
+**Hosting region (PF-15).**
+
+| Option | Client RTT to Chiniot | DB round trip | Cost/month | Ops effort | Migration risk | Total |
+|---|---|---|---|---|---|---|
+| A. Render Singapore + Atlas/Redis Singapore (recommended at launch) | ~120–180 ms | ~1–3 ms in-region | $7–25 | Low | Low | **17** |
+| B. Fly.io Mumbai + Atlas/Redis `ap-south-1` | ~40–80 ms | ~1–3 ms in-region | $15–40 | Medium | Medium | **18** |
+| C. Self-hosted VPS in Pakistan | < 20 ms | ~1 ms | $20–60 | High (you are the ops team) | High | **11** |
+
+B scores marginally higher on latency but costs more ops and a migration. **Choose A at launch, co-located**, because the client RTT is paid once per request while DB round trips are paid 9–21 times inside order creation; co-location plus fewer round trips (P2-03) gets most of B's benefit. Revisit B only if the measured on-device p95 stays above 500 ms after P2-03. C is rejected: a small team cannot carry its availability risk.
+===NEW
+**Hosting region (PF-15).** Scores 1–5; weights in brackets: client latency ×3, migration/ops effort ×2, monthly cost ×2, availability ×1.
+
+| Option | Client RTT to Chiniot (×3) | Migration/ops (×2) | Cost/month (×2) | Availability (×1) | Weighted total |
+|---|---|---|---|---|---|
+| A. Render Singapore + Atlas/Redis Singapore (recommended at launch) | 3 (~120–180 ms) → 9 | 5 (no migration; `render.yaml` is already Singapore) → 10 | 4 (~$75–110) → 8 | 4 → 4 | **31** |
+| B. Fly.io Mumbai + Atlas/Redis `ap-south-1` | 5 (~40–80 ms) → 15 | 2 (new host, Redis and Atlas move) → 4 | 3 (~$70–110) → 6 | 4 → 4 | **29** |
+| C. Self-hosted VPS in Pakistan | 5 (< 20 ms) → 15 | 1 (you are the ops team) → 2 | 3 ($20–60) → 6 | 2 → 2 | **25** |
+
+Monthly totals per option (confirm current prices): A = Render Starter $7 + Render Key Value 256 MB ≈ $10 + Atlas M10 ≈ $57 + tiles $0–25 + Sentry/uptime $0 ≈ **$75–110**. B = Fly shared-cpu-1x ≈ $5–10 + Upstash Mumbai ≈ $5–15 + Atlas M10 ≈ $57 + tiles $0–25 ≈ **$70–110**. The Atlas tier dominates both, so the difference between A and B is a few dollars, not the deciding factor.
+
+**Choose A at launch, co-located.** A wins the weighted score because it keeps the existing host and deploy pipeline; B wins only on client latency. The client RTT is paid once per request while DB round trips are paid 9–21 times inside order creation, so co-location plus fewer round trips (P2-03) gets most of B's benefit. Revisit B if the measured on-device p95 stays above 500 ms after P2-03 (that is, if the latency criterion deserves a higher weight). C is rejected: a small team cannot carry its availability risk.
+===END
+
+@@PATCH 8-2-security-tests
+===OLD
+| **Security** | Authz matrix per role/endpoint; takeover attempt; token family reuse; upload magic bytes; QR replay; header scan | Jest e2e + ZAP baseline + gitleaks + `pnpm audit` | Every PR / release |
+===NEW
+| **Security** | Authz matrix per role/endpoint/session type (verified, limited, tracking, none); takeover attempt; PIN lockout; token family reuse; upload magic bytes; QR replay; header scan | Jest e2e + ZAP baseline + gitleaks + `pnpm audit` | Every PR / release |
+===END
+
+@@PATCH 10-identity-item
+===OLD
+- [ ] A phone number alone cannot read history, addresses or points (P0-02)
+===NEW
+- [ ] A phone number alone cannot read history, addresses or points, change the profile or FCM token, or spend points; the authorization-matrix test passes (P0-02)
+- [ ] `CUSTOMER_VERIFICATION_MODE` is `pin` (or `otp` with a live provider); no admin setting can turn verification off in production (P0-02)
+===END
+
+@@PATCH 10-policy-item
+===OLD
+- [ ] Privacy policy, terms, refund/cancellation policy and support contact published
+===NEW
+- [ ] Privacy policy, terms, refund/cancellation policy and support contact published; `docs/UNIT_ECONOMICS.md` approved by the owner (P2-16)
+===END
+
+@@PATCH D1
+===OLD
+### D1 · How customers prove they own a phone number
+
+Today anyone who knows a number can read that customer's history, addresses and points (SEC-01).
+
+| Option | Security | Friction | Cost | Works with no SMS provider | Total |
+|---|---|---|---|---|---|
+| A. SMS/WhatsApp OTP every new device | 5 | 3 | 2 (per-message fees) | No | **10** |
+| B. 4-digit PIN + trusted device, OTP only for reset | 4 | 5 | 5 | Yes | **14** |
+| C. Device trust only (no PIN/OTP) | 2 | 5 | 5 | Yes | **12** |
+| D. Keep passwordless guest sign-in | 1 | 5 | 5 | Yes | **11** |
+
+**Recommend B now, upgrade to A when an SMS/WhatsApp provider exists.** A PIN is set on the first order, required on a new device, and skipped for 30 days on a trusted device. OTP is used for PIN reset once a provider is configured. D is not acceptable for 10/10 security. Rough cost if A is added later: Rs. 2–8 per SMS (confirm with the provider) or WhatsApp conversation pricing; at 100 orders/day with one verification per new device the monthly cost is small but not zero.
+===NEW
+### D1 · How customers prove they own a phone number
+
+Today anyone who knows a number can read that customer's history, addresses and points (SEC-01), and the user schema has no PIN field at all.
+
+| Option | Security | Friction | Cost | Works with no SMS provider | Total |
+|---|---|---|---|---|---|
+| A. SMS/WhatsApp OTP on every new device | 5 | 3 | 2 (per-message fees) | No | **10** |
+| B. 6-digit PIN + trusted device, OTP or admin code for reset | 4 | 4 | 5 | Yes | **13** |
+| C. Device trust only (no PIN/OTP) | 2 | 5 | 5 | Yes | **12** |
+| D. Keep passwordless guest sign-in | 1 | 5 | 5 | Yes | **11** |
+
+**Recommend B now, upgrade to A when an SMS/WhatsApp provider exists.** A PIN is set on the first order (or from an already signed-in app), required on a new device, and skipped for 30 days on a trusted device. OTP is used for reset once a provider is configured; until then an admin-issued single-use code is the fallback. A locked PIN never blocks ordering. D is not acceptable for 10/10 security. Rough cost if A is added later: Rs. 2–8 per SMS (confirm with the provider) or WhatsApp conversation pricing; at 100 orders/day with one verification per new device the monthly cost is small but not zero.
+===END
+
+@@PATCH D2-cost
+===OLD
+See the matrix in §7.3. **Recommendation: stay on Render (Starter) and co-locate Atlas + Redis in Singapore at launch.** Revisit a Mumbai move only if measured on-device p95 > 500 ms after P2-03. Cost: roughly $7–25/month for Render + $0.50–$2/hour-equivalent Redis and Atlas M10 (~$57/month) if M10 is chosen; confirm current provider prices. The cheapest option that meets 10/10 is one always-on instance, one small Redis and an M10 Atlas tier.
+===NEW
+See the weighted matrix in §7.3. **Recommendation: stay on Render (Starter) and co-locate Atlas + Redis in Singapore at launch.** Revisit a Mumbai move only if measured on-device p95 > 500 ms after P2-03. Monthly cost: Render Starter $7 + Render Key Value 256 MB ≈ $10 (or Upstash usage-based ≈ $5–15) + Atlas M10 ≈ $57 + map tiles $0–25 + Sentry/uptime $0 = **≈ $75–110/month** (confirm current provider prices; Atlas is most of it). The cheapest option that meets 10/10 is one always-on instance, one small Redis and an M10 Atlas tier.
+===END
+
+@@PATCH D4
+===OLD
+| A. Upstash free | 2 | 5 | 5 | 12 |
+| B. Paid managed Redis in-region | 5 | 4 | 5 | **14** |
+| C. Self-host on the API box | 3 | 5 | 2 | 10 |
+
+**Recommend B.** The current dispatch tuning exists only because of A's 500k/day limit (PF-11). A shared box (C) couples Redis failure to the API.
+===NEW
+| A. Upstash free | 2 | 5 | 5 | 12 |
+| B. Paid managed Redis in-region (Render Key Value 256 MB ≈ $10/month, or Upstash usage-based ≈ $5–15) | 5 | 4 | 5 | **14** |
+| C. Self-host on the API box | 3 | 5 | 2 | 10 |
+
+**Recommend B.** The current dispatch tuning exists only because of A's 500k/day limit (PF-11). A shared box (C) couples Redis failure to the API. The price is a flat monthly fee, not an hourly rate.
+===END
+
+@@PATCH D9-D10
+===OLD
+If the restaurant wants an ETA guarantee (e.g., "20 minutes or the delivery is free"), that is a business policy, not code. The plan's ETA is honest and rounded, but a guarantee needs an owner-approved refund rule and an admin action. Decide separately; cost is the free-delivery margin on late orders.
+
+---
+
+## 12. Timeline
+===NEW
+If the restaurant wants an ETA guarantee (e.g., "20 minutes or the delivery is free"), that is a business policy, not code. The plan's ETA is honest and rounded, but a guarantee needs an owner-approved refund rule and an admin action. Decide separately; cost is the free-delivery margin on late orders.
+
+### D9 · Security review before launch
+
+Scores 1–5, weighted: assurance ×3, cost ×1, speed ×1.
+
+| Option | Assurance | Cost | Speed | Weighted total |
+|---|---|---|---|---|
+| A. Internal red-team only (documented in `docs/RED_TEAM.md`) | 2 | 5 | 5 | 16 |
+| B. Internal + one external review, fixes retested (recommended) | 4 | 3 | 4 | **19** |
+| C. Formal penetration test + retest | 5 | 1 | 2 | 18 |
+
+**Recommend B if the budget allows, A as the minimum gate.** A costs $0 (2 developer-days) and is enough for the 10/10 claim in §2.4; B costs roughly $300–1,500 for a small external review and adds 3–5 days plus fixes; C costs $1,500–5,000 and 2–3 weeks and is only worth it if a payment provider or an enterprise customer requires it.
+
+### D10 · Unit economics
+
+`docs/UNIT_ECONOMICS.md` (P2-16) records the owner's real numbers. This decision fixes what must be decided and the one number we already know.
+
+| Line | What to decide | Known input |
+|---|---|---|
+| Average order value and food margin | Owner + accountant | - |
+| Delivery fee and free-delivery threshold | Owner | Today Rs. 100 fee, free over Rs. 1,000 |
+| Rider cost | Per delivery or monthly salary | `fixedSalaryPaisa` already exists |
+| Packaging | Per order | - |
+| Infrastructure | Monthly total ÷ orders | ≈ $75–110/month (§7.3): ≈ Rs. 5–8 per order at 3,000 orders/month, ≈ Rs. 25–40 at 600 |
+| Failed/refused deliveries | Rate × cost | - |
+| **Contribution per order** | Must be positive at 30 orders/day before launch | - |
+
+**Recommendation:** the owner approves a contribution-per-order target before the pilot. If delivery loses money at 30 orders/day, raise the delivery fee, lower the free-delivery threshold, or move riders to a per-delivery cost. If the budget is tight, defer the external review (D9), but not the Atlas M10 tier: backups depend on it (D5).
+
+---
+
+## 12. Timeline
+===END
+
+@@PATCH 12-timeline-week8
+===OLD
+| **8** | P2-07 security batch; P2-09 staging/migrations | P2-06 Node 24/repo hygiene; P2-10 docs | Staging → prod path works |
+===NEW
+| **8** | P2-07 security batch + red-team report; P2-09 staging/migrations | P2-06 Node 24/repo hygiene; P2-10 docs; P2-16 policies and unit economics | Staging → prod path works |
+===END

@@ -1,0 +1,267 @@
+<<<OLD:1>>>
+7. **What "10/10" means here:** not perfection, but zero Critical/High findings, every Medium finding closed or explicitly accepted by the owner, and the objective evidence in section 2 present and reproducible by an independent reviewer.
+<<<NEW:1>>>
+7. **What "10/10" means here:** zero open findings of any severity (Critical, High, Medium and Low) across all five areas, every customer problem closed, and the objective evidence in section 2 present and reproducible by an independent reviewer. Owner acceptance is not a substitute for a fix; it is only used for requests outside the review's scope.
+<<<END:1>>>
+<<<OLD:2>>>
+| Zero open Critical/High CQ findings; every Medium CQ finding closed or accepted in writing by the owner | WP1-1 … WP1-22, WP2-1, WP2-2 |
+<<<NEW:2>>>
+| Zero open CQ findings of any severity (all 28 closed, confirmed by the re-review) | WP1-1 … WP1-22, WP2-1, WP2-2 |
+<<<END:2>>>
+<<<OLD:3>>>
+| Every workspace package declares its own test dependencies; Node pinned by `.nvmrc` | WP1-19, WP1-21 |
+<<<NEW:3>>>
+| Every workspace package declares its own test dependencies; Node pinned by `.nvmrc` | WP1-19, WP1-21 |
+| Zero open ST findings of any severity (all 11 closed) | WP0-1, WP1-2, WP1-11, WP1-18, WP1-21 |
+<<<END:3>>>
+<<<OLD:4>>>
+| No unbounded in-memory maps; rate limits shared across instances | WP1-15 |
+<<<NEW:4>>>
+| No unbounded in-memory maps; rate limits shared across instances | WP1-15 |
+| Zero open PF findings of any severity (all 16 closed) | WP0-3, WP1-8, WP1-13, WP1-14, WP1-15, WP1-16, WP1-17 |
+<<<END:4>>>
+<<<OLD:5>>>
+| Zero open Critical/High SEC findings | All of Phase 0 and Phase 1 |
+<<<NEW:5>>>
+| Zero open SEC findings of any severity (all 19 closed) | All of Phase 0 and Phase 1 |
+<<<END:5>>>
+<<<OLD:6>>>
+| A returning customer on a new device must prove phone ownership before seeing order history, addresses or points | WP0-2 |
+<<<NEW:6>>>
+| A returning customer on a new device must prove phone ownership before seeing order history, addresses or points, and a guest session can reach only the order it created | WP0-2 |
+<<<END:6>>>
+<<<OLD:7>>>
+| The go-live checklist (section 10) fully green | All |
+<<<NEW:7>>>
+| The go-live checklist (section 10) fully green | All |
+| Zero open IN findings of any severity (all 13 closed) and no open customer problem | WP1-6, WP1-7, WP1-8, WP1-9, WP2-2, WP2-3 |
+<<<END:7>>>
+<<<OLD:8>>>
+**How the scores add up:** the reviewer's scores are averages of findings, not feelings. Code quality and Structure reach 10 when no finding is open and the tests/contracts exist. Performance reaches 10 when the budgets are measured and met, which needs the region change plus the round-trip cuts. Security reaches 10 only after the secrets, identity and lifecycle work, because one Critical finding caps the area. Market readiness is the composite: it cannot be 10 until every other area has its evidence plus the operational items.
+<<<NEW:8>>>
+**How the scores add up:** the reviewer's scores are averages of findings, not feelings. Code quality and Structure reach 10 when no finding is open and the tests/contracts exist. Performance reaches 10 when the budgets are measured and met, which needs the region change plus the round-trip cuts. Security reaches 10 only after the secrets, identity and lifecycle work, because one Critical finding caps the area. Market readiness is the composite: it cannot be 10 until every other area has its evidence plus the operational items. A finding counts while it is open, whatever its severity, so an "accepted" Medium or Low still holds the score down; owner acceptance is kept in a separate exceptions register and is never counted as a fix. That is why the 10/10 re-review is scheduled after Phase 2 (section 12), which closes the Low items.
+<<<END:8>>>
+<<<OLD:9>>>
+**States.** Loading item; item gone → "Item not found" with Go Back; stock dropped → the stepper caps and explains why; add → haptic (Android) and toast.
+<<<NEW:9>>>
+**States.** Loading: a skeleton sheet with the price placeholder. Item gone → "Item not found" with Go Back. Stock dropped → the stepper caps and explains why. Offline → the cached item stays readable and "Add to cart" still works because the cart is local; a "prices are confirmed at checkout" note explains that the server will re-price. Error loading the item → "Couldn't load this item" + Retry + Go Back. Add → haptic (Android) and toast.
+<<<END:9>>>
+<<<OLD:10>>>
+**States.** Empty cart → "Your cart is empty" + Browse Menu. Drifted cart (price change or sold out) → warning banner + **Sync Cart**. Laptop `CartPanel` shows the same warning and disables checkout when the store is closed (after WP1-10). Store closed → checkout disabled with the reason.
+<<<NEW:10>>>
+**States.** Empty cart → "Your cart is empty" + Browse Menu. Drifted cart (price change or sold out) → warning banner + **Sync Cart**. Laptop `CartPanel` shows the same warning and disables checkout when the store is closed (after WP1-10). Store closed → checkout disabled with the reason. Offline → the cart stays fully usable from local storage; the drift check is skipped with "Can't check prices offline" and checkout is disabled until the server can quote. Drift-check error → the same banner with Retry.
+<<<END:10>>>
+<<<OLD:11>>>
+- Pin outside 15 km → the indicator turns red immediately and Place Order is disabled. Today it stays green at 79 km (CE #6) and only fails on submit.
+<<<NEW:11>>>
+- Pin outside 15 km → the indicator turns red immediately and Place Order is disabled. Today it stays green at 79 km (CE #6) and only fails on submit. The server independently measures the distance and rejects anything over 15 km; the client indicator is a convenience, never the check.
+<<<END:11>>>
+<<<OLD:12>>>
+**Radius rule.** The 15 km limit is exact: it stays a constant in `packages/utils/src/restaurant.ts`, the stored setting is clamped to ≤ 15 (WP1-2), and the admin UI shows it read-only with an explanation. The distance is straight-line Haversine, and the plan does not pretend otherwise; the ETA adds travel time.
+<<<NEW:12>>>
+**Radius rule.** The 15 km limit is exact: it stays a constant in `packages/utils/src/restaurant.ts`, the stored setting is clamped to ≤ 15 (WP1-2), and the admin UI shows it read-only with an explanation. The API measures the Haversine distance for every order and rejects anything over 15 km; it never clamps the measured distance to the limit, because that would silently accept an out-of-area order. Only the stored setting is clamped. The distance is straight-line Haversine, and the plan does not pretend otherwise; the ETA adds travel time.
+<<<END:12>>>
+<<<OLD:13>>>
+**Sees.** A modal: "Confirm your phone to place the order". On a known device it only asks for confirmation. On a new device it sends a 6-digit code by SMS or WhatsApp and asks for it. A customer can still order as a guest, but a guest session sees only its own current order, not the history, saved addresses or points (the exact exposure of SEC-01/CE #4 is removed).
+<<<NEW:13>>>
+**Sees.** A modal: "Confirm your phone to place the order". On a known device it only asks for confirmation. On a new device it sends a 6-digit code by SMS or WhatsApp and asks for it. A customer with no order history can still order as a guest, but the guest token carries `scope: 'guest'` and a `guestSessionId` that is bound to the single order it creates: it can read that order, its tracking and its OTP, and nothing else. It cannot see history, saved addresses or points (the exact exposure of SEC-01/CE #4 is removed). A phone that already has orders must verify with the OTP before it gets a session.
+<<<END:13>>>
+<<<OLD:14>>>
+- 15 s client timeout after the server succeeded → the retry reuses a **durable** idempotency key stored per payload hash (in `sessionStorage`, not only in a ref), so a reload or a retry after an edit cannot silently create a second order (CE #13).
+<<<NEW:14>>>
+- 15 s client timeout after the server succeeded → the retry reuses a **durable** idempotency key stored per checkout attempt (in `sessionStorage`, not only in a ref), so a reload, a retry, or a retry after editing the promo, notes, address or quantity still maps to the same attempt and cannot silently create a second order (CE #13). A new key is issued only after `GET /orders/my` shows no matching recent order, or after the customer explicitly taps "Start a new order"; the server also returns a recent same-cart order for confirmation instead of creating a duplicate within 2 minutes.
+<<<END:14>>>
+<<<OLD:15>>>
+**Server behaviour.** `POST /v1/orders/:id/deliver` verifies the OTP atomically (5 attempts, `$lt` filter), then, in **one transaction** (WP1-1): marks DELIVERED, sets `payment.status = collected`, credits the rider ledger with the authoritative order total, credits loyalty, and writes a ledger entry keyed by order id (idempotent). A cash discrepancy is recorded and shown to the admin, never swallowed. If the transaction fails, the order is not marked delivered and the rider sees a retry.
+<<<NEW:15>>>
+**Server behaviour.** `POST /v1/orders/:id/deliver` verifies the OTP atomically (5 attempts, `$lt` filter), then, in **one transaction** (WP1-1): marks DELIVERED, stores `payment.collectedPaisa` exactly as the rider entered it, credits the rider ledger with that collected amount (it is the cash the rider now holds), credits loyalty, records a `CashDiscrepancy` when collected differs from the order total, and writes a ledger entry keyed by order id (idempotent). The discrepancy is shown to both sides, never swallowed, and only an audited admin adjustment can close it. If the transaction fails, the order is not marked delivered and the rider sees a retry.
+<<<END:15>>>
+<<<OLD:16>>>
+**States.** Wrong OTP (attempts left), locked (admin override only), offline at the door (the OTP check needs the server; the rider app queues nothing that touches money and shows "no connection, ask the customer to wait" rather than pretending success).
+<<<NEW:16>>>
+**States.** Wrong OTP (attempts left), locked (admin override only), offline at the door (the OTP check needs the server; the rider app queues nothing that touches money and shows "no connection, ask the customer to wait" rather than pretending success), cash shortfall (the rider sees "Collected Rs X of Rs Y. Rs Z will be recorded as a discrepancy" and must confirm before submitting), cash overpayment (recorded and refundable or offsettable by the admin).
+<<<END:16>>>
+<<<OLD:17>>>
+**Sees.** After delivery, "Rate Food & Delivery". After submitting, the stars are shown, the form is disabled, and a second submit is impossible (CQ-04).
+
+**Calls.** `POST /v1/orders/:id/rate` (delivered only, once), updates menu and rider averages.
+<<<NEW:17>>>
+**Sees.** After delivery, "Rate Food & Delivery" with two star rows (food, rider) and an optional comment. If the order was already rated (on this device or another), the saved rating is shown and the form is read-only. After submitting, the stars are shown, the form is disabled, and a second submit is impossible (CQ-04).
+
+**States.**
+- *Loading:* the form renders from `order.rating`; while the submit is in flight the stars stay selected, the button shows "Submitting…" and is disabled.
+- *Offline:* the submit button is disabled with "You're offline; your rating is saved on this device and will be sent when you're back". The stars are kept locally in the order store, keyed by order id.
+- *Error (network or 5xx):* a message with Retry; the stars are not lost.
+- *Already rated (409):* the server's existing rating replaces the local one and the form locks, with "You already rated this order".
+- *Success:* "Thanks for your feedback", the form stays disabled, and the menu and rider averages refresh on their next load.
+- *Empty:* only for an undelivered order, which the screen does not offer.
+
+**Calls.** `POST /v1/orders/:id/rate` with `{ foodRating, riderRating? }` (delivered only, once) → returns the saved rating; on mount `GET /v1/orders/:id` supplies `rating.*`. No socket event is needed: the customer is the only writer and the response is authoritative.
+
+**Problems closed.** CQ-04.
+<<<END:17>>>
+<<<OLD:18>>>
+**Sees.** Orders list (Active/Past) with real pagination (page cursor, 50 per page), search, and Reorder. Reorder re-checks the live menu: removed items are dropped with a message, changed prices are shown as the new price, and the cart is filled from the current menu.
+
+**Problems closed.** CQ-05, CE #11.
+<<<NEW:18>>>
+**Sees.** Orders list (Active/Past) with real pagination (page cursor, 50 per page), search, and Reorder. Reorder re-checks the live menu before it fills the cart.
+
+**States.**
+- *Loading:* the button shows "Checking the menu…" and is disabled; the order card stays visible.
+- *Offline:* the cached menu is used with a clear "Menu may be out of date" banner and the cart is shown for review before checkout; checkout re-quotes anyway. If no menu is cached, "You're offline. Reorder needs the live menu." with Retry. The cart is never silently filled with stale prices.
+- *All items removed:* "Nothing from this order is available right now" + Browse Menu; the cart is left unchanged.
+- *Some items removed:* the dropped items are listed in one message; the rest are added at their current prices.
+- *Price changed:* the new price is shown per line before adding.
+- *Request error:* "Couldn't check the menu" + Retry; no partial cart.
+- *Empty history:* "No past orders yet" + Browse Menu.
+- *Success:* the cart is filled from the current menu and the app goes to the cart.
+
+**Calls.** `GET /v1/orders/my?page=&limit=50` (list), `GET /v1/menu?includeUnavailable=true` (live check), the local cart store (`fastfood-cart` v3), then navigation to the cart. Socket events: none required; the list refreshes through `GET /orders/my` on focus.
+
+**Problems closed.** CQ-05, CE #11.
+<<<END:18>>>
+<<<OLD:19>>>
+| **Never charged twice** | One order per idempotency key; delivery finalisation is a single idempotent transaction keyed by order id; the OTP can succeed only once (`$lt` attempt filter + status filter). | Integration: two concurrent `deliver` calls → one ledger credit. |
+<<<NEW:19>>>
+| **Never charged twice** | One order per checkout-attempt key (stable across edits); a recent same-cart order is returned for confirmation instead of duplicated; delivery finalisation is a single idempotent transaction keyed by order id; the OTP can succeed only once (`$lt` attempt filter + status filter). | Integration: two concurrent `deliver` calls → one ledger credit. E2E: timeout → edit the payload → retry → exactly one order. |
+<<<END:19>>>
+<<<OLD:20>>>
+| **The total never differs from the cash collected** | Server quote → server order total → rider sees the same total → ledger credits the order total, not the rider's input; a difference is a recorded discrepancy visible to the admin. | Integration: quote, create, deliver with a different cash input → discrepancy recorded and shown. |
+<<<NEW:20>>>
+| **The total never differs from the cash collected** | Server quote → server order total → rider sees the same expected total; the rider enters the cash actually collected; the ledger credits exactly that amount (the cash held), and any difference is an OPEN `CashDiscrepancy` that only an audited admin adjustment can resolve. Settlement collects the cash held, never the order total. | Integration: quote, create, deliver with 90,000 of 100,000 → discrepancy 10,000 OPEN, unsettled cash 90,000, settlement collects 90,000, adjustment closes the discrepancy. |
+<<<END:20>>>
+<<<OLD:21>>>
+**Deliver.** Rider enters OTP + cash. `POST /v1/orders/:id/deliver`. Success → green summary, ledger updated, next order. Wrong OTP → attempts left. Locked → "Ask the admin to override". Cash differs from the expected total → the rider cannot silently under-report: the difference is recorded, shown, and the admin sees it (CQ-09).
+<<<NEW:21>>>
+**Deliver.** Rider enters OTP + cash. `POST /v1/orders/:id/deliver`. Success → green summary, ledger updated, next order. Wrong OTP → attempts left. Locked → "Ask the admin to override". Cash differs from the expected total → the rider enters what was actually collected, sees the shortfall before confirming, and the difference becomes a named OPEN discrepancy for the admin; the ledger is credited with the collected amount, never the expected total (CQ-09).
+<<<END:21>>>
+<<<OLD:22>>>
+- Admin previews the QR (`POST /v1/riders/settlement-qr/preview`), sees the exact amount, and confirms (`POST .../settle`, conditional `$gte` so it cannot over-settle).
+<<<NEW:22>>>
+- Admin previews the QR (`POST /v1/riders/settlement-qr/preview`), sees the exact amount (the cash the rider holds, not the sum of order totals), and confirms (`POST .../settle`, conditional `$gte` so it cannot over-settle). A shortfall is not collected through settlement; it stays an OPEN discrepancy until an admin resolves it.
+<<<END:22>>>
+<<<OLD:23>>>
+5. Compute delivery fee and ETA, clamp the distance to 15 km.
+<<<NEW:23>>>
+5. Compute the Haversine distance from the restaurant coordinates to the pin. If it is greater than `MAX_DELIVERY_RADIUS_KM` (15), reject with 400 `OUT_OF_DELIVERY_AREA` and the measured distance before any pricing, stock or transaction work (the current server check in `orders.service.ts` `create` must not regress). Otherwise compute the delivery fee and ETA from the measured distance. The measured distance is never clamped; only the stored setting is clamped to ≤ 15.
+<<<END:23>>>
+<<<OLD:24>>>
+**Ledger and reconciliation.**
+- `RiderLedgerEntry { riderId, orderId?, settlementId?, amountPaisa, type, balanceAfterPaisa, createdAt }` with a unique index on `(type, orderId)` and `(type, settlementId)`.
+- A nightly job compares for every delivered order: order total vs ledger credit vs payment collected, and for every rider: ledger sum vs `unsettledCashPaisa`. It writes a report and alerts on any mismatch. A mismatch is repaired by an idempotent replay, not by hand editing.
+<<<NEW:24>>>
+**Ledger and reconciliation.**
+- `RiderLedgerEntry { riderId, orderId?, settlementId?, discrepancyId?, amountPaisa, type: 'delivery_credit' | 'settlement_debit' | 'discrepancy_adjustment', balanceAfterPaisa, createdAt }` with a unique index on `(type, orderId)`, `(type, settlementId)` and `(type, discrepancyId)`. `delivery_credit` is the cash actually collected; `unsettledCashPaisa` is the cash the rider holds.
+- `CashDiscrepancy { orderId, riderId, expectedPaisa, collectedPaisa, differencePaisa, status: OPEN | RESOLVED_CUSTOMER_PAID | RESOLVED_RIDER_LIABLE | WRITTEN_OFF, resolvedBy, resolutionNote, resolvedAt }`, unique per order. A difference is never hidden and never "repaired" by rewriting the collected amount.
+- A nightly job checks, per delivered order, `payment.collectedPaisa == ledger delivery_credit` and, when `order.totalPaisa != payment.collectedPaisa`, exactly one `CashDiscrepancy` with `differencePaisa = order.totalPaisa − payment.collectedPaisa` (a resolved status needs its matching `discrepancy_adjustment` entry); per rider, `unsettledCashPaisa == delivery credits − settlement debits`; and per settlement, `amount ≤ unsettled cash at the time`. It writes a report and alerts on any mismatch. A ledger mismatch (missing or duplicated entry) is repaired by an idempotent replay from the order record; a legitimate discrepancy is resolved only by an audited admin adjustment that writes a `discrepancy_adjustment` entry keyed by the discrepancy id.
+<<<END:24>>>
+<<<OLD:25>>>
+- Access JWT 15 min, refresh opaque 7 days, hashed, rotated, single use.
+<<<NEW:25>>>
+- Access JWT 15 min, refresh opaque 7 days, hashed, rotated, single use. The access token carries `sub`, `role`, and for guests `scope: 'guest'` + `guestSessionId`; a `GuestScopeGuard` checks every order route against the bound order id.
+<<<END:25>>>
+<<<OLD:26>>>
+- `POST /auth/guest` keeps working for a **first order**, but the returned token carries `scope: 'guest'`. A guest session can read its own current order, place one order and track it; it cannot list history, use saved addresses or redeem points.
+<<<NEW:26>>>
+- `POST /auth/guest` works only for a phone with **no order history** (a truly new customer); a phone that already has orders must use the OTP. The returned token carries `scope: 'guest'` and a `guestSessionId`, and a `GuestSession` record binds the session to at most one order, created inside it. A `GuestScopeGuard` on every order route (`GET /orders/:id`, `/tracking`, `/otp`, `/rate`, cancel) allows only the bound order id and returns 403 for everything else, even though the token carries the customer's user id. A guest cannot list history, use saved addresses or redeem points.
+<<<END:26>>>
+<<<OLD:27>>>
+- With a known phone on a new device, `GET /orders/my`, saved addresses and loyalty are refused until the OTP is verified (automated test).
+<<<NEW:27>>>
+- With a known phone on a new device, `GET /orders/my`, saved addresses and loyalty are refused until the OTP is verified (automated test).
+- A guest token requested with the phone of a customer who has an active order is refused, and if an old guest token exists it gets 403 on `GET /orders/:id`, `/tracking` and `/otp` for that order (automated test).
+- A guest token can read and track exactly the order it created and nothing else.
+<<<END:27>>>
+<<<OLD:28>>>
+**Tests:** API unit tests for normalise/validate/hash/attempts; an auth e2e for guest scope vs verified scope; a `CheckoutScreen` component test with five phone formats; a manual device test for the trusted-device path.
+<<<NEW:28>>>
+**Tests:** API unit tests for normalise/validate/hash/attempts; an auth e2e for guest scope vs verified scope, including `/orders/:id`, `/tracking` and `/otp` under guest scope against a phone with an active order; a `CheckoutScreen` component test with five phone formats; a manual device test for the trusted-device path.
+<<<END:28>>>
+<<<OLD:29>>>
+4. Nightly reconciliation: for each delivered order, `order.totalPaisa == ledger credit == payment.collected`; for each rider, ledger sum == `unsettledCashPaisa`. Mismatches alert and are repaired by an idempotent replay.
+<<<NEW:29>>>
+4. Cash-shortfall accounting: the ledger is credited with the amount actually collected, `payment.collectedPaisa`, because that is the cash the rider holds; `order.totalPaisa` is unchanged. The difference is a `CashDiscrepancy` (`expectedPaisa`, `collectedPaisa`, `differencePaisa`, `status: OPEN`) that the rider sees immediately and the admin resolves with an audited adjustment (customer paid later, rider liable, or written off). Nightly reconciliation checks `payment.collectedPaisa == ledger delivery credit` per order, the presence of the matching discrepancy when the two differ, and `rider.unsettledCashPaisa == ledger credits − settlement debits` (the cash the rider holds). A ledger mismatch is repaired by an idempotent replay from the order; a legitimate discrepancy is never rewritten, only resolved by an adjustment entry keyed by the discrepancy id.
+<<<END:29>>>
+<<<OLD:30>>>
+- Delivering with cash below the total records a discrepancy and shows it in the admin drawer.
+<<<NEW:30>>>
+- Delivering with cash below the total records an OPEN discrepancy, credits the ledger with the collected amount, keeps `unsettledCashPaisa` equal to the cash held, settles only that amount, and an audited admin adjustment closes the discrepancy.
+<<<END:30>>>
+<<<OLD:31>>>
+- The reconciliation report is empty on clean data and flags a hand-corrupted ledger.
+<<<NEW:31>>>
+- The reconciliation report is empty on clean data, flags a hand-corrupted ledger, and does not flag a legitimate OPEN discrepancy.
+<<<END:31>>>
+<<<OLD:32>>>
+**Approach:** Keep `MAX_DELIVERY_RADIUS_KM = 15` as the only source of truth. The DTO uses `@Max(MAX_DELIVERY_RADIUS_KM)` and the service clamps on write. The admin form shows the radius as read-only with "Fixed by the deployment rule"; `otpVerificationRequired` becomes a read-only display of the provider state and is removed from the save payload. Checkout computes the distance whenever the pin moves and turns the indicator red with "Outside the 15 km delivery area" while disabling Place Order.
+<<<NEW:32>>>
+**Approach:** Keep `MAX_DELIVERY_RADIUS_KM = 15` as the only source of truth. The DTO uses `@Max(MAX_DELIVERY_RADIUS_KM)` and the service clamps on write. The admin form shows the radius as read-only with "Fixed by the deployment rule"; `otpVerificationRequired` becomes a read-only display of the provider state and is removed from the save payload. Checkout computes the distance whenever the pin moves and turns the indicator red with "Outside the 15 km delivery area" while disabling Place Order. The order-create path compares the measured distance with the limit and rejects (400 `OUT_OF_DELIVERY_AREA`) before any stock or money work; it never clamps the measured distance.
+<<<END:32>>>
+<<<OLD:33>>>
+- The order API still rejects out-of-area orders even if the client is bypassed.
+<<<NEW:33>>>
+- The order API rejects a 20 km pin with 400 `OUT_OF_DELIVERY_AREA` even when the client is bypassed, creating no order, reserving no stock and charging nothing; exactly 15.0 km is accepted and 15.01 km is rejected (service test with fixed coordinates).
+<<<END:33>>>
+<<<OLD:34>>>
+- Durable idempotency: key stored in `sessionStorage` keyed by a hash of the canonical payload, so reload and retry reuse it; a payload change generates a new key.
+<<<NEW:34>>>
+- Durable idempotency per checkout attempt: one `attemptId` is created when checkout opens, and the `Idempotency-Key` is stored in `sessionStorage` under that attempt id, so a reload, a timeout retry and a retry after editing the payload (promo, notes, address, quantity) all reuse the same key. A new key is issued only after `GET /orders/my` reconciliation shows no matching recent order, or after the customer explicitly taps "Start a new order"; the server also refuses a second order with the same cart fingerprint within 2 minutes unless the customer confirms it.
+<<<END:34>>>
+<<<OLD:35>>>
+- Reloading checkout after a timeout and retrying does not create a second order (e2e with the same payload).
+- Editing the payload produces a new key (and the UI warns that it is a new order).
+<<<NEW:35>>>
+- Reloading checkout after a timeout and retrying does not create a second order (e2e with the same payload).
+- Timeout → edit the promo code → retry creates exactly one order (e2e), because the attempt key is reused.
+- A new key is issued only after reconciliation or an explicit "Start a new order"; the server's 2-minute same-cart guard returns the existing order for confirmation instead of silently creating a second one.
+<<<END:35>>>
+<<<OLD:36>>>
+**Tests:** a unit test for the refresh lock, a `CheckoutScreen` test for the key lifecycle, a `CartPanel` test.
+<<<NEW:36>>>
+**Tests:** a unit test for the refresh lock, a `CheckoutScreen` test for the key lifecycle (including edit-then-retry), a `CartPanel` test, and the timeout → edit → retry e2e.
+<<<END:36>>>
+<<<OLD:37>>>
+2. If not, denormalise a lowercase `searchText` field and use anchored prefix regex (`^term`) for the menu, plus a normalised phone/name on the order; accept that mid-string fragments are no longer matched and say so in the UI placeholder.
+<<<NEW:37>>>
+2. If not, denormalise a lowercase `searchText` field and use anchored prefix regex (`^term`) for the menu, plus a normalised phone/name on the order and a digits-only `orderNumberDigits` field (indexed) so a digits term is anchored on the digits: "1042" matches "FD-1042". Say in the UI placeholder that the menu search matches from the start of a word.
+<<<END:37>>>
+<<<OLD:38>>>
+- An order-number fragment finds the order.
+<<<NEW:38>>>
+- Searching "1042" finds FD-1042 (through the digits field), "FD-1" finds FD-1042 (prefix), and "chick" finds Chicken Burger.
+<<<END:38>>>
+<<<OLD:39>>>
+- [ ] Checkout total == order total == cash expected at the door; the discrepancy path is shown to the admin.
+<<<NEW:39>>>
+- [ ] Checkout total == order total == expected cash at the door; a shortfall is an OPEN discrepancy, the ledger and settlement use the cash actually held, and an audited adjustment closes it.
+<<<END:39>>>
+<<<OLD:40>>>
+- [ ] No open customer problem from `CUSTOMER_EXPERIENCE.md` section 8 (or the owner accepted it in writing).
+<<<NEW:40>>>
+- [ ] No open customer problem from `CUSTOMER_EXPERIENCE.md` section 8, and no open finding of any severity in `REVIEW_REPORT.md` (owner acceptance does not count as a fix).
+<<<END:40>>>
+<<<OLD:41>>>
+- [ ] Double deliver → one ledger entry; double place order → one order.
+<<<NEW:41>>>
+- [ ] Double deliver → one ledger entry; double place order → one order.
+- [ ] A 20 km pin is rejected by the API (400), not clamped.
+- [ ] A guest session cannot read another order's tracking or OTP.
+- [ ] Timeout → edit → retry creates one order.
+<<<END:41>>>
+<<<OLD:42>>>
+- [ ] Promo create with a cap works; usage shows correctly.
+<<<NEW:42>>>
+- [ ] Promo create with a cap works; usage shows correctly.
+- [ ] Order search finds "1042" for FD-1042.
+<<<END:42>>>
+<<<OLD:43>>>
+| Customer app has no High/Medium customer problem left from `CUSTOMER_EXPERIENCE.md` section 8 | WP1-9, WP1-10, WP2-3 |
+<<<NEW:43>>>
+| No open customer problem from `CUSTOMER_EXPERIENCE.md` section 8 (all 14 closed) | WP0-2, WP1-2, WP1-4, WP1-8, WP1-9, WP1-10, WP2-2, WP2-3 |
+<<<END:43>>>
+<<<OLD:44>>>
+| **An order is never lost** | The order is persisted before the HTTP response; the idempotency key is durable per payload and looked up first; a timeout shows "checking your orders" instead of losing the order. | e2e: kill the connection after save, retry with the same key → exactly one order. |
+<<<NEW:44>>>
+| **An order is never lost** | The order is persisted before the HTTP response; the idempotency key is durable per checkout attempt and looked up first; a timeout shows "checking your orders" instead of losing the order. | e2e: kill the connection after save, retry with the same key → exactly one order. |
+<<<END:44>>>
