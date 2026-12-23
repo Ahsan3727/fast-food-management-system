@@ -168,8 +168,8 @@ export default function App() {
           <div
             role="status"
             style={{
-              background: 'var(--warn-bg, #fef3c7)',
-              color: 'var(--warn-fg, #92400e)',
+              background: 'var(--warn-bg)',
+              color: 'var(--warn)',
               padding: '8px 16px',
               fontSize: 12,
               fontWeight: 600,
