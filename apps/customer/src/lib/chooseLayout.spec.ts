@@ -77,7 +77,7 @@ describe('thresholds', () => {
 });
 
 describe('boardEstRowPx', () => {
-  const chrome = DEFAULT_BOARD_CHROME; // header 34, gap 8, padY 16
+  const _chrome = DEFAULT_BOARD_CHROME; // header 34, gap 8, padY 16
 
   it('is 999 (unconstrained) for an empty menu or no height', () => {
     expect(boardEstRowPx(600, [])).toBe(999);

@@ -61,8 +61,8 @@ jobs:
       - name: Run Frontend Tests & Coverage (Vitest)
         run: pnpm --filter @fastfood/customer test:coverage && pnpm --filter @fastfood/admin test:coverage && pnpm --filter @fastfood/rider test:coverage
 
-      - name: Run API Unit, Integration & Contract Tests (Jest)
-        run: pnpm --filter @fastfood/api test:cov && pnpm --filter @fastfood/api test:e2e
+      - name: Run API Unit, Integration & Contract Tests (Jest + Print Agent)
+        run: pnpm --filter @fastfood/api test:cov && pnpm --filter @fastfood/api test:e2e && node --test tools/print-agent/test/agent.test.js
 
       - name: Build All Workspaces & Check Bundle Budgets
         run: pnpm build && node scripts/check-bundle-budgets.mjs --strict

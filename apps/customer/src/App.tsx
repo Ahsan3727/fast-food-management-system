@@ -68,13 +68,13 @@ export default function App() {
 
   // Restore session & hide Capacitor splash once shell is ready (`PF-12`)
   useEffect(() => {
-  let active = true;
-  const hideSplash = () => {
-    if (!isNative()) return;
-    void import('@capacitor/splash-screen')
-      .then(({ SplashScreen }) => SplashScreen.hide())
-      .catch(() => { });
-  };
+    let active = true;
+    const hideSplash = () => {
+      if (!isNative()) return;
+      void import('@capacitor/splash-screen')
+        .then(({ SplashScreen }) => SplashScreen.hide())
+        .catch(() => { });
+    };
 
     if (!refreshToken) {
       setBootStatus('ready');
@@ -102,8 +102,37 @@ export default function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Maintenance screen (keep live order tracking accessible mid-delivery)
-    if (config?.maintenanceMode && !isTrackingRoute) {
+  // Maintenance screen (keep live order tracking accessible mid-delivery)
+  if (config?.maintenanceMode && !isTrackingRoute) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          padding: 24,
+          background: 'var(--bg)',
+          color: 'var(--text)',
+          textAlign: 'center',
+        }}
+      >
+        <span style={{ fontSize: 56, marginBottom: 16 }}>🛠️</span>
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Under Maintenance</h1>
+        <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
+          We are currently performing scheduled maintenance to serve you better. Please check back shortly!
+        </p>
+      </div>
+    );
+  }
+
+  const updateRequired = Boolean(
+    config?.minVersion && compareSemver(CURRENT_VERSION, config.minVersion) < 0,
+  );
+
+  // Force-update screen (keep live order tracking accessible mid-delivery)
+    if (updateRequired && !isTrackingRoute) {
       return (
         <div
           style={{
@@ -118,62 +147,70 @@ export default function App() {
             textAlign: 'center',
           }}
         >
-          <span style={{ fontSize: 56, marginBottom: 16 }}>🛠️</span>
-          <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Under Maintenance</h1>
+          <span style={{ fontSize: 56, marginBottom: 16 }}>🚀</span>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
-            We are currently performing scheduled maintenance to serve you better. Please check back shortly!
+            A new version of the app is available with important updates. Please update to continue.
           </p>
         </div>
       );
     }
 
-      // Force-update screen (keep live order tracking accessible mid-delivery)
-      if (config?.minVersion && compareSemver(CURRENT_VERSION, config.minVersion) < 0 && !isTrackingRoute) {
-        return (
+    const trackingBannerMsg = config?.maintenanceMode
+      ? 'Scheduled maintenance is underway — your active order tracking stays live.'
+      : updateRequired
+        ? 'An app update is available — your active order tracking stays live.'
+        : null;
+
+    return (
+      <SocketProvider>
+        {isTrackingRoute && trackingBannerMsg && (
           <div
+            role="status"
             style={{
+              background: 'var(--warn-bg, #fef3c7)',
+              color: 'var(--warn-fg, #92400e)',
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 600,
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: '100vh',
-              padding: 24,
-              background: 'var(--bg)',
-              color: 'var(--text)',
-              textAlign: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              borderBottom: '1px solid var(--border)',
             }}
           >
-            <span style={{ fontSize: 56, marginBottom: 16 }}>🚀</span>
-            <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
-            <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
-              A new version of the app is available with important updates. Please update to continue.
-            </p>
+            <span>{trackingBannerMsg}</span>
+            {config?.restaurantPhone && (
+              <a
+                href={`tel:${config.restaurantPhone}`}
+                style={{ color: 'inherit', fontWeight: 800, textDecoration: 'underline', flexShrink: 0 }}
+              >
+                Call Restaurant
+              </a>
+            )}
           </div>
-        );
-      }
+        )}
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<HomeScreen />} />
+            <Route path="/menu" element={<MenuScreen />} />
+            <Route path="/menu/:id" element={<ProductDetailScreen />} />
+            <Route path="/search" element={<SearchScreen />} />
+            <Route path="/cart" element={<CartScreen />} />
+            <Route path="/checkout" element={<CheckoutScreen />} />
+            <Route path="/orders" element={<OrdersScreen />} />
+            <Route path="/orders/:id" element={<OrderDetailScreen />} />
+            <Route path="/orders/:id/track" element={<TrackOrderScreen />} />
+            <Route path="/profile" element={<ProfileScreen />} />
 
-      return (
-          <SocketProvider>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<HomeScreen />} />
-                <Route path="/menu" element={<MenuScreen />} />
-                <Route path="/menu/:id" element={<ProductDetailScreen />} />
-                <Route path="/search" element={<SearchScreen />} />
-                <Route path="/cart" element={<CartScreen />} />
-                <Route path="/checkout" element={<CheckoutScreen />} />
-                <Route path="/orders" element={<OrdersScreen />} />
-                <Route path="/orders/:id" element={<OrderDetailScreen />} />
-                <Route path="/orders/:id/track" element={<TrackOrderScreen />} />
-                <Route path="/profile" element={<ProfileScreen />} />
+            <Route path="/auth/*" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="/signup" element={<Navigate to="/" replace />} />
 
-                <Route path="/auth/*" element={<Navigate to="/" replace />} />
-                <Route path="/login" element={<Navigate to="/" replace />} />
-                <Route path="/signup" element={<Navigate to="/" replace />} />
-
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </SocketProvider>
-      );
-    }
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </SocketProvider>
+    );
+  }

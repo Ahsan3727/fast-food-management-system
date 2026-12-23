@@ -40,8 +40,7 @@ export async function tryPrintBridgeKot(
   }
 }
 
-export function printKotReceipt(order: any, restaurantName = 'FastFood') {
-  void tryPrintBridgeKot(order, 'kot');
+export function openBrowserKotPopup(order: any, restaurantName = 'FastFood') {
   const items = Array.isArray(order?.items) ? order.items : [];
   const win = window.open('', '_blank', 'width=360,height=640');
   if (!win) return;
@@ -109,4 +108,19 @@ export function printKotReceipt(order: any, restaurantName = 'FastFood') {
   win.document.open();
   win.document.write(html);
   win.document.close();
+}
+
+export function printKotReceipt(order: any, restaurantName = 'FastFood', agentUrlOverride?: string) {
+  const configuredUrl =
+    agentUrlOverride ??
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PRINT_AGENT_URL;
+  if (!configuredUrl) {
+    openBrowserKotPopup(order, restaurantName);
+    return;
+  }
+  void tryPrintBridgeKot(order, 'kot', configuredUrl).then((res) => {
+    if (!res.printedViaAgent) {
+      openBrowserKotPopup(order, restaurantName);
+    }
+  });
 }

@@ -182,6 +182,28 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
     );
     fetchSpy.mockRestore();
 
+    // When thermal bridge succeeds, browser print popup should NOT also open; when it fails, browser fallback opens
+    const okBridgeFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ printed: true, printerHealthy: true }),
+    } as any);
+    const popupGuardSpy = vi.spyOn(window, 'open').mockReturnValue({
+      document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
+    } as any);
+    printKotReceipt(sampleOrder, 'FastFood', 'http://127.0.0.1:9109');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(popupGuardSpy).not.toHaveBeenCalled();
+    okBridgeFetch.mockRestore();
+
+    const failBridgeFetch = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    printKotReceipt(sampleOrder, 'FastFood', 'http://127.0.0.1:9109');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(popupGuardSpy).toHaveBeenCalledTimes(1);
+    failBridgeFetch.mockRestore();
+    popupGuardSpy.mockRestore();
+
     render(
       <MemoryRouter>
         <FleetMapPanel

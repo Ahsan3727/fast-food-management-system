@@ -4,7 +4,6 @@ import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { ItemDetailContent } from './ItemDetailContent';
-import styles from './ItemDetailSheet.module.css';
 import type { MenuItem } from './menu/menu.types';
 
 export default function ProductDetailScreen() {

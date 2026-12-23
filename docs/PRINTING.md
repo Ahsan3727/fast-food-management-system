@@ -24,4 +24,4 @@ Admin frontend environment variable (optional):
 ## Failure Handling & Hardware Verification
 
 - When the kitchen printer is unplugged, `PrintQueueAgent` preserves jobs in memory (`queued`), reports `503` on `/status` with `printerHealthy: false`, drains automatically once TCP `:9100` reconnects, and Admin always falls back cleanly to browser print (`printKotReceipt`).
-- Automated fake-socket test: `pnpm --filter @fastfood/print-agent test` (or `node --test tools/print-agent/test/agent.test.js`).
+- Automated fake-socket test: `node --test tools/print-agent/test/agent.test.js`.

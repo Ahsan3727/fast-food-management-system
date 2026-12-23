@@ -16,7 +16,7 @@ import {
   getPendingRating,
 } from '@/lib/pending-ratings';
 import { reorderOrderItems } from '@/lib/reorder-helper';
-import { formatMoneyCompact, formatDateTime } from '@fastfood/utils';
+import { formatDateTime } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
