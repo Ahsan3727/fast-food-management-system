@@ -13,6 +13,46 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [mode, setMode] = useState<'login' | 'forgot' | 'reset'>('login');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setLoading(true);
+    try {
+      await api.post('/auth/forgot-password', { identifier: identifier.trim() });
+      toast.success('Reset requested. Enter the reset code to continue.');
+      setMode('reset');
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || 'Could not request reset');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setLoading(true);
+    try {
+      await api.post('/auth/reset-password', {
+        identifier: identifier.trim(),
+        token: resetToken.trim(),
+        newPassword,
+      });
+      toast.success('Password updated! Please sign in.');
+      setPassword('');
+      setResetToken('');
+      setNewPassword('');
+      setMode('login');
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || 'Invalid or expired reset code');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,7 +61,7 @@ export default function LoginPage() {
 
     try {
       const { data } = await api.post('/auth/login', { identifier, password });
-      
+
       // Verify user identity and role before storing any tokens
       let user = data.user;
       if (!user) {
@@ -100,7 +140,7 @@ export default function LoginPage() {
 
         {/* Card */}
         <form
-          onSubmit={handleLogin}
+          onSubmit={mode === 'login' ? handleLogin : mode === 'forgot' ? handleForgot : handleReset}
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
@@ -112,7 +152,9 @@ export default function LoginPage() {
             boxShadow: 'var(--shadow-2)',
           }}
         >
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>Sign In</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>
+            {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Reset Password' : 'Enter Reset Code'}
+          </h2>
 
           {errorMessage && (
             <div
@@ -152,60 +194,114 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="input-group">
-            <label className="label" htmlFor="login-password">
-              Password
-            </label>
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                className="input"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-                style={{ fontSize: 16, paddingRight: 42 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showPassword}
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  background: 'none',
-                  border: 'none',
-                  padding: 8,
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
-              </button>
-            </div>
-          </div>
+              {mode === 'login' ? (
+                <div className="input-group">
+                  <label className="label" htmlFor="login-password">
+                    Password
+                  </label>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      className="input"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="current-password"
+                      required
+                      style={{ fontSize: 16, paddingRight: 42 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        background: 'none',
+                        border: 'none',
+                        padding: 8,
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
+                    </button>
+                  </div>
+                </div>
+            ) : mode === 'reset' ? (
+            <>
+              <div className="input-group">
+                <label className="label" htmlFor="reset-token">Reset Code</label>
+                <input
+                  id="reset-token"
+                  className="input"
+                  placeholder="Enter reset token"
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  required
+                  style={{ fontSize: 16 }}
+                />
+              </div>
+              <div className="input-group">
+                <label className="label" htmlFor="reset-new-pw">New Password (min 8 chars)</label>
+                <input
+                  id="reset-new-pw"
+                  type="password"
+                  minLength={8}
+                  className="input"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  style={{ fontSize: 16 }}
+                />
+              </div>
+            </>
+          ) : null}
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{
-              width: '100%',
-              justifyContent: 'center',
-              padding: '12px 0',
-              fontSize: 15,
-              fontWeight: 700,
-              minHeight: 44,
-            }}
-            disabled={loading}
-          >
-            {loading ? 'Signing in…' : 'Sign In'}
-          </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{
+                width: '100%',
+                justifyContent: 'center',
+                padding: '12px 0',
+                fontSize: 15,
+                fontWeight: 700,
+                minHeight: 44,
+              }}
+              disabled={loading}
+            >
+              {loading
+                ? 'Working…'
+                : mode === 'login'
+                  ? 'Sign In'
+                  : mode === 'forgot'
+                    ? 'Request Reset Code'
+                    : 'Update Password'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage(null);
+                setMode(mode === 'login' ? 'forgot' : 'login');
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                fontSize: 13,
+                cursor: 'pointer',
+                padding: '4px 0',
+              }}
+            >
+              {mode === 'login' ? 'Forgot password?' : 'Back to Sign In'}
+            </button>
         </form>
       </div>
     </div>

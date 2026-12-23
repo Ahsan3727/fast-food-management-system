@@ -1,84 +1,20 @@
-import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
-import api from '@/lib/api';
-import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { useCartSync } from '@/hooks/useCartSync';
 import { computeDelivery } from '@/lib/delivery';
 import { useCartStore, lineKey } from '@/store/cart.store';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { CartSummaryFooter } from '@/components/CartSummaryFooter';
 
 export default function CartScreen() {
   const navigate = useNavigate();
-  const { items, updateQuantity, clear, setItems, displayTotalPaisa } = useCartStore();
+  const { items, updateQuantity, clear, displayTotalPaisa } = useCartStore();
 
   const { data: appConfig } = useAppConfig();
-  const { data: liveMenu = [] } = useQuery<any[]>({
-    queryKey: QK.menu(undefined, true),
-    queryFn: () => api.get('/menu?includeUnavailable=true').then(r => r.data),
-    staleTime: 30_000,
-    enabled: items.length > 0,
-  });
-
-  const menuById = useMemo(() => new Map(liveMenu.map((m: any) => [m._id, m])), [liveMenu]);
-
-  const { hasUnavailable, hasPriceChange } = useMemo(() => {
-    if (menuById.size === 0) return { hasUnavailable: false, hasPriceChange: false };
-    let unavail = false;
-    let changed = false;
-
-    for (const item of items) {
-      const m = menuById.get(item.menuItemId);
-      if (!m || !m.isAvailable || m.stockCount === 0) {
-        unavail = true;
-        continue;
-      }
-      const sizeObj = item.sizeLabel ? m.sizes?.find((s: any) => s.label === item.sizeLabel) : null;
-      const base = sizeObj ? sizeObj.price : m.basePrice;
-      const addOnTotal = (item.addOns || []).reduce((sum: number, label: string) => {
-        const found = m.addOns?.find((a: any) => a.label === label);
-        return sum + (found ? found.price : 0);
-      }, 0);
-      if (base + addOnTotal !== item.unitPricePaisa) {
-        changed = true;
-      }
-    }
-    return { hasUnavailable: unavail, hasPriceChange: changed };
-  }, [items, menuById]);
-
-  const handleSyncCart = () => {
-    if (menuById.size === 0) return;
-    const synced = items
-      .filter((item) => {
-        const m = menuById.get(item.menuItemId);
-        return Boolean(m && m.isAvailable && m.stockCount !== 0);
-      })
-      .map((item) => {
-        const m = menuById.get(item.menuItemId)!;
-        const sizeObj = item.sizeLabel ? m.sizes?.find((s: any) => s.label === item.sizeLabel) : null;
-        const validAddOns = (item.addOns || []).filter((label) =>
-          Boolean(m.addOns?.some((a: any) => a.label === label)),
-        );
-        const addOnTotal = validAddOns.reduce((sum: number, label: string) => {
-          const found = m.addOns?.find((a: any) => a.label === label);
-          return sum + (found ? found.price : 0);
-        }, 0);
-        const maxQty = m.stockCount != null ? Math.min(MAX_LINE_QTY, Math.max(1, m.stockCount)) : MAX_LINE_QTY;
-        return {
-          ...item,
-          sizeLabel: sizeObj ? sizeObj.label : item.sizeLabel,
-          addOns: validAddOns,
-          unitPricePaisa: (sizeObj ? sizeObj.price : m.basePrice) + addOnTotal,
-          quantity: Math.min(item.quantity, maxQty),
-        };
-      });
-    setItems(synced);
-    toast.success('Cart updated to match live menu');
-  };
+  const { menuById, hasUnavailable, hasPriceChange, handleSyncCart } = useCartSync();
 
   const subtotalPaisa = displayTotalPaisa();
   const delivery = computeDelivery(subtotalPaisa, appConfig);
@@ -355,113 +291,16 @@ export default function CartScreen() {
           })}
         </div>
 
-        <div
-          style={{
-            marginTop: 20,
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 14,
-            padding: 16,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
-            <span>Subtotal</span>
-            <span style={{ fontWeight: 600, color: 'var(--text)' }}>{formatMoneyCompact(subtotalPaisa)}</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
-            <span>Delivery fee</span>
-            <span style={{ fontWeight: 600, color: deliveryPaisa === 0 ? 'var(--ok)' : 'var(--text)' }}>
-              {deliveryPaisa === 0 ? 'FREE' : formatMoneyCompact(deliveryPaisa)}
-            </span>
-          </div>
-
-          {deliveryPaisa > 0 && (
-            <div style={{ marginTop: 8, marginBottom: 12 }}>
-              <div
-                style={{
-                  height: 6,
-                  borderRadius: 3,
-                  background: 'var(--bg-sunken)',
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${delivery.progress * 100}%`,
-                    background: 'var(--action-bg)',
-                    borderRadius: 3,
-                  }}
-                />
-              </div>
-              <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: '6px 0 0' }}>
-                Add {formatMoneyCompact(freeThresholdRemaining)} more for free delivery
-              </p>
-            </div>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 16,
-              fontWeight: 800,
-              paddingTop: 12,
-              borderTop: '1px solid var(--border)',
-              marginTop: 8,
-              color: 'var(--text)',
-            }}
-          >
-            <span>Total (est.)</span>
-            <span style={{ color: 'var(--action-bg)' }}>{formatMoneyCompact(totalWithDelivery)}</span>
-          </div>
-
-          <p style={{ fontSize: 11, color: 'var(--text-subtle)', margin: '8px 0 0', lineHeight: 1.4 }}>
-            Final price and delivery confirmed at checkout.
-          </p>
-        </div>
-      </div>
-
-      <div
-        style={{
-          padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
-          background: 'var(--bg-surface)',
-          borderTop: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-nav)',
-        }}
-      >
-        <button
-          disabled={hasUnavailable || storeClosed}
-          onClick={() => navigate('/checkout')}
-          style={{
-            width: '100%',
-            maxWidth: 688,
-            margin: '0 auto',
-            height: 52,
-            borderRadius: 12,
-            background: 'var(--action-bg)',
-            color: 'var(--action-fg)',
-            fontSize: 15,
-            fontWeight: 700,
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            cursor: hasUnavailable || storeClosed ? 'not-allowed' : 'pointer',
-            opacity: hasUnavailable || storeClosed ? 0.6 : 1,
-          }}
-        >
-          <span>
-            {storeClosed
-              ? 'Store Closed'
-              : hasUnavailable
-                ? 'Sync Cart Before Checkout'
-                : `Proceed to Checkout · ${formatMoneyCompact(totalWithDelivery)}`}
-          </span>
-          {!storeClosed && !hasUnavailable && <Icon name="right" size={16} />}
-        </button>
+        <CartSummaryFooter
+          subtotalPaisa={subtotalPaisa}
+          deliveryPaisa={deliveryPaisa}
+          deliveryProgress={delivery.progress}
+          freeThresholdRemaining={freeThresholdRemaining}
+          totalWithDelivery={totalWithDelivery}
+          hasUnavailable={hasUnavailable}
+          storeClosed={storeClosed}
+          onCheckout={() => navigate('/checkout')}
+        />
       </div>
     </div>
   );

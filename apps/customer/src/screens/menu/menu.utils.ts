@@ -65,6 +65,11 @@ export function deriveMenuState({ cats, items, activeCatCount }: MenuStateInput)
 // Item helpers (were private functions inside MenuScreen.tsx)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** True when an item cannot be ordered (manually unavailable or out of finite stock). */
+export function isSoldOut(item: Pick<MenuItem, 'isAvailable' | 'stockCount'>): boolean {
+  return item.isAvailable === false || (item.stockCount != null && item.stockCount <= 0);
+}
+
 /** True if the item needs the sheet (a choice to make) before it can be added. */
 export function isComplex(item: Pick<MenuItem, 'sizes' | 'addOns'>): boolean {
   return (item.sizes?.length ?? 0) > 0 || (item.addOns?.length ?? 0) > 0;

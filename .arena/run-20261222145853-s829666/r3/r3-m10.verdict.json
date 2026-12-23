@@ -1,0 +1,19 @@
+{
+  "match": "r3-m10",
+  "scores": {
+    "a014": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a034": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a034",
+  "reason": "Both plans fixed every attack they received, but a034 keeps all four required phases populated with evidence mapped per finding, while a014 leaves Phase 2 empty and carries a couple of small internal inconsistencies.",
+  "survived": [
+    "global OTP gate blocking first orders or leaving takeover - per-identity branch, both flag values tested",
+    "10/10 redefined to allow accepted defects - exception removed, all 87 findings and 14 problems must close",
+    "payload edit after timeout duplicating an order - hard in-flight attempt lock with by-attempt lookup",
+    "2 s refresh lock expiring before a 15 s refresh - 30 s TTL plus fencing token, no server grace",
+    "understated effort letters - WP-101 relabelled L, WP-103 M, WP-106 split into WP-106/WP-117",
+    "$text search regression left as an option - Atlas Search only, three search tests",
+    "re-verification sizes and commit claim wrong - identifiers used, commits corrected"
+  ],
+  "standing": {"a014": [], "a034": []}
+}

@@ -1,0 +1,18 @@
+{
+  "match": "r2-m21",
+  "scores": {
+    "a035": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 10, "fatal": false},
+    "a076": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a035",
+  "reason": "Both plans are complete and both fixed every attack they received, but a035 is the more internally consistent plan on customer-critical paths: the pin starts unset instead of at the restaurant, the pending order attempt is persisted in localStorage and replayed before any edit, and the 15 km radius is locked by removing the stored overrides, while a076's idempotency key still lives in sessionStorage (which its own attack argued dies with the process) and its stored radius stays authoritative below 15 km.",
+  "survived": [
+    "PF-04 menu search now indexed, anchored and explain-tested",
+    "idempotency replayed before edits after a lost response",
+    "join:order re-sent on every socket reconnect",
+    "one settlement-QR design assigned to WP-2.8",
+    ".env resolved from the app package root with a sentinel test",
+    "idempotency-key storage claim corrected to useRef"
+  ],
+  "standing": {"a035": [], "a076": []}
+}

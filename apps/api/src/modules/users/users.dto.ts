@@ -64,6 +64,38 @@ export class UpdateAddressDto {
   isDefault?: boolean;
 }
 
+export class EditAddressDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(200)
+  addressLine?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  landmark?: string;
+
+  @IsOptional()
+  @IsLatitude()
+  @IsNumber()
+  lat?: number;
+
+  @IsOptional()
+  @IsLongitude()
+  @IsNumber()
+  lng?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+}
+
 export class UpdateFcmTokenDto {
   @IsString()
   @MinLength(10)
@@ -113,6 +145,11 @@ export class CreateStaffDto {
   @IsInt()
   @Min(0)
   fixedSalaryPaisa?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  vehicleInfo?: string;
 }
 
 export class BlockPhoneDto {

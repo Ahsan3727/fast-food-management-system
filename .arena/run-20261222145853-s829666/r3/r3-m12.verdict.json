@@ -1,0 +1,19 @@
+{
+  "match": "r3-m12",
+  "scores": {
+    "a004": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a003": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "a004 is the more completely executable plan: it keeps the door total strict, specifies session scoping end to end and gives every attack fix a named test, while a003 leaves the OTP-setting/guest-checkout interaction it itself attacked in a004 unresolved and misses required states on one journey step.",
+  "survived": [
+    "second-tab checkout: shared draft in localStorage/IndexedDB, cross-tab Web Lock and a server checkout lock returning 409 with the in-flight order",
+    "crash between idempotency claim and order insert: two-phase claim with state/lease/orderId, one transaction, 202 for a live lease, fault-injection test",
+    "OTP store setting blocking guest checkout: guestSignIn decoupled from it, isAccountOtpRequired, toggle-and-place test",
+    "90-day device trust dying with the 7-day refresh family: independent device_trust record keyed (userId, deviceId) with sliding expiry",
+    "DELIVERY_FAILED dropped from active orders: shared seven-status ACTIVE_ORDER_STATUSES for the Home banner, orders filter and COD cap",
+    "public OSM tiles while live tracking is the top goal: tile provider swap moved to Phase 1 (WP-05b) with a go-live checklist item and fallback",
+    "ST-11 read path untested: constants authoritative at order creation, schema clamp, stored-value migration and a seeded 100 km/Lahore order test"
+  ],
+  "standing": {"a004": [], "a003": []}
+}

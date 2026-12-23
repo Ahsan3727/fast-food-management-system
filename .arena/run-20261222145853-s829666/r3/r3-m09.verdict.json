@@ -1,0 +1,24 @@
+{
+  "match": "r3-m09",
+  "scores": {
+    "a028": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a019": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 7, "clarity": 9, "fatal": false}
+  },
+  "winner": "a028",
+  "reason": "Both plans cover every ID, but a028 fully moves unverified orders off the typed phone's account and adds a customer-confirmed four-way cash reconciliation, while a019 still writes those orders to that account and has a PIN-proof path that contradicts its own 'never claimed with a phone number alone' rule.",
+  "survived": [
+    "ordering-scope token could not reach socket, OTP or tracking (now one OrderAccessPolicy for REST and socket)",
+    "ordering session died on reload, app kill or long delivery and could not get push (now Mongo DeviceSession, device secret, order access token, per-device push)",
+    "unverified orders impersonated the typed phone's account (now attributed to the ordering session)",
+    "cash reconciliation only compared the rider's report with itself (now customer confirmation plus four-way reconciliation)",
+    "web push was not buildable and would have overwritten Android push (now VAPID, separate subscription collection, named handlers)",
+    "customer-name search could not pass the IXSCAN gate (now trigrams with $all plus verification)",
+    "capped board group could hide the oldest active order (now 50 per group, oldest-first, cursor)"
+  ],
+  "standing": {
+    "a028": [],
+    "a019": [
+      "residual of attack 1: unverified orders are still owned by the typed phone's account, so its COD cap and promo per-user limits can be consumed (the owner can see and cancel them)"
+    ]
+  }
+}

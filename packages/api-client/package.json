@@ -1,0 +1,21 @@
+{
+  "name": "@fastfood/api-client",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastfood/shared-types": "file:../shared-types"
+  },
+  "peerDependencies": {
+    "axios": "^1.7.0"
+  },
+  "devDependencies": {
+    "axios": "^1.7.7",
+    "typescript": "^5.6.3"
+  }
+}

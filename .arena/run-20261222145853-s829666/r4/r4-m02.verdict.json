@@ -1,0 +1,19 @@
+{
+  "match": "r4-m02",
+  "scores": {
+    "a097": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a097",
+  "reason": "With both plans complete, factually accurate against the code and their seven attacks each fixed or correctly rebutted, the decisive difference is clarity: a097 delivers the same verified coverage in a tighter document while a016 repeats its criteria across sections and runs about 35% longer.",
+  "survived": [
+    "quote endpoint was a hard gate - now advisory with last quote or estimate kept and expectedTotalPaisa checked by create",
+    "offline menu and web tracking promised but not possible - now persisted query cache plus a Phase 2 web shell",
+    "OTP not bound to checkout session phone - now session phone stored and 403 PHONE_MISMATCH on any other number",
+    "first-order identity modal contradictory - now a decision table: plain confirm with no code for a first order",
+    "first-time phone could place a COD order under someone else's number - now flagged, session-scoped, staff-only with call-before-dispatch and a stated owner trade-off",
+    "persisted tracking snapshot with OTP survived logout and Clear Saved Data - now owner-scoped, 24 h TTL, cleared on logout, account switch, clear-data and terminal state",
+    "the '<= 8 round trips' order-create budget was arithmetically impossible - now withdrawn and redefined as <= 12 DB commands and <= 4 serial awaits with a per-step table"
+  ],
+  "standing": {"a097": [], "a016": []}
+}

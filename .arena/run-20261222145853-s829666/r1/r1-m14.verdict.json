@@ -1,0 +1,22 @@
+{
+  "match": "r1-m14",
+  "scores": {
+    "a100": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a060": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a100",
+  "reason": "a100 explicitly owns and crash-tests the order-creation money write (P1-12) and keeps stricter 10/10 evidence, while a060 leaves the creation-side loyalty transaction unowned and untested (the very gap it attacked in a100) and has a looser coverage/10-10 definition.",
+  "survived": [
+    "order-creation atomicity now owned by P1-12 with crash injection",
+    "owner decisions 11.9-11.12 added with options, recommendation and cost",
+    "staging moved into Phase 1 so the week-5 gate and load test have an environment",
+    "API coverage gate owned by P1-11 and updated by P3-02 in the same PR",
+    "settlement-QR secret split made step 0 before the JWT rotation",
+    "P1-02/P1-11 dependency cycle removed and critical path corrected",
+    "P3-10 given a flag-guarded backfill with a documented rollback"
+  ],
+  "standing": {
+    "a100": [],
+    "a060": []
+  }
+}

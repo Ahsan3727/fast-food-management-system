@@ -1,0 +1,11 @@
+{
+  "match": "r3-m02",
+  "scores": {
+    "a054": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "a016 keeps an unresolved checkout attempt through a cart edit and details the rider/admin flows to the level the task asks for, while a054 starts a new checkout intent on a cart change and its P2-14 300-line criterion cannot pass for the 1305-line orders.service.ts.",
+  "survived": ["10/10 gate placed before the pilot report", "cart edit clearing the checkout attempt", "over-allocated week-by-week schedule", "WP-31 300-line criterion against orders.service.ts", "infrastructure region stated as fact", "admin-flow routes that do not exist", "CQ-28 traced to packages missing a closure"],
+  "standing": {"a054": [], "a016": []}
+}

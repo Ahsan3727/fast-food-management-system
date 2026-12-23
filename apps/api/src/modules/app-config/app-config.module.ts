@@ -7,6 +7,7 @@ import {
   Global,
   Injectable,
   Module,
+  OnModuleInit,
   Optional,
   Patch,
   Request,
@@ -18,8 +19,6 @@ import { Model } from 'mongoose';
 import {
   IsBoolean,
   IsInt,
-  IsLatitude,
-  IsLongitude,
   IsNumber,
   IsOptional,
   IsString,
@@ -33,6 +32,8 @@ import {
   RESTAURANT_ADDRESS,
   RESTAURANT_LAT,
   RESTAURANT_LNG,
+  clampDeliveryRadiusKm,
+  isWithinChiniotServiceBox,
   isWithinStoreHours,
 } from '@fastfood/utils';
 import { Role, SocketEvents } from '@fastfood/shared-types';
@@ -40,6 +41,7 @@ import { envInt } from '../../common/env';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { AllowLimited } from '../auth/decorators/allow-limited.decorator';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { StoreSettings, StoreSettingsDocument, StoreSettingsSchema } from './store-settings.schema';
 
@@ -47,9 +49,7 @@ export class UpdateStoreSettingsDto {
   @IsOptional() @IsString() @MaxLength(80) restaurantName?: string;
   @IsOptional() @IsString() @MaxLength(30) restaurantPhone?: string;
   @IsOptional() @IsString() @MaxLength(200) restaurantAddress?: string;
-  @IsOptional() @IsLatitude() restaurantLat?: number;
-  @IsOptional() @IsLongitude() restaurantLng?: number;
-  @IsOptional() @IsNumber() @Min(1) @Max(100) maxDeliveryRadiusKm?: number;
+  @IsOptional() @IsNumber() @Min(1) @Max(MAX_DELIVERY_RADIUS_KM) maxDeliveryRadiusKm?: number;
   @IsOptional() @IsInt() @Min(0) deliveryFeePaisa?: number;
   @IsOptional() @IsInt() @Min(0) freeDeliveryOverPaisa?: number;
   @IsOptional() @IsInt() @Min(0) minOrderPaisa?: number;
@@ -61,6 +61,7 @@ export class UpdateStoreSettingsDto {
   @IsOptional() @Matches(/^\d{2}:\d{2}$/) closingTime?: string;
   @IsOptional() @IsInt() @Min(5) @Max(120) basePrepMinutes?: number;
   @IsOptional() @IsInt() @Min(1) @Max(10) maxActiveCodOrders?: number;
+  @IsOptional() @IsBoolean() otpVerificationRequired?: boolean;
   @IsOptional() @IsBoolean() loyaltyEnabled?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(50) loyaltyEarnRatePercent?: number;
   @IsOptional() @IsInt() @Min(1) @Max(10000) loyaltyPointValuePaisa?: number;
@@ -72,8 +73,6 @@ const ADMIN_ONLY_FIELDS: Array<keyof UpdateStoreSettingsDto> = [
   'restaurantName',
   'restaurantPhone',
   'restaurantAddress',
-  'restaurantLat',
-  'restaurantLng',
   'maxDeliveryRadiusKm',
   'deliveryFeePaisa',
   'freeDeliveryOverPaisa',
@@ -82,6 +81,7 @@ const ADMIN_ONLY_FIELDS: Array<keyof UpdateStoreSettingsDto> = [
   'closingTime',
   'basePrepMinutes',
   'maxActiveCodOrders',
+  'otpVerificationRequired',
   'loyaltyEnabled',
   'loyaltyEarnRatePercent',
   'loyaltyPointValuePaisa',
@@ -89,8 +89,10 @@ const ADMIN_ONLY_FIELDS: Array<keyof UpdateStoreSettingsDto> = [
   'minVersion',
 ];
 
+export type CustomerOtpMode = 'off' | 'returning_only' | 'always';
+
 @Injectable()
-export class AppConfigService {
+export class AppConfigService implements OnModuleInit {
   private cachedSettings: Record<string, any> | null = null;
   private cacheAt = 0;
 
@@ -99,6 +101,25 @@ export class AppConfigService {
     @Optional() private readonly config?: ConfigService,
     @Optional() private readonly gateway?: RealtimeGateway,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    if (!isWithinChiniotServiceBox(RESTAURANT_LAT, RESTAURANT_LNG) || MAX_DELIVERY_RADIUS_KM > 15) {
+      throw new Error('Boot invariant violation: Chiniot coordinates or 15 km radius limit invalid');
+    }
+    try {
+      const cfg = await this.getPublicConfig();
+      if (!isWithinChiniotServiceBox(cfg.restaurantLat, cfg.restaurantLng) || cfg.maxDeliveryRadiusKm > 15) {
+        throw new Error(
+          `Boot invariant violation: effective store coordinates/radius (${cfg.restaurantLat}, ${cfg.restaurantLng}, ${cfg.maxDeliveryRadiusKm}km) outside pinned Chiniot 15 km area`,
+        );
+      }
+    } catch (err: any) {
+      if (String(err?.message || '').startsWith('Boot invariant violation')) {
+        throw err;
+      }
+      // DB not connected during unit test bootstrap — safe to continue
+    }
+  }
 
   isSmsProviderConfigured(): boolean {
     const sid = this.config?.get<string>('TWILIO_ACCOUNT_SID') || process.env.TWILIO_ACCOUNT_SID;
@@ -112,14 +133,27 @@ export class AppConfigService {
     return Boolean((sid && token && from) || webhook);
   }
 
-  isOtpRequired(): boolean {
+  getCustomerOtpMode(): CustomerOtpMode {
+    const raw = (this.config?.get<string>('CUSTOMER_OTP_MODE') ?? process.env.CUSTOMER_OTP_MODE ?? 'returning_only').trim();
+    if (raw === 'off' || raw === 'returning_only' || raw === 'always') return raw;
+    return 'returning_only';
+  }
+
+  isAccountOtpRequired(storedSetting?: boolean): boolean {
+    if (typeof storedSetting === 'boolean') return storedSetting;
     const explicit = this.config?.get<string>('REQUIRE_CUSTOMER_OTP') ?? process.env.REQUIRE_CUSTOMER_OTP;
     if (explicit === 'true') return true;
     if (explicit === 'false') return false;
     return this.isSmsProviderConfigured();
   }
 
+  isOtpRequired(): boolean {
+    return this.isAccountOtpRequired();
+  }
+
   private envDefaults() {
+    const explicit = this.config?.get<string>('REQUIRE_CUSTOMER_OTP') ?? process.env.REQUIRE_CUSTOMER_OTP;
+    const otpDefault = explicit === 'true' ? true : explicit === 'false' ? false : this.isSmsProviderConfigured();
     return {
       key: 'default',
       minVersion: '1.0.0',
@@ -142,6 +176,7 @@ export class AppConfigService {
       closingTime: '23:59',
       basePrepMinutes: 15,
       maxActiveCodOrders: 2,
+      otpVerificationRequired: otpDefault,
       loyaltyEnabled: true,
       loyaltyEarnRatePercent: 5,
       loyaltyPointValuePaisa: 100,
@@ -182,12 +217,12 @@ export class AppConfigService {
       maintenanceMode: Boolean(s.maintenanceMode),
       restaurantName: s.restaurantName,
       restaurantPhone: s.restaurantPhone,
-      restaurantAddress: s.restaurantAddress,
-      restaurantLat: Number(s.restaurantLat),
-      restaurantLng: Number(s.restaurantLng),
+      restaurantAddress: RESTAURANT_ADDRESS,
+      restaurantLat: RESTAURANT_LAT,
+      restaurantLng: RESTAURANT_LNG,
       deliveryFeePaisa: Number(s.deliveryFeePaisa),
       freeDeliveryOverPaisa: Number(s.freeDeliveryOverPaisa),
-      maxDeliveryRadiusKm: Number(s.maxDeliveryRadiusKm),
+      maxDeliveryRadiusKm: clampDeliveryRadiusKm(s.maxDeliveryRadiusKm),
       minOrderPaisa: Number(s.minOrderPaisa ?? 0),
       isOpen: Boolean(s.isOpen),
       isWithinHours: withinHours,
@@ -199,7 +234,8 @@ export class AppConfigService {
       closingTime: s.closingTime,
       basePrepMinutes: Number(s.basePrepMinutes ?? 15),
       maxActiveCodOrders: Number(s.maxActiveCodOrders ?? 2),
-      otpVerificationRequired: this.isOtpRequired(),
+      otpVerificationRequired: this.isAccountOtpRequired(s.otpVerificationRequired),
+      customerOtpMode: this.getCustomerOtpMode(),
       loyaltyEnabled: Boolean(s.loyaltyEnabled),
       loyaltyEarnRatePercent: Number(s.loyaltyEarnRatePercent ?? 5),
       loyaltyPointValuePaisa: Number(s.loyaltyPointValuePaisa ?? 100),
@@ -250,6 +286,7 @@ export class AppConfigService {
 
     const publicCfg = await this.getPublicConfig();
     this.gateway?.emitToRestaurant(SocketEvents.STORE_CONFIG_UPDATED, publicCfg);
+    this.gateway?.emitToCustomers?.(SocketEvents.STORE_CONFIG_UPDATED, publicCfg);
     return publicCfg;
   }
 }
@@ -259,6 +296,7 @@ export class AppConfigController {
   constructor(@Optional() private readonly service?: AppConfigService) {}
 
   @Get()
+  @AllowLimited()
   getConfig() {
     if (this.service) {
       return this.service.getPublicConfig();
@@ -270,7 +308,7 @@ export class AppConfigController {
       maintenanceMode: false,
       restaurantName: process.env.RESTAURANT_NAME ?? 'FastFood',
       restaurantPhone: process.env.RESTAURANT_PHONE ?? '+92 300 1234567',
-      restaurantAddress: process.env.RESTAURANT_ADDRESS ?? RESTAURANT_ADDRESS,
+      restaurantAddress: RESTAURANT_ADDRESS,
       restaurantLat: RESTAURANT_LAT,
       restaurantLng: RESTAURANT_LNG,
       deliveryFeePaisa: envInt(process.env.DELIVERY_FEE_PAISA, 10000),
@@ -288,6 +326,7 @@ export class AppConfigController {
       basePrepMinutes: 15,
       maxActiveCodOrders: 2,
       otpVerificationRequired: false,
+      customerOtpMode: 'returning_only',
       loyaltyEnabled: true,
       loyaltyEarnRatePercent: 5,
       loyaltyPointValuePaisa: 100,

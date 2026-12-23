@@ -1,0 +1,19 @@
+{
+  "match": "r1-m48",
+  "scores": {
+    "a035": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a070": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a035",
+  "reason": "Both revisions fixed all seven attacks each, but a035 is more correct: it stops reading the stored radius/centre entirely and keeps the idempotency key in localStorage across an app kill, while a070 only clamps a stored radius/centre (a stored 10 km still splits client and server) and still uses sessionStorage, which dies with the Android WebView and can allow a second COD order after a force-stop.",
+  "survived": [
+    "radius/centre read from stored settings - now constants only",
+    "idempotency key lost on app kill - moved to localStorage",
+    "timeline started WP-1.9 before its dependencies - reordered",
+    "effort labels 2-5x too small - corrected to L and rebalanced",
+    "CQ-16 mapped to WP-2.10 without the work - ensureCounter added with a test",
+    "overlapping cost rows summing past the budget - one line per service",
+    "Phase 3 packages missing required fields - all fields added"
+  ],
+  "standing": {"a035": [], "a070": []}
+}

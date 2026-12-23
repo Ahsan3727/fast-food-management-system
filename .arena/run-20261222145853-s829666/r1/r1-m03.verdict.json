@@ -1,0 +1,22 @@
+{
+  "match": "r1-m03",
+  "scores": {
+    "a068": {"correctness": 8, "completeness": 8, "specificity": 9, "robustness": 8, "clarity": 9, "fatal": false},
+    "a029": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false}
+  },
+  "winner": "a029",
+  "reason": "Both fixed every attack, but a029 holds together better end to end: its timeline honours its own declared dependencies and its packages are uniformly complete, while a068 still schedules WP1-06, WP2-09, WP2-15 and WP2-17 before dependencies it declares and skips WP3-01 in its numbering.",
+  "survived": [
+    "IN-12 deferred to Phase 3 (moved to Phase 2 as P-15)",
+    "Produced-by column cited nonexistent P-15..P-17 (regenerated from the real package list)",
+    "Idempotency key never cleared (now cleared on a confirmed 201)",
+    "Shift-handover screen with no package (now L-19 with files, tests, rollback)",
+    "Phase 3 packages missing files/modules and tests (added)",
+    "Timeline scheduled L-02/L-03 before the L-08 harness (reordered)",
+    "Two conflicting integration-suite counts (one number: seven)"
+  ],
+  "standing": {
+    "a068": [],
+    "a029": []
+  }
+}

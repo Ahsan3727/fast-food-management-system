@@ -1,0 +1,19 @@
+{
+  "match": "r3-m04",
+  "scores": {
+    "a047": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a049": {"correctness": 6, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a047",
+  "reason": "Both fixed every attack, but a047 enforces the fixed 15 km rule on the order path with a settings migration and a poisoned-settings test, while a049 leaves the stored radius in force (its claim that it is 'clamped on read' is false) and its 30-minute idempotency TTL reopens the duplicate-order window.",
+  "survived": [
+    "409 checkout-lock exit and resolved-to-new-key transition",
+    "rider online after swipe-away vs offline within 2 minutes after force-stop",
+    "15 km rule enforced at order time, not only in the DTO",
+    "auth user cache invalidated on suspension and role change",
+    "over-400-line module criterion backed by scheduled splits",
+    "market-readiness evidence mapped to real work packages",
+    "dev-day buffer and 12-week schedule recomputed"
+  ],
+  "standing": {"a047": [], "a049": []}
+}

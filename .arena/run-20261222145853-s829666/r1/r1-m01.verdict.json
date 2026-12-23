@@ -1,0 +1,19 @@
+{
+  "match": "r1-m01",
+  "scores": {
+    "a083": {"correctness": 6, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a087": {"correctness": 7, "completeness": 8, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a087",
+  "reason": "a087 wins on correctness: its attempt-scoped idempotency key shared across tabs, with the server returning 409 and the existing order id on a changed payload, actually closes customer #13's edit/two-tab double-order path, which a083's payload-hash key in per-tab sessionStorage still leaves open, while a083's fuller per-step state coverage does not outweigh that money-path hole.",
+  "survived": [
+    "idempotency key across edits and tabs",
+    "non-existent rider and checkout endpoints",
+    "incomplete package fields",
+    "phone-existence disclosure claim",
+    "timeline dependency order",
+    "launch-time account PIN",
+    "hosting matrix arithmetic"
+  ],
+  "standing": {"a083": [], "a087": []}
+}

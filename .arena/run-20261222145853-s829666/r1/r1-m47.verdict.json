@@ -1,0 +1,28 @@
+{
+  "match": "r1-m47",
+  "scores": {
+    "a033": {"correctness": 4, "completeness": 6, "specificity": 7, "robustness": 4, "clarity": 7, "fatal": false},
+    "a084": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a084",
+  "reason": "a084 actually delivers the fixes it claims (signed quote bound to the order, cross-tab idempotency, server-enforced offer expiry, audited dead-rider recovery, a rebalanced timeline, one coverage table), while a033's revised plan still cites packages it never writes and leaves five major attacks standing.",
+  "survived": [
+    "quote/order binding via signed quote token",
+    "cross-tab and app-kill idempotency via localStorage + lock",
+    "server-enforced offer expiry via offerExpiresAt + serverNow",
+    "dead-rider PICKED_UP recovery via audited fail-delivery",
+    "optimistic 8-week timeline, rebalanced to 10 weeks",
+    "ambiguous API coverage gate, unified into one table"
+  ],
+  "standing": {
+    "a033": [
+      "idempotency: P1-11 still prescribes sessionStorage while the guarantee section says localStorage",
+      "P0-03/P1-08 dependency cycle remains; the claimed harness package P0-04 is never written",
+      "customer problem #8 search half: no package changes the API's isAvailable filter",
+      "market-readiness evidence cites P1-13, P1-14 and P2-23, which are never written",
+      "P1-09 (staging) is still absent from the timeline although P1-04 and P1-07 depend on it",
+      "phone rule: P0-02 still rejects 3001234567 while the shared normaliser accepts it"
+    ],
+    "a084": []
+  }
+}

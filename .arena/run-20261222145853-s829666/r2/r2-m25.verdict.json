@@ -1,0 +1,11 @@
+{
+  "match": "r2-m25",
+  "scores": {
+    "a037": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a073": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a073",
+  "reason": "Both fixed every attack, but a073 makes no verified false claims about the codebase (a037 asserts a missing staff/admin management screen that already exists with suspend/reactivate in RidersPage) and states the idempotency-before-quote ordering explicitly.",
+  "survived": ["quote check before idempotency key", "replica-set boot check that did not exist", "PF-11 mapped to P1-05 with no work", "30 s OTP resend timer vs 60 s server window", "P2-11 missing from the timeline", "P1-02 scheduled before its test harness"],
+  "standing": {"a037": [], "a073": []}
+}

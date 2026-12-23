@@ -1,11 +1,18 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { normalizePakistaniPhone } from '@fastfood/utils';
+import { isValidPakistaniPhoneInput, normalizePakistaniPhone } from '@fastfood/utils';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
+import { isAndroid } from '@/lib/platform';
+import {
+  getOrCreateDeviceId,
+  getOrCreateSessionId,
+  readTrustedDeviceToken,
+  writeTrustedDeviceToken,
+} from '@/lib/session';
 import { useAppConfig } from '@/hooks/useAppConfig';
-import { useAuthStore } from '@/store/auth.store';
+import { useAuthStore, type User } from '@/store/auth.store';
 import { Icon } from '@/components/Icon';
 import styles from './GuestSignInModal.module.css';
 
@@ -15,8 +22,9 @@ interface Props {
   name?: string;
   title?: string;
   subtitle?: string;
+  requireVerified?: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (user?: User) => void;
 }
 
 export function GuestSignInModal({
@@ -25,26 +33,29 @@ export function GuestSignInModal({
   name: initialName = '',
   title = 'Continue with Phone',
   subtitle,
+  requireVerified = false,
   onClose,
   onSuccess,
 }: Props) {
   const qc = useQueryClient();
   const { data: appConfig } = useAppConfig();
-  const { setTokens, setUser, setCustomerProfile } = useAuthStore();
+  const { setAuthSession, setCustomerProfile } = useAuthStore();
   const [phone, setPhone] = useState(initialPhone);
   const [name, setName] = useState(initialName);
   const [otpCode, setOtpCode] = useState('');
-  const [step, setStep] = useState<'details' | 'otp'>('details');
+  const [pinCode, setPinCode] = useState('');
+  const [step, setStep] = useState<'details' | 'otp' | 'pin'>('details');
   const [resendIn, setResendIn] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  const otpRequired = Boolean(appConfig?.otpVerificationRequired);
+  const otpRequired = requireVerified || Boolean(appConfig?.otpVerificationRequired);
 
   useEffect(() => {
     if (isOpen) {
       setPhone(initialPhone);
       setName(initialName);
       setOtpCode('');
+      setPinCode('');
       setStep('details');
       setResendIn(0);
     }
@@ -59,6 +70,7 @@ export function GuestSignInModal({
   if (!isOpen) return null;
 
   const normalizedPhone = normalizePakistaniPhone(phone.trim());
+  const platform = isAndroid() ? 'android' : 'web';
 
   const requestOtp = async (targetPhone: string) => {
     await api.post('/auth/otp/request', { phone: targetPhone });
@@ -68,17 +80,19 @@ export function GuestSignInModal({
     toast.success('Verification code sent to your phone');
   };
 
-  const finishAuth = (data: any, fallbackName: string, fallbackPhone: string) => {
-    setTokens(data.accessToken, data.refreshToken);
-    if (data.user) setUser(data.user);
+  const finishAuth = async (data: any, fallbackName: string, canonicalPhone: string) => {
+    if (data.deviceToken) {
+      await writeTrustedDeviceToken(data.deviceToken);
+    }
+    setAuthSession(data, canonicalPhone);
     setCustomerProfile({
       name: data.user?.name || fallbackName,
-      phone: data.user?.phone || fallbackPhone,
+      phone: data.sessionLevel === 'verified' ? data.user?.phone || canonicalPhone : canonicalPhone,
     });
     void qc.invalidateQueries({ queryKey: QK.myOrders });
     void qc.invalidateQueries({ queryKey: QK.profile });
-    toast.success('Signed in successfully');
-    onSuccess();
+    toast.success(data.sessionLevel === 'verified' ? 'Phone verified!' : 'Ready to order!');
+    onSuccess(data.user);
     onClose();
   };
 
@@ -87,17 +101,20 @@ export function GuestSignInModal({
     const cleanPhone = normalizedPhone;
     const cleanName = name.trim();
 
-    if (!cleanName) {
+    if (step === 'details' && !cleanName) {
       toast.error('Please enter your name');
       return;
     }
-    if (!cleanPhone || cleanPhone.length < 10) {
-      toast.error('Please enter a valid phone number (e.g. 03001234567)');
+    if (!isValidPakistaniPhoneInput(phone)) {
+      toast.error('Please enter a valid 11-digit Pakistani mobile number (e.g. 03001234567)');
       return;
     }
 
     setLoading(true);
     try {
+      const deviceId = getOrCreateDeviceId();
+      const sessionId = getOrCreateSessionId();
+
       if (step === 'otp') {
         if (!/^\d{6}$/.test(otpCode.trim())) {
           toast.error('Enter the 6-digit verification code');
@@ -106,9 +123,28 @@ export function GuestSignInModal({
         const { data } = await api.post('/auth/otp/verify', {
           phone: cleanPhone,
           code: otpCode.trim(),
-          name: cleanName,
+          name: cleanName || undefined,
+          sessionId,
+          deviceId,
+          platform,
         });
-        finishAuth(data, cleanName, cleanPhone);
+        await finishAuth(data, cleanName, cleanPhone);
+        return;
+      }
+
+      if (step === 'pin') {
+        if (!/^\d{4,6}$/.test(pinCode.trim())) {
+          toast.error('Enter your 4 to 6 digit account PIN');
+          return;
+        }
+        const { data } = await api.post('/auth/pin/verify', {
+          phone: cleanPhone,
+          pin: pinCode.trim(),
+          sessionId,
+          deviceId,
+          platform,
+        });
+        await finishAuth(data, cleanName, cleanPhone);
         return;
       }
 
@@ -117,9 +153,17 @@ export function GuestSignInModal({
         return;
       }
 
+      const deviceToken = await readTrustedDeviceToken();
       try {
-        const { data } = await api.post('/auth/guest', { phone: cleanPhone, name: cleanName });
-        finishAuth(data, cleanName, cleanPhone);
+        const { data } = await api.post('/auth/guest', {
+          phone: cleanPhone,
+          name: cleanName,
+          deviceId,
+          sessionId,
+          platform,
+          ...(deviceToken ? { deviceToken } : {}),
+        });
+        await finishAuth(data, cleanName, cleanPhone);
       } catch (guestErr: any) {
         const status = guestErr?.response?.status;
         const msg = String(guestErr?.response?.data?.message || '').toLowerCase();
@@ -152,9 +196,11 @@ export function GuestSignInModal({
     subtitle ??
     (step === 'otp'
       ? `Enter the 6-digit code sent to ${normalizedPhone}.`
-      : otpRequired
-        ? 'Enter your name and mobile number. We will send a 6-digit verification code.'
-        : 'Enter your name and phone number to continue. No verification code is needed.');
+      : step === 'pin'
+        ? `Enter your 4–6 digit PIN for ${normalizedPhone}.`
+        : otpRequired
+          ? 'Enter your name and mobile number. We will send a 6-digit verification code.'
+          : 'Enter your name and phone number to continue.');
 
   return (
     <div className={styles.scrim} onClick={onClose} aria-hidden="true">
@@ -166,7 +212,9 @@ export function GuestSignInModal({
         aria-label={title}
       >
         <div className={styles.header}>
-          <h2 className={styles.title}>{step === 'otp' ? 'Verify Phone Number' : title}</h2>
+          <h2 className={styles.title}>
+            {step === 'otp' ? 'Verify Phone Number' : step === 'pin' ? 'Sign In with PIN' : title}
+          </h2>
           <button
             type="button"
             className={styles.closeBtn}
@@ -222,6 +270,61 @@ export function GuestSignInModal({
                     ? 'Send Verification Code'
                     : 'Continue'}
               </button>
+
+              {requireVerified && (
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => setStep('pin')}
+                  disabled={loading}
+                >
+                  Have a PIN? Sign in with PIN instead
+                </button>
+              )}
+            </>
+          ) : step === 'pin' ? (
+            <>
+              <label className={styles.label} htmlFor="guest-pin">
+                4–6 Digit PIN
+              </label>
+              <input
+                id="guest-pin"
+                type="password"
+                inputMode="numeric"
+                className={`${styles.input} ${styles.otpInput}`}
+                placeholder="••••"
+                value={pinCode}
+                onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                maxLength={6}
+                required
+              />
+
+              <button
+                type="submit"
+                className={styles.submitBtn}
+                disabled={loading || pinCode.trim().length < 4}
+              >
+                {loading ? 'Verifying PIN…' : 'Verify PIN'}
+              </button>
+
+              <div className={styles.otpActions}>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => setStep('details')}
+                  disabled={loading}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => void handleResend()}
+                  disabled={loading}
+                >
+                  Send OTP instead
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -257,6 +360,14 @@ export function GuestSignInModal({
                   disabled={loading}
                 >
                   Change phone
+                </button>
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => setStep('pin')}
+                  disabled={loading}
+                >
+                  Use PIN
                 </button>
                 <button
                   type="button"

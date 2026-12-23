@@ -2,7 +2,9 @@ import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/co
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { Role, SessionLevel } from '@fastfood/shared-types';
 import { UsersService } from '../../users/users.service';
+import type { AuthenticatedUser, JwtClaims } from '../types/authenticated-user';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -17,21 +19,24 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; role: string }) {
-    if (!payload.sub) {
+  async validate(payload: JwtClaims): Promise<AuthenticatedUser> {
+    if (!payload?.sub) {
       throw new UnauthorizedException();
     }
 
-    // Role and suspension come from the database, not the token: a suspended
-    // user or a demoted staff member loses access on the next request instead
-    // of keeping privileges until the access token expires.
+    // Fail closed if sl is unknown, and downgrade tokens missing sl to 'limited'.
+    let sessionLevel: SessionLevel = 'limited';
+    if (payload.sl !== undefined) {
+      if (payload.sl !== 'limited' && payload.sl !== 'verified') {
+        throw new UnauthorizedException('Invalid session level claim');
+      }
+      sessionLevel = payload.sl;
+    }
+
     let user;
     try {
       user = await this.usersService.findById(payload.sub);
     } catch (err) {
-      // Only "user no longer exists" should log the client out. A transient
-      // Mongo outage must surface as 500, otherwise every client treats it as
-      // an invalid session and discards its refresh token.
       if (err instanceof NotFoundException) {
         throw new UnauthorizedException();
       }
@@ -41,6 +46,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Account is not active');
     }
 
-    return { sub: user._id.toString(), role: user.role };
+    const userId = user._id.toString();
+    return {
+      sub: userId,
+      userId,
+      role: user.role as Role,
+      sessionId: payload.sid || `legacy:${userId}`,
+      deviceId: payload.deviceId,
+      sessionLevel,
+    };
   }
 }

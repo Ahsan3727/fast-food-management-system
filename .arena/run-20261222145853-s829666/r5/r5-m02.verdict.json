@@ -1,0 +1,19 @@
+{
+  "match": "r5-m02",
+  "scores": {
+    "a098": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a004": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "Both revised solutions fix every attack they received, but a004's plan is exact everywhere I checked the code and fully specifies order ownership, recovery and fenced idempotency, while a098 leaves limited-mode order ownership undefined and has two traceability mismatches between its matrix and its work packages.",
+  "survived": [
+    "nullable customerId fan-out across order paths and enrich",
+    "per-session COD cap with a rotatable device key",
+    "session-owned order recovery after cleared data",
+    "unowned cash-exception, maintenance-gate and rating-draft behaviours",
+    "checkout draft rotation rule",
+    "Redis-down cross-key duplicate window",
+    "non-existent fleet:locations:update event"
+  ],
+  "standing": {"a098": [], "a004": []}
+}

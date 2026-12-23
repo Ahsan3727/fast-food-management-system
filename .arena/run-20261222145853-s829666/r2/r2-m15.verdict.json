@@ -1,0 +1,22 @@
+{
+  "match": "r2-m15",
+  "scores": {
+    "a043": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a014": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a014",
+  "reason": "a014 reconciles the already-fixed items, closes IN-12 before the launch gate and its identity ladder never blocks an order, while a043 defers IN-12 to Phase 3 and can dead-end a returning customer who has no OTP provider, PIN or trusted device.",
+  "survived": [
+    "identity dead end -> challenge ladder ending in limited guest order",
+    "IN-12 deferred past launch -> moved to Phase 1",
+    "tracked .env.production files kept -> removed and purged in WP-01",
+    "WP-08 scheduled before WP-04 -> rescheduled to weeks 2-3",
+    "timeout recovery could match an older identical order -> lookup by idempotency key",
+    "per-status cap hid 150 active orders -> cursor pagination with a more indicator",
+    "500/h load test with 20 riders -> API-only test plus a capacity model"
+  ],
+  "standing": {
+    "a043": [],
+    "a014": []
+  }
+}

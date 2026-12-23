@@ -1,0 +1,11 @@
+{
+  "match": "r1-m27",
+  "scores": {
+    "a041": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a017": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a017",
+  "reason": "a017 guarantees one order per checkout attempt across payload edits, app kills and tabs with the strictest money-path test gates, while a041's per-payload key leaves the edited-retry duplicate to a UI prompt and defers the recommended map-tile fix past go-live.",
+  "survived": ["CE #13 idempotency gap", "CE #11 tracking sub-problems", "missing package fields", "timeline dependency inversions", "side effects before the order document", "10/10 evidence mapped to wrong packages", "nonexistent P0-03 identifiers"],
+  "standing": {"a041": [], "a017": []}
+}

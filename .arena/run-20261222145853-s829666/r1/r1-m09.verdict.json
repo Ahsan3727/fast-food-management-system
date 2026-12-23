@@ -1,0 +1,19 @@
+{
+  "match": "r1-m09",
+  "scores": {
+    "a047": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a046": {"correctness": 8, "completeness": 9, "specificity": 8, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a047",
+  "reason": "Both fixed all seven attacks they received, but a047 closes every Medium before launch (a046 defers PF-04 to Phase 3) and fixes the app-kill idempotency gap (a046 keeps its key in sessionStorage), with more measured performance targets.",
+  "survived": [
+    "active=true boot query rejected by the DTO",
+    "idempotency key lost when the app is killed",
+    "stock reservation stranded by a crash",
+    "eight round trips vs the Mongo command counter",
+    "identity flow: no enumeration vs different UX",
+    "CQ-14 and CQ-16 claimed closed but unplanned",
+    "exec-summary package count and schedule"
+  ],
+  "standing": {"a047": [], "a046": []}
+}

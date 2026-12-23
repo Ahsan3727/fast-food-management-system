@@ -1,0 +1,12 @@
+title = "FastFood gitleaks configuration"
+
+[allowlist]
+  description = "Allow documentation examples and test fixtures"
+  paths = [
+    '''\.env\.example$''',
+    '''\.spec\.ts$''',
+    '''\.e2e-spec\.ts$''',
+    '''\.arena/''',
+    '''IMPLEMENTATION_PLAN\.md$''',
+    '''REVIEW_REPORT\.md$''',
+  ]

@@ -1,0 +1,19 @@
+{
+  "match": "r2-m22",
+  "scores": {
+    "a034": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a077": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a034",
+  "reason": "Both fix all seven attacks and are highly complete, but a034 covers the task fully for both team sizes (a week-by-week 1-developer timeline as well as the 2-developer one) and stays easier to navigate, while a077 leaves the one-developer sequence as a paragraph.",
+  "survived": [
+    "TTF budget now enforced in CI",
+    "WP-205 split and rescheduled",
+    "WP-104 quote dependency removed",
+    "refresh grace window dropped",
+    "Appendix A statuses corrected",
+    "settings migration moved to WP-207",
+    "timeline numbers reconciled, 1-dev table added"
+  ],
+  "standing": {"a034": [], "a077": []}
+}

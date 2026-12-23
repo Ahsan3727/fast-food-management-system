@@ -1,0 +1,11 @@
+{
+  "match": "r1-m22",
+  "scores": {
+    "a075": {"correctness": 6, "completeness": 8, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a065": {"correctness": 6, "completeness": 9, "specificity": 9, "robustness": 4, "clarity": 9, "fatal": false}
+  },
+  "winner": "a075",
+  "reason": "a075 fixed every attack it received, while a065 still demands in its acceptance criteria that a 10-digit phone be rejected everywhere even though the shared normaliser it mandates and the documented guest sign-in accept that form.",
+  "survived": ["search index and config invalidation given real packages and tests", "schedule rebuilt to respect every dependency", "phone acceptance aligned with the existing normaliser", "guest promo decided with rate limits and single consumption", "SLO dashboard moved to P1-8 so go-live needs no Phase 3 item", "missing offline/loading/error states filled for stages 3, 6 and 9", "rollbacks added for P2-5 and P2-8"],
+  "standing": {"a075": [], "a065": ["phone acceptance still rejects 3001234567 although the shared normaliser and documented sign-in accept it"]}
+}

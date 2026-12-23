@@ -3,8 +3,10 @@ node_modules
 .git
 .turbo
 .agents
+.arena
 *.log
 .env
 .env.*
+*.zip
 CustomerApp
 **/dist

@@ -8,6 +8,7 @@ export const QK = {
   menu:        (catId?: string, includeUnavailable?: boolean) => ['menu', catId ?? '', includeUnavailable ?? false] as const,
   menuItem:    (id: string)    => ['menu-item', id] as const,
   myOrders:    ['my-orders'] as const,
+  activeOrders:['orders', 'active'] as const,
   order:       (id: string)    => ['order', id] as const,
   orderOtp:    (id: string)    => ['order-otp', id] as const,
   orderTracking: (id: string)  => ['order-tracking', id] as const,

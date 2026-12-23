@@ -1,0 +1,19 @@
+{
+  "match": "r1-m38",
+  "scores": {
+    "a088": {"correctness": 6, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a031": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a031",
+  "reason": "Both plans are strong and fixed every attack, but a031 closes the review's own evidence more fully - ST-11 including the restaurant location and indexed search equivalence - while a088 leaves the restaurant coordinates admin-editable and its anchored-regex search would still miss mid-string order-number fragments.",
+  "survived": [
+    "circular package dependencies against the week-by-week schedule",
+    "idempotency allowing a second COD order after a timeout edit",
+    "10/10 evidence rows produced by no work package",
+    "P2-08 labelled optional while the go-live checklist needs it",
+    "Chiniot location still admin-editable (ST-11 half closed)",
+    "contradictory OTP gating policy for ordering",
+    "prefix-only search claimed as substring search"
+  ],
+  "standing": {"a088": [], "a031": []}
+}

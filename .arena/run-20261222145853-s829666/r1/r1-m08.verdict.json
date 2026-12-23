@@ -1,0 +1,28 @@
+{
+  "match": "r1-m08",
+  "scores": {
+    "a012": {"correctness": 6, "completeness": 8, "specificity": 9, "robustness": 4, "clarity": 9, "fatal": false},
+    "a019": {"correctness": 7, "completeness": 8, "specificity": 8, "robustness": 6, "clarity": 9, "fatal": false}
+  },
+  "winner": "a019",
+  "reason": "a019 closes the checkout-total race with a mandatory server quote and a 409 on any price change, and fixes four of the seven attacks, while a012 leaves three major attacks standing (the pilot gate still excludes the money checks, a prefix-search option that cannot keep substring matching, and a nightly-dump recommendation that cannot meet the one-hour RPO).",
+  "survived": [
+    "quote-failure submit hole (now blocked without a fresh quote, 409 PRICE_CHANGED)",
+    "missing time-to-first-screen budget (Lighthouse thresholds added)",
+    "first-PIN takeover (OTP or order-bound ownership proof)",
+    "ST-06 evidence wording (now 'closed or explicitly accepted')"
+  ],
+  "standing": {
+    "a012": [
+      "backup RPO contradiction (D5 and section 9.4 still recommend a nightly dump)",
+      "pilot gate still omits the money checks 18-23",
+      "normalised-prefix search option still loses substring matches",
+      "four of five open choices still unresolved"
+    ],
+    "a019": [
+      "customer problems #8/#9 sub-items still have no work package",
+      "WP-16 still scheduled before its WP-27 dependency",
+      "WP-35..38 still lack test fields and WP-31 effort is still S/M"
+    ]
+  }
+}

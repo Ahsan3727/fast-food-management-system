@@ -3,6 +3,7 @@ import { Icon } from '@/components/Icon';
 import { FreeDeliveryStrip } from '@/components/FreeDeliveryStrip';
 import { useCartStore, lineKey, type CartItem } from '@/store/cart.store';
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { useCartSync } from '@/hooks/useCartSync';
 import { computeDelivery } from '@/lib/delivery';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
@@ -18,12 +19,14 @@ export default function CartPanel() {
   const navigate = useNavigate();
   const { items, updateQuantity, totalItems, displayTotalPaisa } = useCartStore();
   const { data: config } = useAppConfig();
+  const { hasUnavailable, hasPriceChange, handleSyncCart } = useCartSync();
 
   const count    = totalItems();
   const subtotal = displayTotalPaisa();
   // The server decides the real fee; this is the same display rule the cart screen uses.
   const delivery = computeDelivery(subtotal, config);
   const total    = subtotal + delivery.feePaisa;
+  const storeClosed = config?.acceptingOrders === false;
 
   return (
     <aside className={styles.panel} aria-label="Your cart">
@@ -79,6 +82,26 @@ export default function CartPanel() {
       )}
 
       <div className={styles.summary}>
+        {(hasUnavailable || hasPriceChange) && items.length > 0 && (
+          <button
+            type="button"
+            onClick={handleSyncCart}
+            style={{
+              width: '100%',
+              marginBottom: 8,
+              padding: '6px 10px',
+              borderRadius: 8,
+              border: '1px solid var(--warn)',
+              background: 'var(--bg-sunken)',
+              color: 'var(--warn)',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Menu updated — tap to sync cart
+          </button>
+        )}
         <div className={styles.sumRow}><span>Subtotal</span><span>{formatMoneyCompact(subtotal)}</span></div>
         <div className={styles.sumRow}>
           <span>Delivery fee</span>
@@ -91,10 +114,16 @@ export default function CartPanel() {
         <button
           type="button"
           className={styles.checkout}
-          disabled={items.length === 0}
+          disabled={items.length === 0 || storeClosed || hasUnavailable}
           onClick={() => navigate('/checkout')}
         >
-          {items.length === 0 ? 'Checkout' : `Checkout · ${formatMoneyCompact(total)}`}
+          {storeClosed
+            ? 'Store Closed'
+            : hasUnavailable
+              ? 'Sync Cart First'
+              : items.length === 0
+                ? 'Checkout'
+                : `Checkout · ${formatMoneyCompact(total)}`}
         </button>
       </div>
     </aside>

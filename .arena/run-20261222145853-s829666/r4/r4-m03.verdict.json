@@ -1,0 +1,19 @@
+{
+  "match": "r4-m03",
+  "scores": {
+    "a035": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a015": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a035",
+  "reason": "Both are complete, code-accurate plans that fixed every attack, but a015's revised timeline schedules WP-2.22 in week 9 although WP-2.22 declares WP-2.20 (week 10) as a dependency, while a035's plan has no such internal contradiction, a tighter 12-week schedule and an equally complete 87-finding traceability matrix.",
+  "survived": [
+    "BullMQ colon job ids - renamed to dashes",
+    "rider background GPS already wired - now verify-only",
+    "deliveredAt consumed but never written - now written and backfilled",
+    "VAPID web push with no server side - collection, endpoints and sender added",
+    "PF-15 closed on a week-11 conditional - now week-3 probe with a firm rule",
+    "unachievable .env checklist item - files moved to Render build env",
+    "promoCode wrongly listed as a new field - removed"
+  ],
+  "standing": {"a035": [], "a015": []}
+}

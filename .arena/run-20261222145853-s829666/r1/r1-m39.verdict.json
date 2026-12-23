@@ -1,0 +1,22 @@
+{
+  "match": "r1-m39",
+  "scores": {
+    "a018": {"correctness": 6, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a004": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "a004 is the more correct plan: it pins the restaurant centre, requires the collected cash to equal the shown total before an order can complete, and designs every journey stage's states, while a018 still lets an underpaid delivery be marked delivered and leaves later stages' state design thin.",
+  "survived": [
+    "cash shortfall could still complete a delivery for a different amount",
+    "missing four-state design for stages 5, 8 and 9 and the stage 4 problems-closed line",
+    "unverifiable 250-line code-quality criterion that the scheduled work could not meet",
+    "restaurant centre still admin-movable, leaving ST-11 half closed",
+    "customer problem #10's profile address add/edit deferred past the re-review",
+    "recovery path relied on a GET /orders/my?status=active that returns 400",
+    "three conflicting JavaScript bundle budgets"
+  ],
+  "standing": {
+    "a018": [],
+    "a004": []
+  }
+}

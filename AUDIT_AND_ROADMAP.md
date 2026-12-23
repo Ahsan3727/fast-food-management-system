@@ -1,5 +1,6 @@
-# FastFood Platform — Cross-App Audit, Integration Guide & Real-Market Roadmap
+# FastFood Platform — Historical Pre-Hardening Audit & Initial Roadmap
 
+> **Status:** Historical baseline audit recorded prior to implementing [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) (`WP-01` through `WP-20b`). Retained for traceability; see [`README.md`](./README.md), [`PROJECT.md`](./PROJECT.md), and [`docs/`](./docs/OPERATIONS.md) for current architecture and verification docs.
 > **Companion to:** [`PROJECT.md`](./PROJECT.md)  
 > **Audited commit:** Local `main` (`78dd6e0`), with spot-checks against `origin/main` (`11d5076`)  
 > **Scope:** Full read-only source audit of `apps/api`, `apps/customer`, `apps/admin`, `apps/rider`, `packages/shared-types`, `packages/utils`, and `render.yaml`

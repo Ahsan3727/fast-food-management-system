@@ -1,6 +1,6 @@
 import { Icon } from '@/components/Icon';
 import type { MenuItem } from './menu.types';
-import { isComplex, badgeLabel } from './menu.utils';
+import { isComplex, isSoldOut, badgeLabel } from './menu.utils';
 import styles from '../MenuScreen.module.css';
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
  *  soldOut  disabled "+"
  */
 export function AddButton({ item, count, onPress }: Props) {
-  const soldOut = !item.isAvailable;
+  const soldOut = isSoldOut(item);
   const complex = isComplex(item);
   const inCart  = count > 0 && !soldOut;
 

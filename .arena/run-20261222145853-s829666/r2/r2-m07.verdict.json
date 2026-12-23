@@ -1,0 +1,19 @@
+{
+  "match": "r2-m07",
+  "scores": {
+    "a047": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a089": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a047",
+  "reason": "Both revised plans fixed every attack, so the margin is a047's tighter, easier-to-use document plus its checkout lock, which closes the timeout-then-cart-edit duplicate order that a089 only warns about.",
+  "survived": [
+    "single-collection bulkWrite: budget reworked to 9 commands with the order as the idempotency record",
+    "10-minute reservation expiry: reservation dropped, stock moved inside the order transaction",
+    "WP2-09 scheduled both after and before M2: now weeks 8-9 inside M2 with go-live lines",
+    "guest quote behind JwtAuthGuard: separate quote controller with OptionalJwtAuthGuard",
+    "timeout then cart edit creates a second order: checkout lock, one key per attempt, 409 carries the existing order",
+    "15.0 km amber message: integer metres, 15,000 m inclusive, two decimals",
+    "missing loading/offline/error states in steps 3, 6, 9, 10 and 11: now written for each"
+  ],
+  "standing": {"a047": [], "a089": []}
+}

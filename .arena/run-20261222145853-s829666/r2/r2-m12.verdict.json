@@ -1,0 +1,19 @@
+{
+  "match": "r2-m12",
+  "scores": {
+    "a061": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 10, "fatal": false},
+    "a029": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a061",
+  "reason": "Both revisions fix all seven attacks they received, but a061 has no claim contradicted by the code while a029 asserts otpVerificationRequired is 'a real setting' (it is derived from env/provider config at app-config.module.ts:115-120,202) and leaves a malformed promise table, so a061 is the more correct and clearer plan.",
+  "survived": [
+    "per-tab idempotency key",
+    "guest-order claiming by deviceId",
+    "PIN enrollment/reset lifecycle",
+    "checkout 401 before identity step",
+    "settlement outside a transaction",
+    "migrations before ledger and verifiedAt backfill",
+    "timeline running packages before dependencies"
+  ],
+  "standing": {"a061": [], "a029": []}
+}

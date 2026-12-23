@@ -7,6 +7,30 @@ export const RESTAURANT_LAT = 31.72;
 export const RESTAURANT_LNG = 72.9789;
 export const MAX_DELIVERY_RADIUS_KM = 15;
 
+export const CHINIOT_SERVICE_BOX = {
+  minLat: 31.5,
+  maxLat: 31.95,
+  minLng: 72.75,
+  maxLng: 73.2,
+} as const;
+
+export function isWithinChiniotServiceBox(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= CHINIOT_SERVICE_BOX.minLat &&
+    lat <= CHINIOT_SERVICE_BOX.maxLat &&
+    lng >= CHINIOT_SERVICE_BOX.minLng &&
+    lng <= CHINIOT_SERVICE_BOX.maxLng
+  );
+}
+
+export function clampDeliveryRadiusKm(raw?: number | null): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return MAX_DELIVERY_RADIUS_KM;
+  return Math.min(Math.max(1, n), MAX_DELIVERY_RADIUS_KM);
+}
+
 export function calculateHaversineDistanceKm(
   lat1: number,
   lng1: number,

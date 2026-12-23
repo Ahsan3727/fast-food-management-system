@@ -1,0 +1,19 @@
+{
+  "match": "r3-m05",
+  "scores": {
+    "a087": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a013": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a013",
+  "reason": "Both fixed all seven attacks they received, but a013 closes all 87 findings before launch and its timeout recovery works for guests, whereas a087's recovery check calls an endpoint its own trusted-device guard forbids for guests and its web device-trust token stays readable in localStorage.",
+  "survived": [
+    "guest checkout timeout recovery",
+    "per-tab idempotency key",
+    "activeOrderCount lifecycle",
+    "pilot length vs timeline",
+    "device-trust token replay",
+    "rider offline handover",
+    "settlement QR preview and amount binding"
+  ],
+  "standing": {"a087": [], "a013": []}
+}

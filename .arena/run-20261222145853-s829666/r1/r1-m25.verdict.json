@@ -1,0 +1,19 @@
+{
+  "match": "r1-m25",
+  "scores": {
+    "a037": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a072": {"correctness": 5, "completeness": 9, "specificity": 10, "robustness": 8, "clarity": 9, "fatal": false}
+  },
+  "winner": "a037",
+  "reason": "a037 closes the customer-critical failure paths (guest quote without a token, idempotency across app kill and payload edits, killed-rider recovery, cached-OTP refresh) that a072 leaves open, which outweighs a072's tighter per-week day budget.",
+  "survived": [
+    "Guest quote 401: fixed with an optional-auth quote route",
+    "Duplicate order after reload/edit/app kill: fixed with a persisted intent ledger and by-key resolution",
+    "Killed rider with an active order: fixed with a presence sweep, admin exception and OTP rotation",
+    "Missing per-stage states and socket events: every stage now complete",
+    "Stale cached OTP after re-dispatch: invalidated and refetched",
+    "Wrong settlement dialog paths: correct paths now named",
+    "Admin-only cancel note: corrected to match the state machine"
+  ],
+  "standing": {"a037": [], "a072": []}
+}

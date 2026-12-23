@@ -10,6 +10,9 @@ apps/admin/dist/
 apps/api/dist/
 packages/shared-types/dist/
 packages/utils/dist/
+packages/ui/dist/
+packages/api-client/dist/
+fast-food-management-system.zip
 *.tsbuildinfo
 build/
 .next/

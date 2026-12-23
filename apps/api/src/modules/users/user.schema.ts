@@ -14,6 +14,14 @@ export interface SavedAddressEntry {
   isDefault?: boolean;
 }
 
+export interface DeviceTokenEntry {
+  token: string;
+  sessionId: string;
+  platform: string;
+  createdAt: Date;
+  lastSeenAt: Date;
+}
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ required: true, trim: true })
@@ -27,6 +35,27 @@ export class User {
 
   @Prop({ select: false })
   password?: string;
+
+  @Prop({ select: false })
+  pinHash?: string;
+
+  @Prop({ select: false, default: 0 })
+  pinAttempts?: number;
+
+  @Prop({ select: false })
+  pinLockedUntil?: Date;
+
+  @Prop({ select: false })
+  passwordResetTokenHash?: string;
+
+  @Prop({ select: false })
+  passwordResetExpiresAt?: Date;
+
+  @Prop({ select: false, default: 0 })
+  failedLoginAttempts?: number;
+
+  @Prop({ select: false })
+  loginLockedUntil?: Date;
 
   @Prop({ type: String, enum: Role, default: Role.CUSTOMER })
   role: Role;
@@ -44,7 +73,16 @@ export class User {
   isOnline: boolean;
 
   @Prop()
+  lastSeenAt?: Date;
+
+  @Prop()
+  vehicleInfo?: string;
+
+  @Prop()
   fcmToken?: string;
+
+  @Prop({ type: Array, default: [] })
+  deviceTokens: DeviceTokenEntry[];
 
   @Prop({ default: 0, min: 0 })
   loyaltyPointsBalance: number;

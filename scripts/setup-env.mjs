@@ -125,11 +125,15 @@ function buildApiEnvContent(cfg) {
     '# MongoDB Atlas / MongoDB Connection',
     `MONGO_URI=${cfg.mongoUri}`,
     '',
-    '# JWT Secrets (auto-generated 64-byte hex strings)',
+    '# JWT, OTP & Settlement QR Secrets (auto-generated random hex strings)',
     `JWT_SECRET=${cfg.jwtSecret}`,
     `JWT_REFRESH_SECRET=${cfg.jwtRefreshSecret}`,
     'JWT_EXPIRES_IN=15m',
     'JWT_REFRESH_EXPIRES_IN=7d',
+    `SETTLEMENT_QR_SECRET=${cfg.settlementQrSecret}`,
+    `OTP_PEPPER_SECRET=${cfg.otpPepperSecret}`,
+    'CUSTOMER_OTP_MODE=returning_only',
+    'ORDERING_PAUSED=false',
     '',
     '# Redis (optional; features degrade gracefully without it)',
     cfg.redisUrl ? `REDIS_URL=${cfg.redisUrl}` : '# REDIS_URL=redis://default:PASSWORD@HOST.upstash.io:6379',
@@ -146,13 +150,9 @@ function buildApiEnvContent(cfg) {
     `CORS_ORIGINS=${cfg.corsOrigins}`,
     `TRUST_PROXY_HOPS=${cfg.trustProxyHops}`,
     '',
-    '# SMS / OTP Delivery',
-    cfg.twilioSid ? `TWILIO_ACCOUNT_SID=${cfg.twilioSid}` : '# TWILIO_ACCOUNT_SID=',
-    cfg.twilioToken ? `TWILIO_AUTH_TOKEN=${cfg.twilioToken}` : '# TWILIO_AUTH_TOKEN=',
-    cfg.twilioFrom ? `TWILIO_FROM_NUMBER=${cfg.twilioFrom}` : '# TWILIO_FROM_NUMBER=',
-    cfg.smsWebhookUrl ? `SMS_WEBHOOK_URL=${cfg.smsWebhookUrl}` : '# SMS_WEBHOOK_URL=',
-    cfg.smsWebhookSecret ? `SMS_WEBHOOK_SECRET=${cfg.smsWebhookSecret}` : '# SMS_WEBHOOK_SECRET=',
-    `ALLOW_DEV_OTP_LOG=${cfg.allowDevOtpLog}`,
+    '# Service Area (authoritative single-restaurant Chiniot defaults in packages/utils)',
+    'RESTAURANT_LAT=31.7200',
+    'RESTAURANT_LNG=72.9789',
   ];
   return lines.join('\n');
 }
@@ -161,32 +161,37 @@ const FRONTEND_ENV_TARGETS = [
   {
     relPath: 'apps/customer/.env',
     content: [
-      '# Customer App Environment (Live Render API)',
+      '# Customer App Environment',
       `VITE_API_URL=${RENDER_URL}`,
       `VITE_SOCKET_URL=${RENDER_URL}`,
       'VITE_APP_NAME=FastFood',
-      'VITE_RESTAURANT_LAT=31.5204',
-      'VITE_RESTAURANT_LNG=74.3587',
+      'VITE_RESTAURANT_LAT=31.7200',
+      'VITE_RESTAURANT_LNG=72.9789',
+      'VITE_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     ].join('\n'),
   },
   {
     relPath: 'apps/admin/.env',
     content: [
-      '# Admin Dashboard Environment (Live Render API)',
+      '# Admin Dashboard Environment',
       `VITE_API_URL=${RENDER_URL}`,
       `VITE_SOCKET_URL=${RENDER_URL}`,
       'VITE_APP_NAME=FastFood Admin',
+      'VITE_RESTAURANT_LAT=31.7200',
+      'VITE_RESTAURANT_LNG=72.9789',
+      'VITE_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     ].join('\n'),
   },
   {
     relPath: 'apps/rider/.env',
     content: [
-      '# Rider App Environment (Live Render API)',
+      '# Rider App Environment',
       `VITE_API_URL=${RENDER_URL}`,
       `VITE_SOCKET_URL=${RENDER_URL}`,
       'VITE_APP_NAME=FastFood Rider',
-      'VITE_RESTAURANT_LAT=31.5204',
-      'VITE_RESTAURANT_LNG=74.3587',
+      'VITE_RESTAURANT_LAT=31.7200',
+      'VITE_RESTAURANT_LNG=72.9789',
+      'VITE_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     ].join('\n'),
   },
 ];
@@ -201,7 +206,7 @@ async function main() {
     // 1. apps/api/.env
     if (await shouldWriteFile(prompter.ask, root, 'apps/api/.env', force)) {
       console.log('\n--- Backend API Configuration (apps/api/.env) ---');
-      console.log('JWT_SECRET and JWT_REFRESH_SECRET will be auto-generated securely.\n');
+      console.log('JWT, OTP pepper, and settlement QR secrets will be auto-generated securely.\n');
 
       const portRaw = await prompter.ask('API Port', '5000');
       const port = Number.isFinite(Number(portRaw)) && Number(portRaw) > 0 ? String(Math.floor(Number(portRaw))) : '5000';
@@ -231,23 +236,6 @@ async function main() {
       const fcmJson = await prompter.ask('FCM_SERVICE_ACCOUNT_JSON (optional one-line JSON)', '');
       const corsOrigins = await prompter.ask('CORS_ORIGINS', DEFAULT_CORS_ORIGINS);
 
-      const smsMode = (await prompter.ask('SMS provider for customer OTP (none / twilio / webhook)', 'none')).toLowerCase();
-      let twilioSid = '';
-      let twilioToken = '';
-      let twilioFrom = '';
-      let smsWebhookUrl = '';
-      let smsWebhookSecret = '';
-
-      if (smsMode === 'twilio') {
-        twilioSid = await prompter.ask('TWILIO_ACCOUNT_SID', '');
-        twilioToken = await prompter.ask('TWILIO_AUTH_TOKEN', '');
-        twilioFrom = await prompter.ask('TWILIO_FROM_NUMBER (e.g. +15551234567)', '');
-      } else if (smsMode === 'webhook') {
-        smsWebhookUrl = await promptOptionalUri(prompter.ask, 'SMS_WEBHOOK_URL (https://...)', ['http://', 'https://']);
-        smsWebhookSecret = smsWebhookUrl ? await prompter.ask('SMS_WEBHOOK_SECRET (optional)', '') : '';
-      }
-
-      const allowDevOtpLog = nodeEnv === 'production' ? 'false' : 'true';
       const trustProxyHops = nodeEnv === 'production' ? '1' : '0';
 
       const apiEnvContent = buildApiEnvContent({
@@ -256,6 +244,8 @@ async function main() {
         mongoUri,
         jwtSecret: randomBytes(64).toString('hex'),
         jwtRefreshSecret: randomBytes(64).toString('hex'),
+        settlementQrSecret: randomBytes(32).toString('hex'),
+        otpPepperSecret: randomBytes(32).toString('hex'),
         redisUrl,
         cloudName,
         cloudKey,
@@ -263,12 +253,6 @@ async function main() {
         fcmJson,
         corsOrigins,
         trustProxyHops,
-        twilioSid,
-        twilioToken,
-        twilioFrom,
-        smsWebhookUrl,
-        smsWebhookSecret,
-        allowDevOtpLog,
       });
 
       writeEnvFile(path.join(root, 'apps/api/.env'), apiEnvContent);

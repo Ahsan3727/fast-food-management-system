@@ -7,8 +7,21 @@ on:
     branches: [main, master]
 
 jobs:
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   validate:
-    name: Typecheck, Test & Build
+    name: Lint, Typecheck, Test, Contract & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -17,10 +30,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v4
         with:
           version: 9.12.3
 
@@ -28,10 +41,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Shared Packages
-        run: pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build
+        run: pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/api-client build
 
-      - name: Check Design Tokens (All Apps)
-        run: node scripts/check-tokens.mjs
+      - name: Check Design Tokens, Matrix & Source Size Budgets
+        run: node scripts/check-tokens.mjs && node scripts/check-size-budget.mjs --strict && node scripts/check-testing-matrix.mjs
+
+      - name: Check Env Schemas
+        run: pnpm env:check && pnpm --filter @fastfood/api exec jest src/common/env.spec.ts
 
       - name: Lint All Workspaces
         run: pnpm lint
@@ -39,14 +55,42 @@ jobs:
       - name: Typecheck All Workspaces
         run: pnpm typecheck
 
-      - name: Run Customer Tests (Vitest)
-        run: pnpm --filter @fastfood/customer test
+      - name: Verify API Contract Drift
+        run: pnpm generate:contract && git diff --exit-code packages/api-client contracts/openapi.json
 
-      - name: Run Admin & Rider Tests (Vitest)
-        run: pnpm --filter @fastfood/admin test && pnpm --filter @fastfood/rider test
+      - name: Run Frontend Tests & Coverage (Vitest)
+        run: pnpm --filter @fastfood/customer test:coverage && pnpm --filter @fastfood/admin test:coverage && pnpm --filter @fastfood/rider test:coverage
 
-      - name: Run API Unit & Contract Tests (Jest)
-        run: pnpm --filter @fastfood/api test && pnpm --filter @fastfood/api test:e2e
+      - name: Run API Unit, Integration & Contract Tests (Jest)
+        run: pnpm --filter @fastfood/api test:cov && pnpm --filter @fastfood/api test:e2e
 
-      - name: Build All Workspaces
-        run: pnpm build
+      - name: Build All Workspaces & Check Bundle Budgets
+        run: pnpm build && node scripts/check-bundle-budgets.mjs --strict
+
+  security-audit:
+    name: Audit, CodeQL & Docker Build
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+      - name: Dependency audit (production)
+        run: pnpm audit --prod --audit-level=high
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+      - name: Build Production Docker Image
+        run: docker build -t fastfood-api:ci .

@@ -1,0 +1,30 @@
+{
+  "match": "r1-m36",
+  "scores": {
+    "a066": {"correctness": 5, "completeness": 6, "specificity": 7, "robustness": 3, "clarity": 8, "fatal": false},
+    "a054": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a054",
+  "reason": "a054's revision closes all seven attacks with checkable changes, while a066's revised plan still contains every attacked flaw and its defense claims fixes that are not in the document.",
+  "survived": [
+    "MTR double-order hole: P1-10 now in the MTR with a persisted key and server duplicate guard",
+    "Data-model ordering: statusVersion moved to P1-10 and deliveredAt to P1-3; already-existing fields de-listed",
+    "Circular P2-7/P2-8 dependency: split into P2-8a baseline and P2-8b final",
+    "Impossible milestones: M1 at week 7 and M2 moved to week 13 after the restore drill",
+    "Unverifiable test-per-ID rule: replaced by a check-based closure rule with finding-checks.json",
+    "Two coverage gates: Section 8.7 is now the single source",
+    "Wrong references: real signSettlementQr/riderIdFromSettlementQr, app-config.module.ts, 34 packages"
+  ],
+  "standing": {
+    "a066": [
+      "SEC-01 surface: /users/me, PATCH /users/me, address and FCM endpoints remain outside P0-02",
+      "PIN enrolment, reset and lockout still have no safe path or unlock",
+      "Two verification switches (StoreSettings CUSTOMER_VERIFICATION_MODE plus otpVerificationRequired) can lock every customer out",
+      "Idempotency still sessionStorage with a deterministic payload hash, so a killed tab or an identical repeat order still fails",
+      "10/10 evidence rows (external security review, unit economics) still map to no work package",
+      "Hosting matrix still ranks Mumbai first but picks Singapore, and the Redis cost line is off by an order of magnitude",
+      "Guest-session model still contradictory, and /auth/verify still does not exist"
+    ],
+    "a054": []
+  }
+}

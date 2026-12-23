@@ -1,0 +1,19 @@
+{
+  "match": "r1-m46",
+  "scores": {
+    "a056": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a091": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a091",
+  "reason": "Both plans are comprehensive and fixed every attack, but a091's signed quote token binds the total the customer saw to the order that is actually created, closing the displayed-vs-door total gap that a056's unbound server quote leaves open.",
+  "survived": [
+    "idempotency key survives tabs, app kill and payload edits",
+    "quote bound to the created order via signed quoteToken",
+    "loading/empty/offline/error states for every journey step",
+    "one write point per money fact (promo, points, ledger)",
+    "timeline respects its own dependency order",
+    "Lahore grep acceptance scoped to runtime sources",
+    "pre-rewrite secrets bundle encrypted, offline and destroyed"
+  ],
+  "standing": {"a056": [], "a091": []}
+}

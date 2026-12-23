@@ -1,0 +1,19 @@
+{
+  "match": "r6-m01",
+  "scores": {
+    "a004": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a097": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "a004 keeps the task's money-at-door invariant (a rider cannot complete delivery for a different amount without an audited override) and a capacity-checked 16-week timeline, while a097's better idempotency design is offset by a cash model that still completes delivery on a mismatch and a 4-week Phase 1 schedule that packs roughly 40 developer-days into 40.",
+  "survived": [
+    "JWT strategy now carries the session claims to the guard",
+    "mistyped-phone recovery moved to audited staff correction",
+    "cancel() filter and history actor built from the order owner",
+    "timeline rebuilt to the one-L-in-flight capacity rule",
+    "device token in Keystore-backed storage, no web device trust",
+    "STATUS_META active set and BottomNav updated together",
+    "one active-COD cap rule with ceilings above it"
+  ],
+  "standing": {"a004": [], "a097": []}
+}

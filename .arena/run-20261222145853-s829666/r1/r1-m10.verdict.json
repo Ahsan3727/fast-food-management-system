@@ -1,0 +1,22 @@
+{
+  "match": "r1-m10",
+  "scores": {
+    "a015": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a011": {"correctness": 6, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "Both revised plans fixed every attack they received, but on my own checks a015 is the more correct plan: it revokes all sessions in Phase 0 (verified JWT_REFRESH_SECRET is dead config), untracks the committed dist and .env.production files, fully closes customer problems #11 and #13, and does not re-plan the rider GPS watcher that already exists, while a011 still rewrites the existing Android watcher, rotates a secret that revokes nothing, and leaves #11's OTP/vehicle parts and #13's payload-edit case only partly closed.",
+  "survived": [
+    "Android watcher already exists - re-scoped instead of rewritten",
+    "dist/.env.production untracking added to Phase 0",
+    "refresh-secret rotation replaced by token deletion and tokenVersion bump",
+    "migration ledger moved to Phase 0 with deliveredAt and opening-balance backfills",
+    "phantom vehicleInfo decided and owned by WP-1.11",
+    "idempotency intent now survives payload edits and app kills",
+    "all five parts of customer problem #11 given owners"
+  ],
+  "standing": {
+    "a015": [],
+    "a011": []
+  }
+}

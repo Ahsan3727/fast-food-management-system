@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RiderDispatchProcessor, RIDER_DISPATCH_QUEUE } from './rider-dispatch.processor';
+import { DispatchSweeperService } from './dispatch-sweeper.service';
 import { Order, OrderSchema } from '../modules/orders/order.schema';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { NotificationsModule } from '../modules/notifications/notifications.module';
@@ -23,6 +24,7 @@ import { UsersModule } from '../modules/users/users.module';
   ],
   providers: [
     RiderDispatchProcessor,
+    DispatchSweeperService,
     {
       // Slow down BullMQ polling to stay within Upstash free tier (500k req/day)
       // stalledInterval: how often to check for stalled jobs (ms) — default 30s

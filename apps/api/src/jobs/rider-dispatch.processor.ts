@@ -11,6 +11,7 @@ import { UsersService } from '../modules/users/users.service';
 
 export const RIDER_DISPATCH_QUEUE = 'rider-dispatch';
 export const JOB_DISPATCH_OFFER = 'dispatch-offer';
+export const DISPATCH_OFFER_TTL_MS = 45_000;
 
 export interface DispatchOfferPayload {
   orderId: string;
@@ -54,11 +55,11 @@ export class RiderDispatchProcessor extends WorkerHost implements OnModuleInit {
       return;
     }
 
-    this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 60s — alerting admin`);
+    this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 45s — alerting admin`);
     this.gateway.server?.to('restaurant:main').emit(SocketEvents.ORDER_NO_RIDER, {
       orderId,
       orderNumber,
-      message: `No rider accepted order #${orderNumber} within 60 seconds`,
+      message: `No rider accepted order #${orderNumber} within 45 seconds`,
     });
 
     // Query fresh online riders so offline/suspended riders are excluded and newly-online ones get alerted

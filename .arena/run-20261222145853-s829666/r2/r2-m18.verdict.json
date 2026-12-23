@@ -1,0 +1,11 @@
+{
+  "match": "r2-m18",
+  "scores": {
+    "a075": {"correctness": 6, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false},
+    "a098": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a098",
+  "reason": "a098 keeps every customer problem fully closed (it plans all three parts of #8 and #9), while a075 marks both closed with only one part each planned and calls DELIVERY_FAILED terminal although its own plan re-dispatches it.",
+  "survived": ["failed-delivery and re-dispatch now fully specified", "#8 and #9 all three parts each now planned", "timeline re-sequenced to 13 weeks with a real buffer", "one owner per item; matrix and packages agree", "region co-location made mandatory", "one coverage list including auth.service.ts, owned by WP1-12"],
+  "standing": {"a075": [], "a098": []}
+}

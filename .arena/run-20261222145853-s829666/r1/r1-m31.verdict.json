@@ -1,0 +1,24 @@
+{
+  "match": "r1-m31",
+  "scores": {
+    "a034": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false},
+    "a026": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 7, "clarity": 9, "fatal": false}
+  },
+  "winner": "a034",
+  "reason": "a034 fully fixes all seven attacks with a dependency-consistent plan, while a026 leaves its lifecycle stage A2/A4 asserting OFFER_TAKEN and deliveredAt that no package adds until later, plus a few remaining scheduling inconsistencies.",
+  "survived": [
+    "WP-107 re-planned existing background-GPS and manifest code",
+    "CQ-23 vehicleInfo half was never addressed",
+    "timeline ran packages before their declared dependencies and built staging after use",
+    "ST-11 restaurant centre and radius still mutable through the API",
+    "ST-05 .env process-CWD bug left unplanned",
+    "mongodb-memory-server as specified cannot run the transaction test",
+    "false claim that riders:available is joined regardless of state"
+  ],
+  "standing": {
+    "a034": [],
+    "a026": [
+      "lifecycle A2/A4 assert OFFER_TAKEN and deliveredAt before any package adds them"
+    ]
+  }
+}

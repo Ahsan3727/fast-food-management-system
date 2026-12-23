@@ -1,0 +1,22 @@
+{
+  "match": "r1-m28",
+  "scores": {
+    "a014": {"correctness": 5, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a002": {"correctness": 7, "completeness": 8, "specificity": 9, "robustness": 8, "clarity": 9, "fatal": false}
+  },
+  "winner": "a014",
+  "reason": "a014 is the more complete and internally consistent plan - every attack it received is genuinely fixed, all 12 sections are present with every finding and customer problem traced to an owning package, and its timeline respects every dependency - while a002 has the stronger money and identity designs but leaves several customer steps without an explicit offline state and schedules P2-13 two weeks before its declared dependency P2-18.",
+  "survived": [
+    "pilot/launch gate contradiction: now split with [P]/[L] tags, WP-37a/37b and M2 = all [P] lines",
+    "timeline before prerequisites: rebuilt so every package starts after its dependencies",
+    "missing offline states: explicit Offline line added to all 11 customer stages",
+    "map tiles deferred: WP-40 moved to Phase 1 with OSM fallback, alert and checklist line",
+    "owner-decision costs: figures added per option and the SMS/WhatsApp 10x ratio corrected to 1.5-6x",
+    "matrix credited unclaimed packages: CE #7, CE #11 and PF-15 now owned by package headers",
+    "section 2 evidence mapped to non-producing packages: 2FA task added to WP-01 and WP-07 mapped"
+  ],
+  "standing": {
+    "a014": [],
+    "a002": ["ATTACK 4 partly: P2-13 is scheduled before its dependency P2-18, plus two same-week dependency edges (P2-07/P2-04, P2-05/P1-09)"]
+  }
+}

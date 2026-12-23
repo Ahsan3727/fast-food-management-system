@@ -1,38 +1,52 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { io, type Socket } from 'socket.io-client';
-import toast from 'react-hot-toast';
 import { compareSemver } from '@fastfood/utils';
-import { OrderStatus, SocketEvents } from '@fastfood/shared-types';
 import { useAuthStore } from '@/store/auth.store';
-import api, { SOCKET_URL, refreshAccessToken } from '@/lib/api';
+import api, { refreshAccessToken } from '@/lib/api';
 import { initPush } from '@/lib/push';
-import { registerAppLifecycle } from '@/lib/lifecycle';
+import { isNative } from '@/lib/platform';
+import { registerCustomerServiceWorker } from '@/lib/web-push';
 import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
+import { SocketProvider } from '@/contexts/SocketContext';
 
-// App screens
+// Keep primary entry routes eager for instant launch; lazy-load secondary screens (`PF-02`)
 import HomeScreen from '@/screens/HomeScreen';
 import MenuScreen from '@/screens/MenuScreen';
-import ProductDetailScreen from '@/screens/ProductDetailScreen';
-import CartScreen from '@/screens/CartScreen';
-import CheckoutScreen from '@/screens/CheckoutScreen';
-import OrdersScreen from '@/screens/OrdersScreen';
-import OrderDetailScreen from '@/screens/OrderDetailScreen';
-import TrackOrderScreen from '@/screens/TrackOrderScreen';
-import ProfileScreen from '@/screens/ProfileScreen';
-import SearchScreen from '@/screens/SearchScreen';
+
+const ProductDetailScreen = lazy(() => import('@/screens/ProductDetailScreen'));
+const CartScreen = lazy(() => import('@/screens/CartScreen'));
+const CheckoutScreen = lazy(() => import('@/screens/CheckoutScreen'));
+const OrdersScreen = lazy(() => import('@/screens/OrdersScreen'));
+const OrderDetailScreen = lazy(() => import('@/screens/OrderDetailScreen'));
+const TrackOrderScreen = lazy(() => import('@/screens/TrackOrderScreen'));
+const ProfileScreen = lazy(() => import('@/screens/ProfileScreen'));
+const SearchScreen = lazy(() => import('@/screens/SearchScreen'));
 
 const CURRENT_VERSION = '1.0.0';
 
+function RouteFallback() {
+  return (
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-muted)', fontSize: 14 }}>
+      Loading…
+    </div>
+  );
+}
+
 export default function App() {
-  const { refreshToken, accessToken, user, setUser, setBootStatus, logout } = useAuthStore();
+  const { refreshToken, setUser, setBootStatus, logout } = useAuthStore();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const socketRef = useRef<Socket | null>(null);
+  const location = useLocation();
+  const isTrackingRoute = /^\/orders\/[^/]+\/track$/.test(location.pathname);
 
   const { data: config } = useAppConfig();
+
+  // Register PWA service worker cleanly (`IN-12`)
+  useEffect(() => {
+    void registerCustomerServiceWorker();
+  }, []);
 
   // Push notification tap navigation listener
   useEffect(() => {
@@ -42,6 +56,7 @@ export default function App() {
     };
     const onPushReceived = () => {
       void queryClient.invalidateQueries({ queryKey: QK.myOrders });
+      void queryClient.invalidateQueries({ queryKey: QK.activeOrders });
     };
     window.addEventListener('ff:navigate', onNavigate);
     window.addEventListener('ff:push-received', onPushReceived);
@@ -51,28 +66,22 @@ export default function App() {
     };
   }, [navigate, queryClient]);
 
-  // App lifecycle registration (native pause/resume, network online/offline)
+  // Restore session & hide Capacitor splash once shell is ready (`PF-12`)
   useEffect(() => {
-    return registerAppLifecycle(
-      () => {
-        const s = socketRef.current;
-        if (s && !s.connected) s.connect();
-        window.dispatchEvent(new Event('ff:socket-reconnect'));
-      },
-      () => {
-        void queryClient.invalidateQueries({ queryKey: QK.myOrders });
-        void queryClient.invalidateQueries({ queryKey: QK.appConfig });
-      },
-    );
-  }, [queryClient]);
+  let active = true;
+  const hideSplash = () => {
+    if (!isNative()) return;
+    void import('@capacitor/splash-screen')
+      .then(({ SplashScreen }) => SplashScreen.hide())
+      .catch(() => { });
+  };
 
-  // On app start: try to restore session from persisted refresh token (single-flight)
-  useEffect(() => {
-    let active = true;
     if (!refreshToken) {
       setBootStatus('ready');
+      hideSplash();
       return;
     }
+
     refreshAccessToken()
       .then(() => api.get('/users/me'))
       .then(({ data }) => {
@@ -86,160 +95,85 @@ export default function App() {
       })
       .finally(() => {
         if (active) setBootStatus('ready');
+        hideSplash();
       });
     return () => {
       active = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Global customer socket for order notifications & store config updates
-  useEffect(() => {
-    if (!accessToken) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      return;
+    // Maintenance screen (keep live order tracking accessible mid-delivery)
+    if (config?.maintenanceMode && !isTrackingRoute) {
+      return (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '100vh',
+            padding: 24,
+            background: 'var(--bg)',
+            color: 'var(--text)',
+            textAlign: 'center',
+          }}
+        >
+          <span style={{ fontSize: 56, marginBottom: 16 }}>🛠️</span>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Under Maintenance</h1>
+          <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
+            We are currently performing scheduled maintenance to serve you better. Please check back shortly!
+          </p>
+        </div>
+      );
     }
 
-    const socket = io(SOCKET_URL, {
-      auth: { token: accessToken },
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-    });
-    socketRef.current = socket;
-
-    let refreshingJwt = false;
-    socket.on('connect_error', async (err) => {
-      const msg = String(err?.message || '').toLowerCase();
-      if (
-        !refreshingJwt &&
-        (msg.includes('unauthorized') || msg.includes('jwt') || msg.includes('token') || msg.includes('auth'))
-      ) {
-        refreshingJwt = true;
-        try {
-          const newToken = await refreshAccessToken();
-          socket.auth = { token: newToken };
-          socket.connect();
-        } catch {
-          // refreshAccessToken handles logout on failure
-        } finally {
-          refreshingJwt = false;
-        }
+      // Force-update screen (keep live order tracking accessible mid-delivery)
+      if (config?.minVersion && compareSemver(CURRENT_VERSION, config.minVersion) < 0 && !isTrackingRoute) {
+        return (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '100vh',
+              padding: 24,
+              background: 'var(--bg)',
+              color: 'var(--text)',
+              textAlign: 'center',
+            }}
+          >
+            <span style={{ fontSize: 56, marginBottom: 16 }}>🚀</span>
+            <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
+              A new version of the app is available with important updates. Please update to continue.
+            </p>
+          </div>
+        );
       }
-    });
 
-    const statusMessages: Partial<Record<OrderStatus, string>> = {
-      [OrderStatus.ACCEPTED]: 'Your order has been accepted!',
-      [OrderStatus.PREPARING]: 'Kitchen has started preparing your food.',
-      [OrderStatus.READY]: 'Your order is ready for rider pickup.',
-      [OrderStatus.RIDER_ASSIGNED]: 'A rider has been assigned to your order.',
-      [OrderStatus.PICKED_UP]: 'Your rider is on the way!',
-      [OrderStatus.DELIVERED]: 'Order delivered — enjoy your meal!',
-      [OrderStatus.DELIVERY_FAILED]: 'Delivery attempt failed. Please check order details.',
-      [OrderStatus.CANCELLED]: 'Your order was cancelled.',
-      [OrderStatus.REJECTED]: 'Your order could not be accepted.',
-    };
+      return (
+          <SocketProvider>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<HomeScreen />} />
+                <Route path="/menu" element={<MenuScreen />} />
+                <Route path="/menu/:id" element={<ProductDetailScreen />} />
+                <Route path="/search" element={<SearchScreen />} />
+                <Route path="/cart" element={<CartScreen />} />
+                <Route path="/checkout" element={<CheckoutScreen />} />
+                <Route path="/orders" element={<OrdersScreen />} />
+                <Route path="/orders/:id" element={<OrderDetailScreen />} />
+                <Route path="/orders/:id/track" element={<TrackOrderScreen />} />
+                <Route path="/profile" element={<ProfileScreen />} />
 
-    socket.on(
-      SocketEvents.ORDER_STATUS,
-      (payload: { orderId?: string; orderNumber?: string; status?: OrderStatus }) => {
-        void queryClient.invalidateQueries({ queryKey: QK.myOrders });
-        if (payload?.orderId) {
-          void queryClient.invalidateQueries({ queryKey: QK.order(payload.orderId) });
-          void queryClient.invalidateQueries({ queryKey: QK.orderTracking(payload.orderId) });
-        }
-        const msg = payload?.status ? statusMessages[payload.status] : undefined;
-        if (msg) {
-          toast.success(
-            payload.orderNumber ? `${payload.orderNumber}: ${msg}` : msg,
-            { id: `order-${payload.orderId ?? 'status'}-${payload.status}` },
-          );
-        }
-      },
-    );
+                <Route path="/auth/*" element={<Navigate to="/" replace />} />
+                <Route path="/login" element={<Navigate to="/" replace />} />
+                <Route path="/signup" element={<Navigate to="/" replace />} />
 
-    socket.on(SocketEvents.STORE_CONFIG_UPDATED, () => {
-      void queryClient.invalidateQueries({ queryKey: QK.appConfig });
-    });
-
-    return () => {
-      socket.disconnect();
-      if (socketRef.current === socket) {
-        socketRef.current = null;
-      }
-    };
-  }, [accessToken, user?._id, queryClient]);
-
-  // Maintenance screen
-  if (config?.maintenanceMode) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh',
-          padding: 24,
-          background: 'var(--bg)',
-          color: 'var(--text)',
-          textAlign: 'center',
-        }}
-      >
-        <span style={{ fontSize: 56, marginBottom: 16 }}>🛠️</span>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Under Maintenance</h1>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
-          We are currently performing scheduled maintenance to serve you better. Please check back shortly!
-        </p>
-      </div>
-    );
-  }
-
-  // Force-update screen
-  if (config?.minVersion && compareSemver(CURRENT_VERSION, config.minVersion) < 0) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh',
-          padding: 24,
-          background: 'var(--bg)',
-          color: 'var(--text)',
-          textAlign: 'center',
-        }}
-      >
-        <span style={{ fontSize: 56, marginBottom: 16 }}>🚀</span>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
-          A new version of the app is available with important updates. Please update to continue.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <Routes>
-      {/* Browsing & App screens — completely open with no login gate */}
-      <Route path="/"                  element={<HomeScreen />} />
-      <Route path="/menu"              element={<MenuScreen />} />
-      <Route path="/menu/:id"          element={<ProductDetailScreen />} />
-      <Route path="/search"            element={<SearchScreen />} />
-      <Route path="/cart"              element={<CartScreen />} />
-      <Route path="/checkout"          element={<CheckoutScreen />} />
-      <Route path="/orders"            element={<OrdersScreen />} />
-      <Route path="/orders/:id"        element={<OrderDetailScreen />} />
-      <Route path="/orders/:id/track"  element={<TrackOrderScreen />} />
-      <Route path="/profile"           element={<ProfileScreen />} />
-
-      {/* Redirect old auth routes to home */}
-      <Route path="/auth/*" element={<Navigate to="/" replace />} />
-      <Route path="/login"  element={<Navigate to="/" replace />} />
-      <Route path="/signup" element={<Navigate to="/" replace />} />
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
-}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </SocketProvider>
+      );
+    }

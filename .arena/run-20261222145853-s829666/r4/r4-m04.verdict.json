@@ -1,0 +1,19 @@
+{
+  "match": "r4-m04",
+  "scores": {
+    "a047": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a095": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a047",
+  "reason": "Both fix all seven attacks, but a047 stays internally consistent while a095 still contradicts the existing 10-digit phone normaliser it reuses and keeps a known/unknown identity branch that leaks phone registration.",
+  "survived": [
+    "resolved idempotency attempt could still create a second COD order (fixed: resolved record kept, ACTIVE_ORDER_EXISTS backstop)",
+    "10-digit phone form both accepted and rejected (fixed: accepted everywhere via the shared normaliser)",
+    "steps 5, 7 and 9 missed loading/offline/failure states (fixed with quote gating, unknown-state lock and delivery failure retry)",
+    "admin radius stored but ignored by the order path (fixed: clamp(stored,1,15) honoured, tested at 9.9/12 km)",
+    "Redis-only rider presence breaking dispatch (fixed: Mongo presence fallback, offer sweep, Redis-kill test)",
+    "15,004 m pin rounded to 15.00 km (fixed: metres near the limit)",
+    "effort stated both with and without the buffer (fixed: 98 dev-days, 118 with buffer)"
+  ],
+  "standing": {"a047": [], "a095": []}
+}

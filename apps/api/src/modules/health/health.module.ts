@@ -2,6 +2,7 @@ import { Module, Controller, Get, Optional, ServiceUnavailableException } from '
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { RedisService } from '../../redis/redis.service';
+import { Public } from '../auth/decorators/public.decorator';
 
 @Controller('health')
 class HealthController {
@@ -11,12 +12,18 @@ class HealthController {
   ) {}
 
   @Get()
+  @Public()
   check() {
     const dbReady = this.connection?.readyState === 1;
+    const redisStatus = this.redis?.isReady
+      ? 'connected'
+      : process.env.REDIS_URL
+        ? 'degraded'
+        : 'disabled';
     const payload = {
-      status: dbReady ? 'ok' : 'error',
+      status: dbReady ? (redisStatus === 'degraded' ? 'degraded' : 'ok') : 'error',
       db: dbReady ? 'connected' : 'disconnected',
-      redis: this.redis?.isReady ? 'connected' : 'disabled',
+      redis: redisStatus,
       timestamp: new Date().toISOString(),
     };
 

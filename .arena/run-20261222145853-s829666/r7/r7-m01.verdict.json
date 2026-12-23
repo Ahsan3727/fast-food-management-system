@@ -1,0 +1,18 @@
+{
+  "match": "r7-m01",
+  "scores": {
+    "a004": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a028": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "Both revised plans fix every attack raised, but a004 is exact against the code on every claim I checked (HEAD 334e9ed, orders.service.ts 1187 lines, enums.ts isActive, gateway line 124, jwt.strategy line 44, all 19 file sizes) while a028 still cites a stale HEAD (8466a8a) and leaves verified gaps a004 closes - DELIVERY_FAILED shown as terminal to the customer while the admin can re-dispatch it, and the maintenance/force-update gate hiding an active order's tracking - so a004 edges ahead on correctness and specificity.",
+  "survived": [
+    "shared per-phone cap DoS - fixed with verified-session exemption and a 409 PHONE_BUSY verify path",
+    "Stage 0 socket joined user:<id> - fixed to session:<sid> for limited sessions",
+    "per-user promo key undefined for session orders - fixed with u:/p: keys merged on upgrade",
+    "409 checkout-in-progress with no order id - fixed by writing orderId on the lease in the insert transaction",
+    "stage-state matrix not covering the 10 journey stages - fixed with justified n/a rows and named tests",
+    "analytics was one sentence - fixed with endpoints, DTO, Asia/Karachi pipeline, index, CSV and tests"
+  ],
+  "standing": {"a004": [], "a028": []}
+}

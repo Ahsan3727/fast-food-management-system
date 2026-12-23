@@ -26,10 +26,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a001.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m24.a001.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a007",
    "byes": 0
   },
   "a002": {
@@ -50,10 +50,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a002.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m28.a002.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a014",
    "byes": 0
   },
   "a003": {
@@ -74,10 +74,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a003.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m12.a003.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a004": {
@@ -98,7 +98,7 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a004.md",
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r7\\r7-m01.a004.solution.md",
    "alive": true,
    "eliminated_in": null,
    "eliminated_by": null,
@@ -122,10 +122,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a005.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m02.a005.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a019",
    "byes": 0
   },
   "a006": {
@@ -146,10 +146,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a006.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m20.a006.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a030",
    "byes": 0
   },
   "a007": {
@@ -170,10 +170,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a007.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m11.a007.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a035",
    "byes": 0
   },
   "a008": {
@@ -194,10 +194,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a008.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m42.a008.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a044",
    "byes": 0
   },
   "a009": {
@@ -218,10 +218,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a009.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m08.a009.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a051",
    "byes": 0
   },
   "a010": {
@@ -242,10 +242,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a010.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m07.a010.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a077",
    "byes": 0
   },
   "a011": {
@@ -266,10 +266,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a011.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m10.a011.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a015",
    "byes": 0
   },
   "a012": {
@@ -290,10 +290,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a012.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m08.a012.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a019",
    "byes": 0
   },
   "a013": {
@@ -314,10 +314,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a013.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m01.a013.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a014": {
@@ -338,10 +338,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a014.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m10.a014.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a034",
    "byes": 0
   },
   "a015": {
@@ -362,10 +362,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a015.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m03.a015.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a035",
    "byes": 0
   },
   "a016": {
@@ -386,10 +386,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a016.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m02.a016.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a097",
    "byes": 0
   },
   "a017": {
@@ -410,10 +410,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a017.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m23.a017.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a093",
    "byes": 0
   },
   "a018": {
@@ -434,10 +434,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a018.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m39.a018.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a019": {
@@ -458,10 +458,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a019.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m09.a019.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a028",
    "byes": 0
   },
   "a020": {
@@ -482,10 +482,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a020.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m33.a020.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a043",
    "byes": 0
   },
   "a021": {
@@ -506,10 +506,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a021.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m37.a021.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a079",
    "byes": 0
   },
   "a022": {
@@ -530,10 +530,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a022.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m40.a022.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a097",
    "byes": 0
   },
   "a023": {
@@ -554,10 +554,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a023.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m05.a023.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a003",
    "byes": 0
   },
   "a024": {
@@ -578,10 +578,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a024.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m10.a024.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a079",
    "byes": 0
   },
   "a025": {
@@ -602,10 +602,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a025.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m16.a025.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a049",
    "byes": 0
   },
   "a026": {
@@ -626,10 +626,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a026.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m31.a026.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a034",
    "byes": 0
   },
   "a027": {
@@ -650,10 +650,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a027.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m12.a027.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a023",
    "byes": 0
   },
   "a028": {
@@ -674,11 +674,11 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a028.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
-   "byes": 0
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r7\\r7-m01.a028.solution.md",
+   "alive": false,
+   "eliminated_in": 7,
+   "eliminated_by": "a004",
+   "byes": 1
   },
   "a029": {
    "card": {
@@ -698,10 +698,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a029.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m12.a029.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a061",
    "byes": 0
   },
   "a030": {
@@ -722,10 +722,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a030.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m06.a030.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a051",
    "byes": 0
   },
   "a031": {
@@ -746,10 +746,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a031.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m09.a031.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a097",
    "byes": 0
   },
   "a032": {
@@ -770,10 +770,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a032.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m35.a032.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a078",
    "byes": 0
   },
   "a033": {
@@ -794,10 +794,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a033.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m47.a033.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a084",
    "byes": 0
   },
   "a034": {
@@ -818,11 +818,11 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a034.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
-   "byes": 0
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r5\\r5-m01.a034.solution.md",
+   "alive": false,
+   "eliminated_in": 5,
+   "eliminated_by": "a097",
+   "byes": 1
   },
   "a035": {
    "card": {
@@ -842,10 +842,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a035.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r6\\r6-m02.a035.solution.md",
+   "alive": false,
+   "eliminated_in": 6,
+   "eliminated_by": "a028",
    "byes": 0
   },
   "a036": {
@@ -866,10 +866,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a036.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m23.a036.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a028",
    "byes": 0
   },
   "a037": {
@@ -890,10 +890,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a037.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m25.a037.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a073",
    "byes": 0
   },
   "a038": {
@@ -914,10 +914,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a038.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m05.a038.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a085",
    "byes": 0
   },
   "a039": {
@@ -938,10 +938,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a039.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m32.a039.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a005",
    "byes": 0
   },
   "a040": {
@@ -962,10 +962,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a040.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m03.a040.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a028",
    "byes": 0
   },
   "a041": {
@@ -986,10 +986,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a041.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m27.a041.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a017",
    "byes": 0
   },
   "a042": {
@@ -1010,10 +1010,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a042.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m06.a042.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a089",
    "byes": 0
   },
   "a043": {
@@ -1034,10 +1034,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a043.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m15.a043.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a014",
    "byes": 0
   },
   "a044": {
@@ -1058,10 +1058,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a044.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m11.a044.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a091",
    "byes": 0
   },
   "a045": {
@@ -1082,10 +1082,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a045.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m45.a045.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a007",
    "byes": 0
   },
   "a046": {
@@ -1106,10 +1106,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a046.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m09.a046.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a047",
    "byes": 0
   },
   "a047": {
@@ -1130,10 +1130,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a047.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r5\\r5-m03.a047.solution.md",
+   "alive": false,
+   "eliminated_in": 5,
+   "eliminated_by": "a035",
    "byes": 0
   },
   "a048": {
@@ -1154,10 +1154,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a048.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m26.a048.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a093",
    "byes": 0
   },
   "a049": {
@@ -1178,10 +1178,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a049.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m04.a049.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a047",
    "byes": 0
   },
   "a050": {
@@ -1202,10 +1202,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a050.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m14.a050.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a015",
    "byes": 0
   },
   "a051": {
@@ -1226,10 +1226,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a051.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m05.a051.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a098",
    "byes": 0
   },
   "a052": {
@@ -1250,10 +1250,10 @@
      "how": "Optimise for the fastest route to something usable today. Cut anything that does not move the result."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a052.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m24.a052.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a094",
    "byes": 0
   },
   "a053": {
@@ -1274,10 +1274,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a053.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m11.a053.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a009",
    "byes": 0
   },
   "a054": {
@@ -1298,10 +1298,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a054.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m02.a054.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a016",
    "byes": 0
   },
   "a055": {
@@ -1322,10 +1322,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a055.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m34.a055.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a082",
    "byes": 0
   },
   "a056": {
@@ -1346,10 +1346,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a056.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m46.a056.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a091",
    "byes": 0
   },
   "a057": {
@@ -1370,10 +1370,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a057.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m49.a057.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a051",
    "byes": 0
   },
   "a058": {
@@ -1394,10 +1394,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a058.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m13.a058.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a086",
    "byes": 0
   },
   "a059": {
@@ -1418,10 +1418,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a059.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m21.a059.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a098",
    "byes": 0
   },
   "a060": {
@@ -1442,10 +1442,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a060.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m14.a060.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a100",
    "byes": 0
   },
   "a061": {
@@ -1466,10 +1466,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a061.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m08.a061.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a098",
    "byes": 0
   },
   "a062": {
@@ -1490,10 +1490,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a062.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m41.a062.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a040",
    "byes": 0
   },
   "a063": {
@@ -1514,10 +1514,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a063.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m50.a063.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a016",
    "byes": 0
   },
   "a064": {
@@ -1538,10 +1538,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a064.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m43.a064.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a001",
    "byes": 0
   },
   "a065": {
@@ -1562,10 +1562,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a065.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m22.a065.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a075",
    "byes": 0
   },
   "a066": {
@@ -1586,10 +1586,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a066.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m36.a066.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a054",
    "byes": 0
   },
   "a067": {
@@ -1610,10 +1610,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a067.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m29.a067.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a073",
    "byes": 0
   },
   "a068": {
@@ -1634,10 +1634,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a068.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m03.a068.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a029",
    "byes": 0
   },
   "a069": {
@@ -1658,10 +1658,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a069.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m02.a069.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a076",
    "byes": 0
   },
   "a070": {
@@ -1682,10 +1682,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a070.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m48.a070.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a035",
    "byes": 0
   },
   "a071": {
@@ -1706,10 +1706,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a071.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m04.a071.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a049",
    "byes": 0
   },
   "a072": {
@@ -1730,10 +1730,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a072.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m25.a072.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a037",
    "byes": 0
   },
   "a073": {
@@ -1754,10 +1754,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a073.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m01.a073.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a091",
    "byes": 0
   },
   "a074": {
@@ -1778,10 +1778,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a074.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m19.a074.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a050",
    "byes": 0
   },
   "a075": {
@@ -1802,10 +1802,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a075.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m18.a075.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a098",
    "byes": 0
   },
   "a076": {
@@ -1826,10 +1826,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a076.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m21.a076.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a035",
    "byes": 0
   },
   "a077": {
@@ -1850,10 +1850,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a077.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m22.a077.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a034",
    "byes": 0
   },
   "a078": {
@@ -1874,10 +1874,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a078.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m20.a078.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a087",
    "byes": 0
   },
   "a079": {
@@ -1898,10 +1898,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a079.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m03.a079.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a097",
    "byes": 0
   },
   "a080": {
@@ -1922,10 +1922,10 @@
      "how": "Exact numbers, names, commands, file paths and steps. Zero generic advice."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a080.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m44.a080.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a013",
    "byes": 0
   },
   "a081": {
@@ -1946,10 +1946,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a081.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m04.a081.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a095",
    "byes": 0
   },
   "a082": {
@@ -1970,10 +1970,10 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a082.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m06.a082.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a083": {
@@ -1994,10 +1994,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a083.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m01.a083.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a087",
    "byes": 0
   },
   "a084": {
@@ -2018,10 +2018,10 @@
      "how": "Pick the least complicated answer that fully does the job. Every extra part has to justify itself."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a084.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m19.a084.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a054",
    "byes": 0
   },
   "a085": {
@@ -2042,10 +2042,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a085.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m13.a085.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a030",
    "byes": 0
   },
   "a086": {
@@ -2066,10 +2066,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a086.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m17.a086.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a013",
    "byes": 0
   },
   "a087": {
@@ -2090,10 +2090,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a087.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m05.a087.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a013",
    "byes": 0
   },
   "a088": {
@@ -2114,10 +2114,10 @@
      "how": "Leave out nothing the task asks for or clearly implies. Cover every requirement explicitly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a088.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m38.a088.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a031",
    "byes": 0
   },
   "a089": {
@@ -2138,10 +2138,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a089.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m07.a089.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a047",
    "byes": 0
   },
   "a090": {
@@ -2162,10 +2162,10 @@
      "how": "Hunt the edge cases, failure modes and weird inputs first, and design the answer around surviving them."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a090.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m18.a090.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a003",
    "byes": 0
   },
   "a091": {
@@ -2186,10 +2186,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a091.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m06.a091.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a028",
    "byes": 0
   },
   "a092": {
@@ -2210,10 +2210,10 @@
      "how": "Remove things until it breaks, then put the last one back. Fewer steps, fewer dependencies, fewer words."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a092.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m15.a092.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a071",
    "byes": 0
   },
   "a093": {
@@ -2234,10 +2234,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a093.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r3\\r3-m07.a093.solution.md",
+   "alive": false,
+   "eliminated_in": 3,
+   "eliminated_by": "a015",
    "byes": 0
   },
   "a094": {
@@ -2258,10 +2258,10 @@
      "how": "Be exhaustive and exact. Check every step, verify every claim, and leave no hand-waving anywhere."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a094.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m01.a094.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a016",
    "byes": 0
   },
   "a095": {
@@ -2282,11 +2282,11 @@
      "how": "Assume the inputs are bad and the conditions are hostile. Make the answer fail safely and loudly rather than quietly."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a095.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
-   "byes": 0
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r4\\r4-m04.a095.solution.md",
+   "alive": false,
+   "eliminated_in": 4,
+   "eliminated_by": "a047",
+   "byes": 1
   },
   "a096": {
    "card": {
@@ -2306,10 +2306,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a096.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m17.a096.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a024",
    "byes": 0
   },
   "a097": {
@@ -2330,10 +2330,10 @@
      "how": "Name the real trade-offs, choose for the user's most likely constraints, and say plainly what that choice gives up."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a097.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r6\\r6-m01.a097.solution.md",
+   "alive": false,
+   "eliminated_in": 6,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a098": {
@@ -2354,10 +2354,10 @@
      "how": "Optimise for how this holds up in six months: easy to maintain, easy to extend, no traps for the next person."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a098.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r5\\r5-m02.a098.solution.md",
+   "alive": false,
+   "eliminated_in": 5,
+   "eliminated_by": "a004",
    "byes": 0
   },
   "a099": {
@@ -2378,10 +2378,10 @@
      "how": "Make it the easiest answer to read and act on: plain words, obvious structure, nothing the reader has to decode."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a099.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r1\\r1-m30.a099.solution.md",
+   "alive": false,
+   "eliminated_in": 1,
+   "eliminated_by": "a061",
    "byes": 0
   },
   "a100": {
@@ -2402,10 +2402,10 @@
      "how": "Start from the person who will use this: their situation, their skill level, and what they will actually do next. Shape everything around that."
     }
    },
-   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r0\\a100.md",
-   "alive": true,
-   "eliminated_in": null,
-   "eliminated_by": null,
+   "solution": "D:\\fast-food-management-system\\.arena\\run-20261222145853-s829666\\r2\\r2-m16.a100.solution.md",
+   "alive": false,
+   "eliminated_in": 2,
+   "eliminated_by": "a095",
    "byes": 0
   }
  },
@@ -2519,557 +2519,2327 @@
      "id": "r1-m01",
      "a": "a083",
      "b": "a087",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a087",
+     "loser": "a083",
+     "reason": "a087 wins on correctness: its attempt-scoped idempotency key shared across tabs, with the server returning 409 and the existing order id on a changed payload, actually closes customer #13's edit/two-tab double-order path, which a083's payload-hash key in per-tab sessionStorage still leaves open, while a083's fuller per-step state coverage does not outweigh that money-path hole.",
+     "survived": [
+      "idempotency key across edits and tabs",
+      "non-existent rider and checkout endpoints",
+      "incomplete package fields",
+      "phone-existence disclosure claim",
+      "timeline dependency order",
+      "launch-time account PIN",
+      "hosting matrix arithmetic"
+     ],
+     "scores": {
+      "a083": 84.5,
+      "a087": 85
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m02",
      "a": "a076",
      "b": "a069",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a076",
+     "loser": "a069",
+     "reason": "a076 commits to closing all 87 findings before launch and fixes all six attacks, while a069 still silently swallows a genuine repeat order with its payload-hash dedupe and defers IN-12 to Phase 3 while redefining 10/10 to allow open Low findings.",
+     "survived": [
+      "guest order recovery and OTP scoped to the guest session",
+      "week-6 pilot vs go-live gate contradiction resolved with an itemised waiver",
+      "#11 tracking half closed in P2-02 and OTP window corrected",
+      "silent payload-hash dedupe replaced by a 409 with confirmation",
+      "settlement-QR rotation contradiction resolved to the previous-key window",
+      "missing backend calls added to stages 4, 10 and 11"
+     ],
+     "scores": {
+      "a076": 96,
+      "a069": 78.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m03",
      "a": "a068",
      "b": "a029",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a029",
+     "loser": "a068",
+     "reason": "Both fixed every attack, but a029 holds together better end to end: its timeline honours its own declared dependencies and its packages are uniformly complete, while a068 still schedules WP1-06, WP2-09, WP2-15 and WP2-17 before dependencies it declares and skips WP3-01 in its numbering.",
+     "survived": [
+      "IN-12 deferred to Phase 3 (moved to Phase 2 as P-15)",
+      "Produced-by column cited nonexistent P-15..P-17 (regenerated from the real package list)",
+      "Idempotency key never cleared (now cleared on a confirmed 201)",
+      "Shift-handover screen with no package (now L-19 with files, tests, rollback)",
+      "Phase 3 packages missing files/modules and tests (added)",
+      "Timeline scheduled L-02/L-03 before the L-08 harness (reordered)",
+      "Two conflicting integration-suite counts (one number: seven)"
+     ],
+     "scores": {
+      "a068": 82.5,
+      "a029": 89
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m04",
      "a": "a081",
      "b": "a095",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a095",
+     "loser": "a081",
+     "reason": "Both plans are excellent and fixed every attack, but a095 covers the launch surface more fully (support/legal/on-call in go-live, a concrete staff password-recovery path, Play closed-testing), while a081 leaves the edit-after-timeout duplicate open for limited-session customers and never picks a delivery channel for staff reset.",
+     "survived": [
+      "idempotency: one key per attempt plus a blocking recovery check",
+      "settlement-QR secret moved to Phase 0 before the JWT rotation",
+      "Phase 3 packages now carry every required field",
+      "timeline reordered to match the dependency graph",
+      "Stage 3 loading/empty/offline/error states added",
+      "staff password reset given a real delivery channel"
+     ],
+     "scores": {
+      "a081": 87.5,
+      "a095": 90
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m05",
      "a": "a085",
      "b": "a038",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a085",
+     "loser": "a038",
+     "reason": "a085 fixed every attack it received (idempotency across app kill, PIN creation and recovery, quote re-check before create, per-stage UI states, timeline order, QR-secret deploy order, REJECTED board handling), while a038's customer-journey state-coverage attack still stands because the claimed 11-stage state matrix is absent from the revised solution.",
+     "survived": [
+      "Idempotency key lost on app kill (fixed: localStorage intent plus server reconciliation by intent key)",
+      "No PIN creation or recovery path (fixed: PIN lifecycle, last-order bootstrap and staff reset code)",
+      "Quote could drift from the created order (fixed: signed quoteId and 409 QUOTE_CHANGED with confirm)",
+      "Missing per-stage loading/empty/offline/error states (fixed: explicit state matrix for all stages)",
+      "Timeline started packages before their dependencies (fixed: WP-19a in week 1, WP-06 before WP-10)",
+      "Circular settlement-QR deploy order (fixed: purge, dual-verify, rotate, retire, explicitly ordered)",
+      "IN-07 REJECTED orders absent from the board (fixed: REJECTED in exceptions with refund/notify)"
+     ],
+     "scores": {
+      "a085": 95,
+      "a038": 72.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m06",
      "a": "a042",
      "b": "a089",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a089",
+     "loser": "a042",
+     "reason": "a089 closes all seven attacks against it with testable fixes, while a042 resolves six fully and one by deferring IN-12, and that robustness point outweighs a042's slightly tighter readability.",
+     "survived": [
+      "reconciliation identity (gross credits vs settlements)",
+      "bulkWrite compensate-all overselling",
+      "hollow traceability mappings",
+      "10/10 evidence rows without producing packages",
+      "pilot running on a changing build",
+      "undesigned PIN/device-trust flow",
+      "Product-Detail error state half-closed"
+     ],
+     "scores": {
+      "a042": 87,
+      "a089": 88
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m07",
      "a": "a010",
      "b": "a077",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a077",
+     "loser": "a010",
+     "reason": "a077 wins narrowly on the weighted total: it meets the per-step state requirement for all 12 customer steps and is more specific and easier to follow, while a010 is slightly more correct (a077 still generates a new idempotency key when the cart changes, so part of CE #13 stays open).",
+     "survived": [
+      "file-size evidence scoped to the 500-line API cap",
+      "one pilot length, sequenced before launch",
+      "dependency cycles removed with an acyclic spine",
+      "explicit loading/empty/offline/error states for all 12 steps",
+      "server-side quote guard instead of a post-order dialog",
+      "market-readiness gate moved into Phase 2",
+      "Phase 3 effort corrected to 20-23 days"
+     ],
+     "scores": {
+      "a010": 85.5,
+      "a077": 87.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m08",
      "a": "a012",
      "b": "a019",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a019",
+     "loser": "a012",
+     "reason": "a019 closes the checkout-total race with a mandatory server quote and a 409 on any price change, and fixes four of the seven attacks, while a012 leaves three major attacks standing (the pilot gate still excludes the money checks, a prefix-search option that cannot keep substring matching, and a nightly-dump recommendation that cannot meet the one-hour RPO).",
+     "survived": [
+      "quote-failure submit hole (now blocked without a fresh quote, 409 PRICE_CHANGED)",
+      "missing time-to-first-screen budget (Lighthouse thresholds added)",
+      "first-PIN takeover (OTP or order-bound ownership proof)",
+      "ST-06 evidence wording (now 'closed or explicitly accepted')"
+     ],
+     "scores": {
+      "a012": 68.5,
+      "a019": 74
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m09",
      "a": "a047",
      "b": "a046",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a047",
+     "loser": "a046",
+     "reason": "Both fixed all seven attacks they received, but a047 closes every Medium before launch (a046 defers PF-04 to Phase 3) and fixes the app-kill idempotency gap (a046 keeps its key in sessionStorage), with more measured performance targets.",
+     "survived": [
+      "active=true boot query rejected by the DTO",
+      "idempotency key lost when the app is killed",
+      "stock reservation stranded by a crash",
+      "eight round trips vs the Mongo command counter",
+      "identity flow: no enumeration vs different UX",
+      "CQ-14 and CQ-16 claimed closed but unplanned",
+      "exec-summary package count and schedule"
+     ],
+     "scores": {
+      "a047": 89,
+      "a046": 87.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m10",
      "a": "a015",
      "b": "a011",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a015",
+     "loser": "a011",
+     "reason": "Both revised plans fixed every attack they received, but on my own checks a015 is the more correct plan: it revokes all sessions in Phase 0 (verified JWT_REFRESH_SECRET is dead config), untracks the committed dist and .env.production files, fully closes customer problems #11 and #13, and does not re-plan the rider GPS watcher that already exists, while a011 still rewrites the existing Android watc",
+     "survived": [
+      "Android watcher already exists - re-scoped instead of rewritten",
+      "dist/.env.production untracking added to Phase 0",
+      "refresh-secret rotation replaced by token deletion and tokenVersion bump",
+      "migration ledger moved to Phase 0 with deliveredAt and opening-balance backfills",
+      "phantom vehicleInfo decided and owned by WP-1.11",
+      "idempotency intent now survives payload edits and app kills",
+      "all five parts of customer problem #11 given owners"
+     ],
+     "scores": {
+      "a015": 89,
+      "a011": 83
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m11",
      "a": "a053",
      "b": "a009",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a009",
+     "loser": "a053",
+     "reason": "a009 edges it on internal consistency where it matters most - a defined order-create command budget, a ledger that holds the cash actually collected, and one increment site for statusVersion - while a053 still keeps an unreachable '<= 6 round trips' acceptance criterion and leaves over-collected cash outside the ledger.",
+     "survived": [
+      "device trust and session-scoped order reads",
+      "replay status and cart clearing",
+      "undefined round-trip target",
+      "over-collection and ledger cash",
+      "pinning the restaurant to Chiniot",
+      "statusVersion guard definition",
+      "latency alert below the budget"
+     ],
+     "scores": {
+      "a053": 91.5,
+      "a009": 94.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m12",
      "a": "a027",
      "b": "a023",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a023",
+     "loser": "a027",
+     "reason": "Both revised plans fix every attack, but a023 is more correct: a027 still schedules work the code already has (a background-GPS rewrite, the rider availability room join/leave, Android 14 permissions already in the manifest) and sets the rider bundle budget at 250 KB, above today's 205.7 KB entry, while a023 avoids all of that.",
+     "survived": [
+      "rider availability room was replanned although already fixed",
+      "second COD order after timeout plus payload edit",
+      "traceability over-credit (EarningsScreen, bootStatus, PF-13)",
+      "stock reserved outside the order transaction",
+      "rider bundle budget above the current bundle",
+      "transaction tests on a standalone mongodb-memory-server"
+     ],
+     "scores": {
+      "a027": 87,
+      "a023": 91.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m13",
      "a": "a058",
      "b": "a086",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a086",
+     "loser": "a058",
+     "reason": "a086 is stronger on the task's most important goal: it makes duplicate orders impossible across tabs and app restarts with a server-persisted key plus localStorage and owns order-create atomicity in WP-44 with crash injection, while a058 keeps its idempotency key in per-tab sessionStorage, leaves the guest-profile leak only loosely specified, and has no package for order-create crash safety.",
+     "survived": [
+      "guest profile leaked loyalty and saved addresses",
+      "per-tab 10-minute idempotency key",
+      "order-create transaction owned by no package",
+      "checkout total computed only in the browser",
+      "5-minute recovery promised from a nightly job",
+      "missing loading/offline/error states in the journey",
+      "no container image scan for SEC-10"
+     ],
+     "scores": {
+      "a058": 94,
+      "a086": 96
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m14",
      "a": "a100",
      "b": "a060",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a100",
+     "loser": "a060",
+     "reason": "a100 explicitly owns and crash-tests the order-creation money write (P1-12) and keeps stricter 10/10 evidence, while a060 leaves the creation-side loyalty transaction unowned and untested (the very gap it attacked in a100) and has a looser coverage/10-10 definition.",
+     "survived": [
+      "order-creation atomicity now owned by P1-12 with crash injection",
+      "owner decisions 11.9-11.12 added with options, recommendation and cost",
+      "staging moved into Phase 1 so the week-5 gate and load test have an environment",
+      "API coverage gate owned by P1-11 and updated by P3-02 in the same PR",
+      "settlement-QR secret split made step 0 before the JWT rotation",
+      "P1-02/P1-11 dependency cycle removed and critical path corrected",
+      "P3-10 given a flag-guarded backfill with a documented rollback"
+     ],
+     "scores": {
+      "a100": 96,
+      "a060": 93
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m15",
      "a": "a092",
      "b": "a071",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a071",
+     "loser": "a092",
+     "reason": "Both fixed every attack, but a071 fully closes all 14 customer problems (including the tracking OTP window) while a092 leaves part of customer problem #11 unplanned even though it claims it closed.",
+     "survived": [
+      "ST-11 coordinates now pinned",
+      "#11 tracking OTP window",
+      "#10 Clear Saved Data",
+      "kept POST /menu",
+      "Lighthouse time-to-first-screen",
+      "timeline dependency order",
+      "P1-16 evidence list"
+     ],
+     "scores": {
+      "a092": 85.5,
+      "a071": 88
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m16",
      "a": "a025",
      "b": "a049",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a049",
+     "loser": "a025",
+     "reason": "a049 fixes the rider-accept race (separate online/active-order pre-checks before the order update) with an atomic rider.activeOrderId claim plus a partial unique index, while a025 keeps only the pre-checks; a049's offsetting weakness is that four journey stages (customise, place order, handover, rating) still lack the offline state the task requires for every step.",
+     "survived": [
+      "sessionStorage idempotency key - now localStorage with TTL plus a server order_requests ledger",
+      "non-atomic rider claim - now atomic activeOrderId claim with a partial unique index",
+      "Phase-1/Phase-2 exit claims - WP-24 moved to Phase 1, WP-43 to Phase 2, gates renamed",
+      "bulkWrite stock compensation - now all-or-nothing transactional per-line reservation",
+      "web push promised before Phase 3 - push claims scoped to Android, web recovers by snapshot and polling",
+      "server-wide maxmemory-policy - now a separate BullMQ Redis or volatile-lru with TTL discipline",
+      "Phase 3 packages missing required fields - files, tests, dependencies and rollback added"
+     ],
+     "scores": {
+      "a025": 87.5,
+      "a049": 88.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m17",
      "a": "a096",
      "b": "a024",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a024",
+     "loser": "a096",
+     "reason": "a024 maps every finding to a work package that actually exists and resolved all seven attacks, while a096's matrix and 10/10 evidence send SEC-11 to P1-11, a package its own plan (30 defined, 31 referenced) never defines.",
+     "survived": [
+      "ST-11: centre now removed from the DTO and pinned to the Chiniot constants",
+      "anonymous server quote before identity, with promo validation inside it",
+      "durable idempotency intent in localStorage plus by-key order recovery",
+      "Play 14-day closed-testing gate added to timeline and go-live checklist",
+      "evidence-to-package mapping added; EVIDENCE.md and the coverage script owned by WP-1.13",
+      "OTP setting reduced to one stored source of truth with a provider guard",
+      "Phase 3 acceptance criteria and tests correctly rebutted as already present"
+     ],
+     "scores": {
+      "a096": 84,
+      "a024": 94
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m18",
      "a": "a003",
      "b": "a090",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a003",
+     "loser": "a090",
+     "reason": "a003 fixed all seven attacks and stays consistent with the code and its own schedule, while a090 fixed all seven it received but still leaves an already-stored 100 km radius effective at order creation, budgets on-device latency from a k6 run, and schedules a claimed 14-day pilot in a single week before launch.",
+     "survived": [
+      "pilot sequenced before its own go-live gates",
+      "ST-11 left mutable via stored settings",
+      "door total only recorded after cash was collected",
+      "data-only FCM cannot reach a killed app",
+      "k6 cannot prove on-device latency",
+      "stock reservation had two owners",
+      "RPO 15 min contradicted the 24 h owner option"
+     ],
+     "scores": {
+      "a003": 96,
+      "a090": 87
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m19",
      "a": "a074",
      "b": "a050",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a050",
+     "loser": "a074",
+     "reason": "a050 actually closes all seven attacks it faced, while a074's revision still leaves two major attacks standing - the timeline still runs packages before their declared dependencies, and the payload-hash idempotency key still lets an edited retry create a second COD order.",
+     "survived": [
+      "Mumbai region claim and overstated latency saving",
+      "timeline scheduled work before its dependencies",
+      "payload-hash idempotency gap",
+      "CQ-16 mapped to a package that never did the work",
+      "#8 search filter and Home 10-item slice",
+      "Phase 3 packages missing required fields",
+      "decision-matrix totals not reproducible"
+     ],
+     "scores": {
+      "a074": 72.5,
+      "a050": 94.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m20",
      "a": "a030",
      "b": "a006",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a030",
+     "loser": "a006",
+     "reason": "a030 is the safer customer-money plan: its handover locks the rider's cash entry to order.totalPaisa and needs the customer's confirmation for any change, while a006 still lets the rider collect a different amount and only records the discrepancy afterwards.",
+     "survived": [
+      "sessionStorage idempotency key (fixed: localStorage + boot recovery)",
+      "archive inspection in WP-0.1 (fixed: archive deleted unexamined)",
+      "circular dependencies (rebutted: no cycles in the revised file)",
+      "rider could collect a different amount (fixed: locked total + customer confirmation)",
+      "missing stage 7/9 loading, offline and error states (fixed)",
+      "evidence mapped to non-producing packages (fixed)",
+      "Phase 3 packages off-format (fixed)"
+     ],
+     "scores": {
+      "a030": 92,
+      "a006": 89
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m21",
      "a": "a098",
      "b": "a059",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a098",
+     "loser": "a059",
+     "reason": "Both fixed every attack, but a098 covers the task's most important section fully with a state table for every journey step, while a059 leaves the loading/empty/offline/error states thin across most stages.",
+     "survived": [
+      "payload-scoped idempotency key (fixed with attempt-scoped key and server duplicate guard)",
+      "crash-window test impossible inside a transaction (fixed by splitting rollback and post-commit tests)",
+      "Singapore asserted for Atlas/Redis (fixed by measuring first and documenting regions)",
+      "journey steps missing loading/empty/offline/error states (fixed with per-step state tables)",
+      "journey e2e and go-live gates without owning packages (fixed with WP2-14/WP2-15 and a WP column)",
+      "advisory performance budgets (fixed with blocking k6 thresholds and Lighthouse CI)",
+      "undefined quote auth contract (fixed with public optional-bearer quote and re-quote after sign-in)"
+     ],
+     "scores": {
+      "a098": 93.5,
+      "a059": 91
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m22",
      "a": "a075",
      "b": "a065",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a075",
+     "loser": "a065",
+     "reason": "a075 fixed every attack it received, while a065 still demands in its acceptance criteria that a 10-digit phone be rejected everywhere even though the shared normaliser it mandates and the documented guest sign-in accept that form.",
+     "survived": [
+      "search index and config invalidation given real packages and tests",
+      "schedule rebuilt to respect every dependency",
+      "phone acceptance aligned with the existing normaliser",
+      "guest promo decided with rate limits and single consumption",
+      "SLO dashboard moved to P1-8 so go-live needs no Phase 3 item",
+      "missing offline/loading/error states filled for stages 3, 6 and 9",
+      "rollbacks added for P2-5 and P2-8"
+     ],
+     "scores": {
+      "a075": 78.5,
+      "a065": 71
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m23",
      "a": "a028",
      "b": "a036",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a028",
+     "loser": "a036",
+     "reason": "Both plans are complete and every attack was fixed or correctly rebutted, but a028's claims hold against the code (worked-example totals match the pricing/loyalty/fee code exactly, already-fixed list correct) while a036 plans one already-done item (customer minVersion already uses compareSemver) and contradicts its own latency budget with a 400 ms k6 threshold.",
+     "survived": [
+      "IN-12 sat after the all-findings gate",
+      "CQ-14 50-customer search cap not actually fixed",
+      "Identity scopes could lock a customer out and hide the active order",
+      "Password reset had no delivery channel",
+      "Order total could differ from the quote",
+      "Idempotency key in sessionStorage lost on app kill",
+      "Time-to-first-screen not enforced in CI"
+     ],
+     "scores": {
+      "a028": 99,
+      "a036": 90
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m24",
      "a": "a052",
      "b": "a094",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a094",
+     "loser": "a052",
+     "reason": "a094 fully closes the double-order hole with one idempotency key per checkout attempt kept through payload edits plus a server IdempotencyRecord, while a052 still issues a new key when the payload is edited, leaving customer problem #13 partly open.",
+     "survived": [
+      "double-order hole #13 - one key per attempt, server record, resolve before retry",
+      "map tiles after launch - moved to Phase 1 with a go-live gate",
+      "promo preview contradiction - public rate-limited preview chosen",
+      "ST-05 envFilePath - explicit resolution plus a CWD test",
+      "riders/status HTTP method - corrected to POST",
+      "untrue dispatch re-derivation - repeatable dispatch-recovery sweep",
+      "unachievable IXSCAN evidence - token-prefix multikey search"
+     ],
+     "scores": {
+      "a052": 90.5,
+      "a094": 96
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m25",
      "a": "a037",
      "b": "a072",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a037",
+     "loser": "a072",
+     "reason": "a037 closes the customer-critical failure paths (guest quote without a token, idempotency across app kill and payload edits, killed-rider recovery, cached-OTP refresh) that a072 leaves open, which outweighs a072's tighter per-week day budget.",
+     "survived": [
+      "Guest quote 401: fixed with an optional-auth quote route",
+      "Duplicate order after reload/edit/app kill: fixed with a persisted intent ledger and by-key resolution",
+      "Killed rider with an active order: fixed with a presence sweep, admin exception and OTP rotation",
+      "Missing per-stage states and socket events: every stage now complete",
+      "Stale cached OTP after re-dispatch: invalidated and refetched",
+      "Wrong settlement dialog paths: correct paths now named",
+      "Admin-only cancel note: corrected to match the state machine"
+     ],
+     "scores": {
+      "a037": 84,
+      "a072": 77.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m26",
      "a": "a093",
      "b": "a048",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a093",
+     "loser": "a048",
+     "reason": "a093 fixed all seven attacks and kept a verifiable 10/10 evidence bar, while a048 left three major attacks standing (migrations still scheduled after their dependents, IN-12 still deferred to Phase 3, and a pilot that starts in week 12 with launch in week 13).",
+     "survived": [
+      "guest session now order-bound with a scope guard",
+      "wrong package references corrected",
+      "P0-1/P0-4 circular dependency ordered",
+      "timeline rebuilt to respect dependencies",
+      "500/h load test split into create stress and fleet delivery",
+      "go-live checklist split into pilot entry, pilot exit and public gates",
+      "offline/loading/empty states added to stages 6, 9 and 10"
+     ],
+     "scores": {
+      "a093": 88.5,
+      "a048": 71.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m27",
      "a": "a041",
      "b": "a017",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a017",
+     "loser": "a041",
+     "reason": "a017 guarantees one order per checkout attempt across payload edits, app kills and tabs with the strictest money-path test gates, while a041's per-payload key leaves the edited-retry duplicate to a UI prompt and defers the recommended map-tile fix past go-live.",
+     "survived": [
+      "CE #13 idempotency gap",
+      "CE #11 tracking sub-problems",
+      "missing package fields",
+      "timeline dependency inversions",
+      "side effects before the order document",
+      "10/10 evidence mapped to wrong packages",
+      "nonexistent P0-03 identifiers"
+     ],
+     "scores": {
+      "a041": 90.5,
+      "a017": 94.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m28",
      "a": "a014",
      "b": "a002",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a014",
+     "loser": "a002",
+     "reason": "a014 is the more complete and internally consistent plan - every attack it received is genuinely fixed, all 12 sections are present with every finding and customer problem traced to an owning package, and its timeline respects every dependency - while a002 has the stronger money and identity designs but leaves several customer steps without an explicit offline state and schedules P2-13 two weeks b",
+     "survived": [
+      "pilot/launch gate contradiction: now split with [P]/[L] tags, WP-37a/37b and M2 = all [P] lines",
+      "timeline before prerequisites: rebuilt so every package starts after its dependencies",
+      "missing offline states: explicit Offline line added to all 11 customer stages",
+      "map tiles deferred: WP-40 moved to Phase 1 with OSM fallback, alert and checklist line",
+      "owner-decision costs: figures added per option and the SMS/WhatsApp 10x ratio corrected to 1.5-6x",
+      "matrix credited unclaimed packages: CE #7, CE #11 and PF-15 now owned by package headers",
+      "section 2 evidence mapped to non-producing packages: 2FA task added to WP-01 and WP-07 mapped"
+     ],
+     "scores": {
+      "a014": 80,
+      "a002": 79.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m29",
      "a": "a073",
      "b": "a067",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a073",
+     "loser": "a067",
+     "reason": "The decisive difference is order integrity: a073 binds the order to the total the customer approved (quoteId plus 409 PRICE_CHANGED) and keeps one attempt key across edits and app kills, while a067 leaves both partly open even though its matrix claims CX-13 and the one-total invariant are closed.",
+     "survived": [
+      "replica-set integration harness",
+      "customer-approved total binding",
+      "P1-05/P1-06 dependency cycle",
+      "Phase 3 package fields",
+      "lost-response duplicate guard",
+      "ST-08 split across packages",
+      "CQ-15 not a compile error"
+     ],
+     "scores": {
+      "a073": 91,
+      "a067": 88.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m30",
      "a": "a099",
      "b": "a061",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a061",
+     "loser": "a099",
+     "reason": "Both fixed every attack, but a061 covers the rider/admin flows with explicit states and defines partial-settlement allocation, while a099 leaves partial cash handovers undefined and its admin flow without UI states.",
+     "survived": [
+      "guest session enforcement point",
+      "deterministic idempotency key",
+      "subset-only settlement policy",
+      "missing rider/admin UI states",
+      "phone-registration oracle",
+      "P2-4 acceptance criteria",
+      "P3-4 wrong owner decision and phase"
+     ],
+     "scores": {
+      "a099": 90.5,
+      "a061": 96
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m31",
      "a": "a034",
      "b": "a026",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a034",
+     "loser": "a026",
+     "reason": "a034 fully fixes all seven attacks with a dependency-consistent plan, while a026 leaves its lifecycle stage A2/A4 asserting OFFER_TAKEN and deliveredAt that no package adds until later, plus a few remaining scheduling inconsistencies.",
+     "survived": [
+      "WP-107 re-planned existing background-GPS and manifest code",
+      "CQ-23 vehicleInfo half was never addressed",
+      "timeline ran packages before their declared dependencies and built staging after use",
+      "ST-11 restaurant centre and radius still mutable through the API",
+      "ST-05 .env process-CWD bug left unplanned",
+      "mongodb-memory-server as specified cannot run the transaction test",
+      "false claim that riders:available is joined regardless of state"
+     ],
+     "scores": {
+      "a034": 94,
+      "a026": 84
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m32",
      "a": "a005",
      "b": "a039",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a005",
+     "loser": "a039",
+     "reason": "a005 wins narrowly because its work packages are more uniformly specific and it fully pins the restaurant centre (ST-11), while a039's tighter, clearer plan leaves ST-11's centre read path and one launch-blocking settings decision open.",
+     "survived": [
+      "circular WP-1.1/WP-1.3 and WP-1.4/WP-1.5 dependencies",
+      "10/10 evidence table credited to Phase 0-2",
+      "ST-11 stored-centre read path",
+      "WP-1.2 timeline and Phase 1 gate before pilot report",
+      "missing rollbacks for five packages",
+      "missing per-stage offline/empty states",
+      "PR header check that could not run on a PR"
+     ],
+     "scores": {
+      "a005": 87.5,
+      "a039": 87
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m33",
      "a": "a020",
      "b": "a043",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a043",
+     "loser": "a020",
+     "reason": "a043 keeps one idempotency key per checkout intent until an order id is acknowledged (so an edit-then-retry cannot create a second COD order), while a020 still keys the key to the payload signature in sessionStorage and leaves customer problem #13 only nominally closed.",
+     "survived": [
+      "idempotency key reused across payload edits",
+      "15 km rule: restaurant centre pinned, not only radius",
+      "hosting region decision moved to a South Asia-capable host",
+      "tracked .env.production files deleted and purged",
+      "integration harness uses MongoMemoryReplSet for transactions",
+      "per-package vitest declarations added",
+      "OTP pepper added to the secrets inventory"
+     ],
+     "scores": {
+      "a020": 84.5,
+      "a043": 90.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m34",
      "a": "a082",
      "b": "a055",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a082",
+     "loser": "a055",
+     "reason": "Both fixed every attack they received, but a055's guest-scope fix covers only history, addresses and loyalty (the order/OTP routes stay reachable with a victim's phone, per orders.controller.ts and guestSignIn) and its 10/10 bar still allows accepted Low findings, while a082's remaining gaps (sessionStorage idempotency key, no ledger opening balance) are narrower.",
+     "survived": [
+      "radius clamp (fixed: rejects >15 km with OUT_OF_DELIVERY_AREA, clamps only the stored setting)",
+      "edit-retry second order (fixed: one key per checkout attempt + server payloadHash + 409)",
+      "guest scope OTP exposure (fixed: guestOrderId binding and refusal for phones with history)",
+      "cash shortfall ledger (fixed: credit collectedPaisa, record expected/collected/discrepancy, admin resolution)",
+      "10/10 definition (fixed: zero open findings at any severity)",
+      "missing stage states (fixed: stages 3, 4, 10 and 11 now list loading, empty, offline and error states)",
+      "order-number fragment search (fixed: orderNumberDigits field, '1042' and 'fd-1' tested)"
+     ],
+     "scores": {
+      "a082": 83.5,
+      "a055": 82
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m35",
      "a": "a032",
      "b": "a078",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a078",
+     "loser": "a032",
+     "reason": "Both revised solutions fixed every attack, but a078's timeline and one-developer estimate follow from its own effort numbers and dependency order, while a032 overpacks single-developer weeks and its one-developer arithmetic contradicts its own 1.6x multiplier.",
+     "survived": [
+      "SEC-01: unverified device could reach the live order",
+      "CQ-08: stock release re-enabled an 86'd item",
+      "timeline ran packages before declared dependencies",
+      "one-developer estimate contradicted effort numbers",
+      "pilot ran before staging and observability",
+      "customer #10 Profile address part deferred to Phase 3",
+      "socket naming kept the one-letter pair"
+     ],
+     "scores": {
+      "a032": 90,
+      "a078": 94.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m36",
      "a": "a066",
      "b": "a054",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a054",
+     "loser": "a066",
+     "reason": "a054's revision closes all seven attacks with checkable changes, while a066's revised plan still contains every attacked flaw and its defense claims fixes that are not in the document.",
+     "survived": [
+      "MTR double-order hole: P1-10 now in the MTR with a persisted key and server duplicate guard",
+      "Data-model ordering: statusVersion moved to P1-10 and deliveredAt to P1-3; already-existing fields de-listed",
+      "Circular P2-7/P2-8 dependency: split into P2-8a baseline and P2-8b final",
+      "Impossible milestones: M1 at week 7 and M2 moved to week 13 after the restore drill",
+      "Unverifiable test-per-ID rule: replaced by a check-based closure rule with finding-checks.json",
+      "Two coverage gates: Section 8.7 is now the single source",
+      "Wrong references: real signSettlementQr/riderIdFromSettlementQr, app-config.module.ts, 34 packages"
+     ],
+     "scores": {
+      "a066": 54.5,
+      "a054": 89
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m37",
      "a": "a021",
      "b": "a079",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a079",
+     "loser": "a021",
+     "reason": "Both fixed every attack, but a079 is the tighter, more navigable document: shorter while equally complete, with a full package overview carrying effort, dependencies and rollback, and performance numbers anchored to the measured baseline, whereas a021's stricter bundle budgets are likely unreachable and its edit-then-retry idempotency is less explicit.",
+     "survived": [
+      "tracked dist removal for CQ-22/ST-08",
+      "WP-06/WP-13 dependency cycle",
+      "cross-region API/database split",
+      "CE #13 edit-then-retry duplicate order",
+      "missing rollbacks on most packages",
+      "contradictory runbook evidence",
+      "steps 9-11 loading/empty/offline/error states"
+     ],
+     "scores": {
+      "a021": 96,
+      "a079": 97
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m38",
      "a": "a088",
      "b": "a031",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a031",
+     "loser": "a088",
+     "reason": "Both plans are strong and fixed every attack, but a031 closes the review's own evidence more fully - ST-11 including the restaurant location and indexed search equivalence - while a088 leaves the restaurant coordinates admin-editable and its anchored-regex search would still miss mid-string order-number fragments.",
+     "survived": [
+      "circular package dependencies against the week-by-week schedule",
+      "idempotency allowing a second COD order after a timeout edit",
+      "10/10 evidence rows produced by no work package",
+      "P2-08 labelled optional while the go-live checklist needs it",
+      "Chiniot location still admin-editable (ST-11 half closed)",
+      "contradictory OTP gating policy for ordering",
+      "prefix-only search claimed as substring search"
+     ],
+     "scores": {
+      "a088": 87,
+      "a031": 90
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m39",
      "a": "a018",
      "b": "a004",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a004",
+     "loser": "a018",
+     "reason": "a004 is the more correct plan: it pins the restaurant centre, requires the collected cash to equal the shown total before an order can complete, and designs every journey stage's states, while a018 still lets an underpaid delivery be marked delivered and leaves later stages' state design thin.",
+     "survived": [
+      "cash shortfall could still complete a delivery for a different amount",
+      "missing four-state design for stages 5, 8 and 9 and the stage 4 problems-closed line",
+      "unverifiable 250-line code-quality criterion that the scheduled work could not meet",
+      "restaurant centre still admin-movable, leaving ST-11 half closed",
+      "customer problem #10's profile address add/edit deferred past the re-review",
+      "recovery path relied on a GET /orders/my?status=active that returns 400",
+      "three conflicting JavaScript bundle budgets"
+     ],
+     "scores": {
+      "a018": 80.5,
+      "a004": 93.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m40",
      "a": "a022",
      "b": "a097",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a097",
+     "loser": "a022",
+     "reason": "Both fixed every attack they received, but a022's idempotency key is still keyed to the payload signature, so an edit after a timeout can create a second COD order - the exact case #13 names and the one a097 now closes with a persisted pending key plus a server-side payload-hash check.",
+     "survived": [
+      "idempotency key tied to the payload hash",
+      "checkout-scoped session with no mechanism",
+      "paper-green matrix for CQ-16, CQ-20, #11",
+      "P2-06 pointed at a non-existent admin screen",
+      "missing loading/empty/offline/error states",
+      "missing fields in Phase 3 packages",
+      "settlement QR described as already single-use"
+     ],
+     "scores": {
+      "a022": 88.5,
+      "a097": 94.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m41",
      "a": "a062",
      "b": "a040",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a040",
+     "loser": "a062",
+     "reason": "Both fix every attack, but a040 is the more complete and internally consistent plan: its timeline follows its own dependency fields, all ten journey stages carry loading/empty/offline/error design, the tracking-critical tile source is replaced before launch and CQ-24 is fully planned, while a062 defers tiles to Phase 3, leaves CQ-24's earnings label out of its packages, misses offline states in so",
+     "survived": [
+      "IN-12 web push and SLO work moved before go-live",
+      "CQ-24 earnings label and per-package vitest now planned",
+      "timeline rebuilt to respect dependencies",
+      "open design choices turned into single instructions",
+      "all ten journey stages given full state design",
+      "map tile source replaced before launch",
+      "semver item removed as already correct"
+     ],
+     "scores": {
+      "a062": 82.5,
+      "a040": 85
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m42",
      "a": "a008",
      "b": "a044",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a044",
+     "loser": "a008",
+     "reason": "Both plans are complete and every attack was fixed, leaving identical totals; a044 is the one I would hand over because it is grounded in the current code (an explicit already-fixed reconciliation) and sequences the risky refactors before the launch gate, while a008 still re-plans the already-implemented rider-room sync and packs required refactors into the go-live week.",
+     "survived": [
+      "guest session not order-scoped",
+      "no deliveredAt backfill",
+      "WP-26/WP-34 dependency cycle and timeline inversions",
+      "memory-server cannot run transactions",
+      "rider presence claim already fixed",
+      "atomic claim status filter wrong",
+      "vehicleInfo decision left open"
+     ],
+     "scores": {
+      "a008": 96,
+      "a044": 96
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m43",
      "a": "a001",
      "b": "a064",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a001",
+     "loser": "a064",
+     "reason": "Both fixed all seven attacks, but a001 fully closes CP #8 (API, Home and Search) and packages account deletion, while a064's #8 fix stops at the client helper and its deletion path has no work package.",
+     "survived": [
+      "duplicate order after timeout/payload edit (attempt key + GET /orders/attempts/:attemptId)",
+      "account deletion required only in checklists (added WP-1.17)",
+      "CP #8 sold-out visibility left to a client helper (WP-1.14 now changes getMenu, searchMenu and Home)",
+      "dependency cycles (graph turned into a DAG with a no-cycle rule)",
+      "WP-1.11 planned background GPS/push code that already exists (now keeps it and plans only the gaps)",
+      "week-10 10/10 evidence before the pilot and an inconsistent launch-slice length (relabelled, pilot moved after, 5 weeks consistent)",
+      "IN-12 left to the optional phase and Phase 3 packages with missing fields (IN-12 moved to WP-2.17, Phase 3 fully specced)"
+     ],
+     "scores": {
+      "a001": 86,
+      "a064": 83.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m44",
      "a": "a013",
      "b": "a080",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a013",
+     "loser": "a080",
+     "reason": "a013 wins on completeness: its rider, admin and backend flows match the customer section's depth, while a080's equivalent flows are thinner and it leaves the restaurant centre admin-editable despite claiming ST-11 closed.",
+     "survived": [
+      "stock reservation moved inside the order transaction",
+      "stable idempotency key with server request hash",
+      "customers room and store-config broadcast assigned to WP-09",
+      "restaurant centre removed from the admin DTO",
+      "order-create target unified at 9 calls",
+      "server-side trust claim and TrustedDeviceGuard",
+      "WP-10 dependency split and M9 dry-run milestone"
+     ],
+     "scores": {
+      "a013": 88.5,
+      "a080": 86
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m45",
      "a": "a045",
      "b": "a007",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a007",
+     "loser": "a045",
+     "reason": "a007 delivers all 12 required sections with every attack verifiably fixed, while a045 ends at section 6 with six required sections missing, so two of its attacks cannot be verified as fixed.",
+     "survived": [
+      "guest sign-in left SEC-01 open - now no tokens for a known phone plus a first-order scoped token",
+      "OTP cost estimate 10x too high - corrected to Rs. 600-1,250/day",
+      "week-11 milestone could not fit Phase 2 effort - timeline and checkpoints moved to weeks 13-15",
+      "tracking persistence not built by any package - added to P2-12 with a versioned, age-limited cache",
+      "handover/rating missing loading, offline and error states - added, with an idempotent deliver response",
+      "Atlas Search path untestable on MongoMemoryReplSet - moved to the Atlas Local container plus regex job",
+      "stale audit claims about staff menu rights and upload UI - re-checked on disk and corrected"
+     ],
+     "scores": {
+      "a045": 56.5,
+      "a007": 87
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m46",
      "a": "a056",
      "b": "a091",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a091",
+     "loser": "a056",
+     "reason": "Both plans are comprehensive and fixed every attack, but a091's signed quote token binds the total the customer saw to the order that is actually created, closing the displayed-vs-door total gap that a056's unbound server quote leaves open.",
+     "survived": [
+      "idempotency key survives tabs, app kill and payload edits",
+      "quote bound to the created order via signed quoteToken",
+      "loading/empty/offline/error states for every journey step",
+      "one write point per money fact (promo, points, ledger)",
+      "timeline respects its own dependency order",
+      "Lahore grep acceptance scoped to runtime sources",
+      "pre-rewrite secrets bundle encrypted, offline and destroyed"
+     ],
+     "scores": {
+      "a056": 93,
+      "a091": 96
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m47",
      "a": "a033",
      "b": "a084",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a084",
+     "loser": "a033",
+     "reason": "a084 actually delivers the fixes it claims (signed quote bound to the order, cross-tab idempotency, server-enforced offer expiry, audited dead-rider recovery, a rebalanced timeline, one coverage table), while a033's revised plan still cites packages it never writes and leaves five major attacks standing.",
+     "survived": [
+      "quote/order binding via signed quote token",
+      "cross-tab and app-kill idempotency via localStorage + lock",
+      "server-enforced offer expiry via offerExpiresAt + serverNow",
+      "dead-rider PICKED_UP recovery via audited fail-delivery",
+      "optimistic 8-week timeline, rebalanced to 10 weeks",
+      "ambiguous API coverage gate, unified into one table"
+     ],
+     "scores": {
+      "a033": 52.5,
+      "a084": 92
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m48",
      "a": "a035",
      "b": "a070",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a035",
+     "loser": "a070",
+     "reason": "Both revisions fixed all seven attacks each, but a035 is more correct: it stops reading the stored radius/centre entirely and keeps the idempotency key in localStorage across an app kill, while a070 only clamps a stored radius/centre (a stored 10 km still splits client and server) and still uses sessionStorage, which dies with the Android WebView and can allow a second COD order after a force-stop",
+     "survived": [
+      "radius/centre read from stored settings - now constants only",
+      "idempotency key lost on app kill - moved to localStorage",
+      "timeline started WP-1.9 before its dependencies - reordered",
+      "effort labels 2-5x too small - corrected to L and rebalanced",
+      "CQ-16 mapped to WP-2.10 without the work - ensureCounter added with a test",
+      "overlapping cost rows summing past the budget - one line per service",
+      "Phase 3 packages missing required fields - all fields added"
+     ],
+     "scores": {
+      "a035": 94.5,
+      "a070": 88.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m49",
      "a": "a051",
      "b": "a057",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a051",
+     "loser": "a057",
+     "reason": "a051 wins on correctness: its durable idempotency storage (localStorage/Capacitor Preferences plus a 24 h server record) actually keeps the never-charged-twice promise, while a057's sessionStorage key still dies with an Android process kill, and a051 specifies the admin settlement edge cases that a057 leaves thin.",
+     "survived": [
+      "dependency vs week-table ordering",
+      "week-13 zero-findings milestone",
+      "sessionStorage idempotency across app kill",
+      "admin flows below tracking-level detail",
+      "#10 traced to a package that does not close it",
+      "15.0-15.5 km boundary message",
+      "wrong cross-references and double owners"
+     ],
+     "scores": {
+      "a051": 96,
+      "a057": 87.5
+     },
+     "source": "judge"
     },
     {
      "id": "r1-m50",
      "a": "a063",
      "b": "a016",
-     "winner": null,
-     "loser": null,
-     "reason": null,
-     "survived": [],
-     "scores": null,
-     "source": null
+     "winner": "a016",
+     "loser": "a063",
+     "reason": "a016's plan matches the code on every claim I checked and closes all seven attacks, while a063 still instructs adding Android permissions that already exist (and background location on the customer app) and its warm round-trip budget omits the verified JWT user read.",
+     "survived": [
+      "outbox-after-commit and round-trip count",
+      "WP-08 unscheduled and timeline buffer",
+      "payload-hash key replaying an old order",
+      "limited session could read OTP or cancel",
+      "wrong file paths",
+      "Android permissions already present",
+      "coverage gate on a split module"
+     ],
+     "scores": {
+      "a063": 86,
+      "a016": 88
+     },
+     "source": "judge"
     }
    ],
    "bye": null,
-   "closed": false
+   "closed": true
+  },
+  {
+   "n": 2,
+   "alive": [
+    "a001",
+    "a003",
+    "a004",
+    "a005",
+    "a007",
+    "a009",
+    "a013",
+    "a014",
+    "a015",
+    "a016",
+    "a017",
+    "a019",
+    "a023",
+    "a024",
+    "a028",
+    "a029",
+    "a030",
+    "a031",
+    "a034",
+    "a035",
+    "a037",
+    "a040",
+    "a043",
+    "a044",
+    "a047",
+    "a049",
+    "a050",
+    "a051",
+    "a054",
+    "a061",
+    "a071",
+    "a073",
+    "a075",
+    "a076",
+    "a077",
+    "a078",
+    "a079",
+    "a082",
+    "a084",
+    "a085",
+    "a086",
+    "a087",
+    "a089",
+    "a091",
+    "a093",
+    "a094",
+    "a095",
+    "a097",
+    "a098",
+    "a100"
+   ],
+   "matches": [
+    {
+     "id": "r2-m01",
+     "a": "a016",
+     "b": "a094",
+     "winner": "a016",
+     "loser": "a094",
+     "reason": "Both fixed every attack, but a016 meets the rider/admin-flow requirement at the same per-state depth as the customer journey (R0-R8, A1-A8) and reconciles the already-fixed items, while a094's rider/admin section is thinner and it has no supervised pilot before public launch.",
+     "survived": [
+      "limited session was a write-capable takeover (now a deny-by-default assurance guard with a write-path test matrix)",
+      "sessionStorage idempotency died with the app (now localStorage plus server reconciliation before Place Order)",
+      "own score table stopped at 9.5 while Phase 3 closed nothing (now Phase 2 is the 10/10 gate)",
+      "rider/admin flows lacked the customer-level detail (rewritten as R0-R8 and A1-A8 with states and acceptance)",
+      "OTP card hidden at pickup (now kept through PICKED_UP until DELIVERED)",
+      "Phase 1 gate declared before WP-25..30 were scheduled (moved into weeks 7-9)",
+      "circular go-live checklist (split into pre-pilot 10A and public-launch 10B)"
+     ],
+     "scores": {
+      "a016": 96,
+      "a094": 93.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m02",
+     "a": "a005",
+     "b": "a019",
+     "winner": "a019",
+     "loser": "a005",
+     "reason": "a019 keeps the customer-facing total honest end to end (a server quote plus a 409 on any price change) and its 12-week plan is load-checked against its own effort numbers, while a005's stronger cash-settlement loop is offset by a checkout preview that cannot actually be the server's number without an added quote endpoint, an overbooked week 10, and a few traceability rows that credit one package w",
+     "survived": [
+      "ST-11 centre and radius pinned at DTO, service and read path",
+      "first-order PIN dead end closed with order-bound proof",
+      "timeline re-levelled and load-checked at 5 days per person",
+      "IN-01 customers room now joined in the gateway",
+      "CE#8 and CE#9 Home and ProductDetail states now owned by WP-11",
+      "OTP visibility unified to PREPARING..PICKED_UP",
+      "order search split: order number unbounded, name/phone 90 days"
+     ],
+     "scores": {
+      "a005": 93,
+      "a019": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m03",
+     "a": "a028",
+     "b": "a040",
+     "winner": "a028",
+     "loser": "a040",
+     "reason": "Both plans fixed every attack they received, but a028's checked details hold up (its worked loyalty example matches the pricing code) while a040's P2-13 deletes POST /menu that the admin client still calls, its order search drops the FD- prefix so full order numbers stop matching, and its identity fix leaves the guest token's /users/me write routes unscoped.",
+     "survived": [
+      "ordering-token scope",
+      "cash discrepancy ledger/settlement",
+      "timeline dependency order",
+      "refresh reuse vs multi-tab",
+      "menu substring semantics",
+      "deliveredAt backfill",
+      "stored restaurant coordinates"
+     ],
+     "scores": {
+      "a028": 96,
+      "a040": 90
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m04",
+     "a": "a049",
+     "b": "a071",
+     "winner": "a049",
+     "loser": "a071",
+     "reason": "Both fixed every attack, but a049 is more actionable per package and closes the double-order case with a server-side request ledger plus cart-fingerprint guard where a071 relies on a client-side key that a process kill loses, while a071 is stronger only on pinning already-stored 15 km settings.",
+     "survived": [
+      "module-size gate now splits the 1,305-line orders service and the auth service",
+      "tracking snapshot extension assigned to WP-20, which owns the orders files",
+      "edited-retry duplicate order guard added to WP-22",
+      "search now returns sold-out items with a Sold out label",
+      "per-scenario round-trip budget replaces the impossible single target",
+      "SMS/OTP cost arithmetic corrected"
+     ],
+     "scores": {
+      "a049": 87.5,
+      "a071": 87
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m05",
+     "a": "a003",
+     "b": "a023",
+     "winner": "a003",
+     "loser": "a023",
+     "reason": "Both fixed every attack they received, but a003 is more correct: it commits to closing all 87 findings and clamps the 15 km radius on the stored setting and the order path, while a023's radius fix only blocks new edits and its 10/10 definition still allows open Medium findings.",
+     "survived": [
+      "checkout 401 before identity",
+      "Gate 1 promo refund scheduled in Phase 2",
+      "WP-03 transaction vs outbox either/or",
+      "10/10 definition accepting Mediums",
+      "Delivery failed terminal vs re-dispatch",
+      "map tiles scheduled in Phase 3",
+      "Phase 1 tests depend on staging"
+     ],
+     "scores": {
+      "a003": 88.5,
+      "a023": 84.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m06",
+     "a": "a082",
+     "b": "a004",
+     "winner": "a004",
+     "loser": "a082",
+     "reason": "a004 closes all seven attacks - including the FATAL session-scope hole - with a deny-by-default guard and an explicit form-payload fix, while a082's ST-11 fix would break the admin settings save because the form still submits the coordinates it removes from the DTO.",
+     "survived": [
+      "verified-session scope guard (FATAL)",
+      "idempotency key never expiring",
+      "rider cash-shortfall ledger",
+      "WP-15/WP-20 circular dependency",
+      "timeline contradicting its own dependencies",
+      "admin form still sending restaurant coordinates",
+      "device trust depending on the refresh-token family"
+     ],
+     "scores": {
+      "a082": 86,
+      "a004": 94.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m07",
+     "a": "a047",
+     "b": "a089",
+     "winner": "a047",
+     "loser": "a089",
+     "reason": "Both revised plans fixed every attack, so the margin is a047's tighter, easier-to-use document plus its checkout lock, which closes the timeout-then-cart-edit duplicate order that a089 only warns about.",
+     "survived": [
+      "single-collection bulkWrite: budget reworked to 9 commands with the order as the idempotency record",
+      "10-minute reservation expiry: reservation dropped, stock moved inside the order transaction",
+      "WP2-09 scheduled both after and before M2: now weeks 8-9 inside M2 with go-live lines",
+      "guest quote behind JwtAuthGuard: separate quote controller with OptionalJwtAuthGuard",
+      "timeout then cart edit creates a second order: checkout lock, one key per attempt, 409 carries the existing order",
+      "15.0 km amber message: integer metres, 15,000 m inclusive, two decimals",
+      "missing loading/offline/error states in steps 3, 6, 9, 10 and 11: now written for each"
+     ],
+     "scores": {
+      "a047": 94,
+      "a089": 93
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m08",
+     "a": "a051",
+     "b": "a009",
+     "winner": "a051",
+     "loser": "a009",
+     "reason": "Both revised plans fixed every attack, but a051 covers every step's loading/empty/offline/error states and the rider, admin and backend flows at the depth the brief demands, with each review finding mapped to a single owning package, while a009 is tighter but thinner on those sections and has a few evidence-mapping slips (map tiles deferred to Phase 3 despite a launch-time recommendation, SLO evid",
+     "survived": [
+      "handover OTP readable by the rider",
+      "second order after timeout plus cart edit",
+      "best-effort audit entries",
+      "DELIVERY_FAILED treated as terminal",
+      "missing per-step state coverage",
+      "non-atomic cancel/reject refunds",
+      "doorstep OTP persisted in the tracking cache"
+     ],
+     "scores": {
+      "a051": 96,
+      "a009": 93.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m09",
+     "a": "a097",
+     "b": "a031",
+     "winner": "a097",
+     "loser": "a031",
+     "reason": "Both plans are complete (101/101 mapped) and resolved every attack, but a097's checkout protection is specified end-to-end (session id in the token, transactional bind, unique-index backstop, orphan sweeper) while a031 leaves the session deviceId's transport to the guard unstated and contradicts itself on the pinned radius, so a097 is the safer plan to hand to a developer.",
+     "survived": [
+      "second order created while the first is live and hidden by checkout scope",
+      "checkout scope forbade the name PATCH its own fix required",
+      "reopen-after-kill offline state with nothing persisted",
+      "bundle budgets already passed and no startup metric",
+      "week-4 staging milestone contradicted the week-8 build",
+      "tile-source replacement deferred to Phase 3",
+      "P0-03 acceptance called endpoints that do not exist"
+     ],
+     "scores": {
+      "a097": 96,
+      "a031": 91.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m10",
+     "a": "a024",
+     "b": "a079",
+     "winner": "a079",
+     "loser": "a024",
+     "reason": "Both revised plans fixed all seven attacks, but a079's numbers hold together (an explicit 3+2+6 = 11 round-trip budget with per-segment counts) and it covers the required time-to-first-screen and on-device evidence, while a024 claims an unmeetable '≤ 6 DB round trips' target for an order whose own design needs six transaction writes plus several reads, and has no first-screen budget.",
+     "survived": [
+      "PIN/device bootstrap unguarded - explicit OTP/PIN guards, guest 403 and tests added",
+      "Restore drill and load test before staging existed - staging moved to week 2 with dependency edges",
+      "≤ 12 round-trip budget did not add up - now 3+2+6 = 11 with per-segment counts",
+      "Rider delivery retry and offline rating draft in no package - now WP-12 and WP-15",
+      "Section 4 happy-path only - non-happy states added for settlement QR, settings and promos",
+      "No time-to-first-screen budget - first-screen mark, budget and Playwright gate added",
+      "On-device p95 had no producer - throttled mobile checkout trace added to WP-22"
+     ],
+     "scores": {
+      "a024": 84.5,
+      "a079": 90
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m11",
+     "a": "a091",
+     "b": "a044",
+     "winner": "a091",
+     "loser": "a044",
+     "reason": "a091 is more complete and correct: it covers every step's required loading/empty/offline/error states, fully closes ST-11 with a read-time clamp plus a migration, and its per-attempt idempotency key avoids the permanent cart-derived key that a044 still carries, while a044 leaves the stored radius/centre trusted and has an invariant that contradicts its own WP-17.",
+     "survived": [
+      "cart-derived idempotency key could replay an old order - now a random per-attempt key in localStorage",
+      "contradictory rules for clearing the key - one rule now, never cleared by a cart change",
+      "line-item-only fingerprint could return a different address and total - full fulfilment hash plus total",
+      "customer 'Confirm I received it' bypassed the OTP and could credit phantom cash - removed",
+      "missing per-step states - empty, cart error, checkout offline and identity empty added",
+      "timeline contradicted its own dependencies and P2-17 start - dependency corrected, listing starts week 8",
+      "NestJS 11 upgrade had no owner - now a separate PR in P0-02 with tests and rollback"
+     ],
+     "scores": {
+      "a091": 96,
+      "a044": 86
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m12",
+     "a": "a061",
+     "b": "a029",
+     "winner": "a061",
+     "loser": "a029",
+     "reason": "Both revisions fix all seven attacks they received, but a061 has no claim contradicted by the code while a029 asserts otpVerificationRequired is 'a real setting' (it is derived from env/provider config at app-config.module.ts:115-120,202) and leaves a malformed promise table, so a061 is the more correct and clearer plan.",
+     "survived": [
+      "per-tab idempotency key",
+      "guest-order claiming by deviceId",
+      "PIN enrollment/reset lifecycle",
+      "checkout 401 before identity step",
+      "settlement outside a transaction",
+      "migrations before ledger and verifiedAt backfill",
+      "timeline running packages before dependencies"
+     ],
+     "scores": {
+      "a061": 95.5,
+      "a029": 91.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m13",
+     "a": "a085",
+     "b": "a030",
+     "winner": "a030",
+     "loser": "a085",
+     "reason": "Both plans fixed all seven attacks and map all 87 findings and 14 customer problems, but a030 is internally consistent at launch (tile source staffed and smoke-tested, search cases tested deterministically, cost and TTL stated once), while a085 recommends replacing the map tile source at launch yet never schedules or checks it, and its conditional search fallback can fail its own mid-string order-",
+     "survived": [
+      "returning customer with no PIN locked out of ordering (guest scope kept, bootstrap challenge and staff code added, e2e tests)",
+      "live tracking left on public OSM tiles until Phase 3 (moved to Phase 1 WP-1.14 with a tile smoke test in the go-live checklist)",
+      "week 1 over capacity and packages run before their dependencies (Phase 0 spread over weeks 1-2, WP-0.1 first, effort recomputed)",
+      "PF-04 marked fixed while '1042' in 'FD-1042' still fails (one token-prefix design with result-level tests for 1042/burger/chick/drinks)",
+      "checkout, item and PIN loading/error states unspecified (exact copy, retry and submit gating added)",
+      "offer expiry 45 s vs 60 s (one 60 s constant used by payload, sheet and job)",
+      "two different launch cost ranges (A5 and section 11 both $27-121, recommended stack $75-95)"
+     ],
+     "scores": {
+      "a085": 93,
+      "a030": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m14",
+     "a": "a015",
+     "b": "a050",
+     "winner": "a015",
+     "loser": "a050",
+     "reason": "Both plans fixed every attack, but a015 is more correct and complete: it closes all five parts of customer problem #11 and ST-06 and removes the dead JWT_REFRESH_SECRET, while a050 claims #11 and ST-06 closed without the OTP-timing or LICENSE work, and a050's checkout key can still yield a second order after an identity change.",
+     "survived": [
+      "intent-key reuse across address/promo/notes edits (identity-scoped intent, Keep or Cancel-and-replace)",
+      "outbox 'order and ledger, both or neither' promise (acceptance rewritten to the real guarantee)",
+      "promo consumption defined in two conflicting places (kept inside the order transaction)",
+      "ST-10 shown as Medium instead of Low (corrected)",
+      "ESLint warning budget enforces nothing (max-warnings 0 plus per-directory budget)",
+      "search fallback cannot pass its own acceptance (substring regex, p95 marked Atlas-only)",
+      "ST-06 licence part never delivered (LICENSE or dated decision added)"
+     ],
+     "scores": {
+      "a015": 86,
+      "a050": 80
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m15",
+     "a": "a043",
+     "b": "a014",
+     "winner": "a014",
+     "loser": "a043",
+     "reason": "a014 reconciles the already-fixed items, closes IN-12 before the launch gate and its identity ladder never blocks an order, while a043 defers IN-12 to Phase 3 and can dead-end a returning customer who has no OTP provider, PIN or trusted device.",
+     "survived": [
+      "identity dead end -> challenge ladder ending in limited guest order",
+      "IN-12 deferred past launch -> moved to Phase 1",
+      "tracked .env.production files kept -> removed and purged in WP-01",
+      "WP-08 scheduled before WP-04 -> rescheduled to weeks 2-3",
+      "timeout recovery could match an older identical order -> lookup by idempotency key",
+      "per-status cap hid 150 active orders -> cursor pagination with a more indicator",
+      "500/h load test with 20 riders -> API-only test plus a capacity model"
+     ],
+     "scores": {
+      "a043": 86,
+      "a014": 91.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m16",
+     "a": "a095",
+     "b": "a100",
+     "winner": "a095",
+     "loser": "a100",
+     "reason": "a095 edges a100 on the task's most important points: it clamps the 15 km radius on every read path with a migration and tests, and it keeps DELIVERY_FAILED non-terminal for the customer, where a100 leaves the stored radius unclamped and still lists DELIVERY_FAILED as a terminal state; a095's more fully decided packages narrowly outweigh a100's broader and more realistic plan.",
+     "survived": [
+      "ST-11 clamped only at the DTO",
+      "no-SMS fallback let a new device set the PIN",
+      "order-creation atomicity had no owning package",
+      "packages left central either/or decisions open",
+      "DELIVERY_FAILED kept as a terminal customer state",
+      "no time-to-first-screen performance budget",
+      "Recharts lazy-loading was already done"
+     ],
+     "scores": {
+      "a095": 90,
+      "a100": 89.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m17",
+     "a": "a086",
+     "b": "a013",
+     "winner": "a013",
+     "loser": "a086",
+     "reason": "Both fixed every attack they received, but a086 still puts the order-number counter inside the order-creation transaction (which defeats the existing duplicate-orderNumber retry) and has no time-to-first-screen budget, while a013's remaining slips are minor, so a013 is the more correct and more complete plan.",
+     "survived": [
+      "re-planned DELIVERY_FAILED to READY transition already in code",
+      "order-number counter moved into the transaction would break collision retry",
+      "trusted-device guard missed GET /users/me and invented loyalty endpoints",
+      "missing time-to-first-screen performance budget",
+      "tracked dist trees claimed but never removed",
+      "pino removal contradicted the observability work",
+      "throttler-to-Redis change assigned to two packages"
+     ],
+     "scores": {
+      "a086": 81,
+      "a013": 89
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m18",
+     "a": "a075",
+     "b": "a098",
+     "winner": "a098",
+     "loser": "a075",
+     "reason": "a098 keeps every customer problem fully closed (it plans all three parts of #8 and #9), while a075 marks both closed with only one part each planned and calls DELIVERY_FAILED terminal although its own plan re-dispatches it.",
+     "survived": [
+      "failed-delivery and re-dispatch now fully specified",
+      "#8 and #9 all three parts each now planned",
+      "timeline re-sequenced to 13 weeks with a real buffer",
+      "one owner per item; matrix and packages agree",
+      "region co-location made mandatory",
+      "one coverage list including auth.service.ts, owned by WP1-12"
+     ],
+     "scores": {
+      "a075": 79.5,
+      "a098": 88
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m19",
+     "a": "a084",
+     "b": "a054",
+     "winner": "a054",
+     "loser": "a084",
+     "reason": "a054 is equally complete but more accurate: it explicitly trims the guest sign-in response that otherwise still leaks the loyalty balance, and every code reference I checked in it was correct, while a084 leaves that SEC-01 path open and has a wrong total (Rs. 1,032 instead of Rs. 1,005) in its worked example.",
+     "survived": [
+      "Edit-after-timeout created a second order (CE #13)",
+      "60 s duplicate guard ran before the total and could return the wrong order",
+      "Stock reservation outside the order transaction",
+      "Loyalty balance readable without verification",
+      "Re-planned rider background GPS that already exists",
+      "Cash discrepancy and unsettable over-collection",
+      "Per-user promo filter never matched a first-time customer"
+     ],
+     "scores": {
+      "a084": 93,
+      "a054": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m20",
+     "a": "a078",
+     "b": "a087",
+     "winner": "a087",
+     "loser": "a078",
+     "reason": "a087's identity flow is complete and bootstrapped (PIN set/change/reset endpoints plus a rollout and assisted path for existing customers), while a078 never states how a first-time customer obtains a PIN, so their second visit stays in guest scope with no history or loyalty; a087 also overstates only one latency figure as measured, and both plans fix every attack and trace all 87 findings.",
+     "survived": [
+      "delivery OTP stored one-way but must be shown - now AES-encrypted and owner-readable",
+      "no bootstrap for existing customers on a new device - trusted-device migration plus PIN/assisted code",
+      "standalone Mongo cannot run transaction tests - harness is now MongoMemoryReplSet",
+      "socket event rename collided with inbound rider:location - only the fleet event renamed",
+      "unattainable 'no file over 400 lines' acceptance - qualified criterion plus shrinking packages",
+      "IN-12 called necessary but scheduled after launch - exception removed",
+      "circular P2-03/P2-05 and P1-01/P1-04 dependencies - ordering made explicit"
+     ],
+     "scores": {
+      "a078": 90.5,
+      "a087": 93.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m21",
+     "a": "a035",
+     "b": "a076",
+     "winner": "a035",
+     "loser": "a076",
+     "reason": "Both plans are complete and both fixed every attack they received, but a035 is the more internally consistent plan on customer-critical paths: the pin starts unset instead of at the restaurant, the pending order attempt is persisted in localStorage and replayed before any edit, and the 15 km radius is locked by removing the stored overrides, while a076's idempotency key still lives in sessionStora",
+     "survived": [
+      "PF-04 menu search now indexed, anchored and explain-tested",
+      "idempotency replayed before edits after a lost response",
+      "join:order re-sent on every socket reconnect",
+      "one settlement-QR design assigned to WP-2.8",
+      ".env resolved from the app package root with a sentinel test",
+      "idempotency-key storage claim corrected to useRef"
+     ],
+     "scores": {
+      "a035": 92.5,
+      "a076": 91.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m22",
+     "a": "a034",
+     "b": "a077",
+     "winner": "a034",
+     "loser": "a077",
+     "reason": "Both fix all seven attacks and are highly complete, but a034 covers the task fully for both team sizes (a week-by-week 1-developer timeline as well as the 2-developer one) and stays easier to navigate, while a077 leaves the one-developer sequence as a paragraph.",
+     "survived": [
+      "TTF budget now enforced in CI",
+      "WP-205 split and rescheduled",
+      "WP-104 quote dependency removed",
+      "refresh grace window dropped",
+      "Appendix A statuses corrected",
+      "settings migration moved to WP-207",
+      "timeline numbers reconciled, 1-dev table added"
+     ],
+     "scores": {
+      "a034": 97,
+      "a077": 93.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m23",
+     "a": "a017",
+     "b": "a093",
+     "winner": "a093",
+     "loser": "a017",
+     "reason": "a093 makes the first-order guest a fully separate principal (own sub, socket room, push token and counters) and closes all three sold-out surfaces, while a017 scopes the guest session on HTTP only and fixes just the menu-chip part of customer problem #8.",
+     "survived": [
+      "guest socket/push identity shared with the account",
+      "guest boot and post-order address save",
+      "guest orders spending the victim's COD cap and promo quota",
+      "dashboard today-summary misstated and re-planned",
+      "customer problem #8 only partly planned",
+      "QR double-tap already returns alreadySettled",
+      "Phase 3 packages missing Apps/Findings fields"
+     ],
+     "scores": {
+      "a017": 87,
+      "a093": 92
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m24",
+     "a": "a007",
+     "b": "a001",
+     "winner": "a007",
+     "loser": "a001",
+     "reason": "Both revisions fixed all seven attacks, but a007 is the more precisely actionable plan: every area's 10/10 evidence is mapped package by package with exact budgets and testable acceptance criteria, while a001 leaves its own 'commercial tiles now' recommendation unscheduled until Phase 3 and its PIN fallback unplanned.",
+     "survived": [
+      "go-live gate vs IN-12/IN-13 (both moved into Phase 2 before launch)",
+      "no PIN set/reset path for returning customers (PIN lifecycle, support reset and migration added)",
+      "guest scope blocked PATCH /users/me (name-only allowlist with negative tests)",
+      "archive key inventory broke the never-open rule (key list now taken from SEC-19)",
+      "bundle budgets above the measured baseline (160 KB budgets plus an 80%-of-baseline cap)",
+      "false cancelled-offer 'today' claim (corrected, real RIDER_ASSIGNED fix added)",
+      "socket rooms surviving restarts (guarantee rewritten to re-join and refetch)"
+     ],
+     "scores": {
+      "a007": 90.5,
+      "a001": 89
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r2-m25",
+     "a": "a037",
+     "b": "a073",
+     "winner": "a073",
+     "loser": "a037",
+     "reason": "Both fixed every attack, but a073 makes no verified false claims about the codebase (a037 asserts a missing staff/admin management screen that already exists with suspend/reactivate in RidersPage) and states the idempotency-before-quote ordering explicitly.",
+     "survived": [
+      "quote check before idempotency key",
+      "replica-set boot check that did not exist",
+      "PF-11 mapped to P1-05 with no work",
+      "30 s OTP resend timer vs 60 s server window",
+      "P2-11 missing from the timeline",
+      "P1-02 scheduled before its test harness"
+     ],
+     "scores": {
+      "a037": 93,
+      "a073": 96
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": null,
+   "closed": true
+  },
+  {
+   "n": 3,
+   "alive": [
+    "a003",
+    "a004",
+    "a007",
+    "a013",
+    "a014",
+    "a015",
+    "a016",
+    "a019",
+    "a028",
+    "a030",
+    "a034",
+    "a035",
+    "a047",
+    "a049",
+    "a051",
+    "a054",
+    "a061",
+    "a073",
+    "a079",
+    "a087",
+    "a091",
+    "a093",
+    "a095",
+    "a097",
+    "a098"
+   ],
+   "matches": [
+    {
+     "id": "r3-m01",
+     "a": "a091",
+     "b": "a073",
+     "winner": "a091",
+     "loser": "a073",
+     "reason": "a091 edges it on the task's most important goal: it closes the lost-key and cross-origin duplicate-order path with a server-side active-order list plus a no-window fulfilment-hash guard (409 PENDING_ORDER otherwise) and covers every customer step's loading, empty, offline and error states, while a073 relies only on a localStorage attempt key whose loss can still produce a second COD order and cano",
+     "survived": [
+      "redefined 10/10 to excuse open Mediums",
+      "first-time guest could not get a signed quote",
+      "10-minute window left the double-order hole",
+      "trusted-device model could pre-claim a phone",
+      "glossary canonised a non-existent socket event",
+      "0 planned twice was false",
+      "C1-C8 all-fixed note was wrong"
+     ],
+     "scores": {
+      "a091": 94.5,
+      "a073": 89
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m02",
+     "a": "a054",
+     "b": "a016",
+     "winner": "a016",
+     "loser": "a054",
+     "reason": "a016 keeps an unresolved checkout attempt through a cart edit and details the rider/admin flows to the level the task asks for, while a054 starts a new checkout intent on a cart change and its P2-14 300-line criterion cannot pass for the 1305-line orders.service.ts.",
+     "survived": [
+      "10/10 gate placed before the pilot report",
+      "cart edit clearing the checkout attempt",
+      "over-allocated week-by-week schedule",
+      "WP-31 300-line criterion against orders.service.ts",
+      "infrastructure region stated as fact",
+      "admin-flow routes that do not exist",
+      "CQ-28 traced to packages missing a closure"
+     ],
+     "scores": {
+      "a054": 90.5,
+      "a016": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m03",
+     "a": "a097",
+     "b": "a079",
+     "winner": "a097",
+     "loser": "a079",
+     "reason": "a097 is more rigorous where the task's core goal lives: its create path is one Mongo transaction over stock, loyalty, counter, order and session with a forced-failure test, and its guest session is explicitly limited to name-only profile writes, while a079 leaves guest-scope profile actions and create-path atomicity for stock/points under-specified.",
+     "survived": [
+      "quote deadlock: now anonymous-capable and read-only priceOrder()",
+      "money tests scheduled after pilot: P2-07a is now a pilot gate",
+      "create transaction missing stock/points: now covered and asserted",
+      "rider/admin flows thin: section 4 rewritten with four states",
+      "admin bundle budget slack: lowered to 130 KB / 95 KB",
+      "wrong realtime gateway path: corrected",
+      "radius wording backwards: now 'up to 15 km, never above'"
+     ],
+     "scores": {
+      "a097": 92,
+      "a079": 89
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m04",
+     "a": "a047",
+     "b": "a049",
+     "winner": "a047",
+     "loser": "a049",
+     "reason": "Both fixed every attack, but a047 enforces the fixed 15 km rule on the order path with a settings migration and a poisoned-settings test, while a049 leaves the stored radius in force (its claim that it is 'clamped on read' is false) and its 30-minute idempotency TTL reopens the duplicate-order window.",
+     "survived": [
+      "409 checkout-lock exit and resolved-to-new-key transition",
+      "rider online after swipe-away vs offline within 2 minutes after force-stop",
+      "15 km rule enforced at order time, not only in the DTO",
+      "auth user cache invalidated on suspension and role change",
+      "over-400-line module criterion backed by scheduled splits",
+      "market-readiness evidence mapped to real work packages",
+      "dev-day buffer and 12-week schedule recomputed"
+     ],
+     "scores": {
+      "a047": 96,
+      "a049": 87
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m05",
+     "a": "a087",
+     "b": "a013",
+     "winner": "a013",
+     "loser": "a087",
+     "reason": "Both fixed all seven attacks they received, but a013 closes all 87 findings before launch and its timeout recovery works for guests, whereas a087's recovery check calls an endpoint its own trusted-device guard forbids for guests and its web device-trust token stays readable in localStorage.",
+     "survived": [
+      "guest checkout timeout recovery",
+      "per-tab idempotency key",
+      "activeOrderCount lifecycle",
+      "pilot length vs timeline",
+      "device-trust token replay",
+      "rider offline handover",
+      "settlement QR preview and amount binding"
+     ],
+     "scores": {
+      "a087": 87.5,
+      "a013": 92
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m06",
+     "a": "a030",
+     "b": "a051",
+     "winner": "a051",
+     "loser": "a030",
+     "reason": "a051 fixed every attack raised against it, while a030 left part of the max-lines attack standing (menu.service.ts, 312 lines, still breaks its own 300-line gate) and cites six wrong file line counts.",
+     "survived": [
+      "rider flows not at admin level of detail - now ten rider subsections with states, events and tests",
+      "idempotency check-then-insert race - atomic unique claim inside the order transaction",
+      "state machine missing RIDER_ASSIGNED -> READY unassign edge - added",
+      "5-minute duplicate guard blocking legitimate re-orders - active-only match plus audited Place anyway",
+      "WP-1.36 scheduled before its dependency WP-1.25 - moved to weeks 14/13 and dependencies re-audited",
+      "WP-2.13 missing files and tests fields - added",
+      "CQ-25/CQ-20/PF-15 claimed by two packages - single ownership restored"
+     ],
+     "scores": {
+      "a030": 80,
+      "a051": 88.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m07",
+     "a": "a015",
+     "b": "a093",
+     "winner": "a015",
+     "loser": "a093",
+     "reason": "a015 fixed all seven attacks against it and its claims match the code, while a093 fixed its six attacks but still repeats errors the attackers missed: its no-file-over-400-lines row is impossible while orders.service.ts (1,305) and auth.service.ts (414) are never split, its unique orderId ledger index blocks its own settlement/adjustment entries, and the tracked .env.production files are neither p",
+     "survived": [
+      "any-budget mechanism contradiction",
+      "400-line evidence row vs unsplit money-path services",
+      "unique orderId ledger index blocking refunds",
+      "tracked .env.production history and rotation",
+      "shared-device unresolved-intent lockout",
+      "Phase 3 unscheduled and 7-day pilot not fitting",
+      "five wrong component paths"
+     ],
+     "scores": {
+      "a015": 96,
+      "a093": 77.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m08",
+     "a": "a061",
+     "b": "a098",
+     "winner": "a098",
+     "loser": "a061",
+     "reason": "Both fixed every attack they received, but a098's server-side cross-device duplicate guard actually keeps the never-charged-twice promise that a061's browser-scoped key cannot, and a098 closes all 87 findings inside launch scope.",
+     "survived": [
+      "crash-window test contradicted the transaction design",
+      "90% coverage gate went stale after the module split",
+      "duplicate-order guard limited to one browser and 120 s",
+      "cash shortfall could never be cleared from the rider ledger",
+      "CQ-23 had two owners that disagreed",
+      "15-minute RPO claimed while weaker backups were accepted",
+      "terms, refund policy and support number had no work package"
+     ],
+     "scores": {
+      "a061": 93,
+      "a098": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m09",
+     "a": "a028",
+     "b": "a019",
+     "winner": "a028",
+     "loser": "a019",
+     "reason": "Both plans cover every ID, but a028 fully moves unverified orders off the typed phone's account and adds a customer-confirmed four-way cash reconciliation, while a019 still writes those orders to that account and has a PIN-proof path that contradicts its own 'never claimed with a phone number alone' rule.",
+     "survived": [
+      "ordering-scope token could not reach socket, OTP or tracking (now one OrderAccessPolicy for REST and socket)",
+      "ordering session died on reload, app kill or long delivery and could not get push (now Mongo DeviceSession, device secret, order access token, per-device push)",
+      "unverified orders impersonated the typed phone's account (now attributed to the ordering session)",
+      "cash reconciliation only compared the rider's report with itself (now customer confirmation plus four-way reconciliation)",
+      "web push was not buildable and would have overwritten Android push (now VAPID, separate subscription collection, named handlers)",
+      "customer-name search could not pass the IXSCAN gate (now trigrams with $all plus verification)",
+      "capped board group could hide the oldest active order (now 50 per group, oldest-first, cursor)"
+     ],
+     "scores": {
+      "a028": 95,
+      "a019": 82.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m10",
+     "a": "a014",
+     "b": "a034",
+     "winner": "a034",
+     "loser": "a014",
+     "reason": "Both plans fixed every attack they received, but a034 keeps all four required phases populated with evidence mapped per finding, while a014 leaves Phase 2 empty and carries a couple of small internal inconsistencies.",
+     "survived": [
+      "global OTP gate blocking first orders or leaving takeover - per-identity branch, both flag values tested",
+      "10/10 redefined to allow accepted defects - exception removed, all 87 findings and 14 problems must close",
+      "payload edit after timeout duplicating an order - hard in-flight attempt lock with by-attempt lookup",
+      "2 s refresh lock expiring before a 15 s refresh - 30 s TTL plus fencing token, no server grace",
+      "understated effort letters - WP-101 relabelled L, WP-103 M, WP-106 split into WP-106/WP-117",
+      "$text search regression left as an option - Atlas Search only, three search tests",
+      "re-verification sizes and commit claim wrong - identifiers used, commits corrected"
+     ],
+     "scores": {
+      "a014": 94.5,
+      "a034": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m11",
+     "a": "a007",
+     "b": "a035",
+     "winner": "a035",
+     "loser": "a007",
+     "reason": "a035 fixes every attack and explicitly plans the transactional outbox and dispatch sweep that make its 'order is never lost' guarantee true - the exact gap a007 attacked in a035 but left as unplanned prose in its own plan - while a007's customer-experience section is the more detailed of the two.",
+     "survived": [
+      "menu search regression - fixed with per-word searchTokens",
+      "outbox and dispatch recovery - fixed with WP-1.14",
+      "customer problems #9/#10/#11 symptoms - each now planned",
+      "order-number search half of PF-04 - indexed and explain-tested",
+      "app-config pin acceptance test - corrected",
+      "contradictory budget totals - reconciled to $87-193 + $7-17",
+      "existing order indexes listed as new - corrected"
+     ],
+     "scores": {
+      "a007": 90.5,
+      "a035": 96
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r3-m12",
+     "a": "a004",
+     "b": "a003",
+     "winner": "a004",
+     "loser": "a003",
+     "reason": "a004 is the more completely executable plan: it keeps the door total strict, specifies session scoping end to end and gives every attack fix a named test, while a003 leaves the OTP-setting/guest-checkout interaction it itself attacked in a004 unresolved and misses required states on one journey step.",
+     "survived": [
+      "second-tab checkout: shared draft in localStorage/IndexedDB, cross-tab Web Lock and a server checkout lock returning 409 with the in-flight order",
+      "crash between idempotency claim and order insert: two-phase claim with state/lease/orderId, one transaction, 202 for a live lease, fault-injection test",
+      "OTP store setting blocking guest checkout: guestSignIn decoupled from it, isAccountOtpRequired, toggle-and-place test",
+      "90-day device trust dying with the 7-day refresh family: independent device_trust record keyed (userId, deviceId) with sliding expiry",
+      "DELIVERY_FAILED dropped from active orders: shared seven-status ACTIVE_ORDER_STATUSES for the Home banner, orders filter and COD cap",
+      "public OSM tiles while live tracking is the top goal: tile provider swap moved to Phase 1 (WP-05b) with a go-live checklist item and fallback",
+      "ST-11 read path untested: constants authoritative at order creation, schema clamp, stored-value migration and a seeded 100 km/Lahore order test"
+     ],
+     "scores": {
+      "a004": 96,
+      "a003": 89
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": "a095",
+   "closed": true
+  },
+  {
+   "n": 4,
+   "alive": [
+    "a004",
+    "a013",
+    "a015",
+    "a016",
+    "a028",
+    "a034",
+    "a035",
+    "a047",
+    "a051",
+    "a091",
+    "a095",
+    "a097",
+    "a098"
+   ],
+   "matches": [
+    {
+     "id": "r4-m01",
+     "a": "a004",
+     "b": "a013",
+     "winner": "a004",
+     "loser": "a013",
+     "reason": "Both plans are complete and fixed every attack in the match, but a013's guest session is still joined to the account's user:<id> socket room (the trust guard is HTTP-only), so its claim that a second device cannot read someone's orders is false at the realtime layer, while a004's only verified gap is the narrower cross-device duplicate-order case.",
+     "survived": [
+      "socket session scope for limited sessions",
+      "guest order ownership and per-identity caps",
+      "Redis/BullMQ state rebuilt from Mongo",
+      "fenced idempotency claim",
+      "maintenance gates blocking tracking",
+      "stage-state test matrix",
+      "board 10 s polling"
+     ],
+     "scores": {
+      "a004": 93,
+      "a013": 90
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r4-m02",
+     "a": "a097",
+     "b": "a016",
+     "winner": "a097",
+     "loser": "a016",
+     "reason": "With both plans complete, factually accurate against the code and their seven attacks each fixed or correctly rebutted, the decisive difference is clarity: a097 delivers the same verified coverage in a tighter document while a016 repeats its criteria across sections and runs about 35% longer.",
+     "survived": [
+      "quote endpoint was a hard gate - now advisory with last quote or estimate kept and expectedTotalPaisa checked by create",
+      "offline menu and web tracking promised but not possible - now persisted query cache plus a Phase 2 web shell",
+      "OTP not bound to checkout session phone - now session phone stored and 403 PHONE_MISMATCH on any other number",
+      "first-order identity modal contradictory - now a decision table: plain confirm with no code for a first order",
+      "first-time phone could place a COD order under someone else's number - now flagged, session-scoped, staff-only with call-before-dispatch and a stated owner trade-off",
+      "persisted tracking snapshot with OTP survived logout and Clear Saved Data - now owner-scoped, 24 h TTL, cleared on logout, account switch, clear-data and terminal state",
+      "the '<= 8 round trips' order-create budget was arithmetically impossible - now withdrawn and redefined as <= 12 DB commands and <= 4 serial awaits with a per-step table"
+     ],
+     "scores": {
+      "a097": 96,
+      "a016": 95
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r4-m03",
+     "a": "a035",
+     "b": "a015",
+     "winner": "a035",
+     "loser": "a015",
+     "reason": "Both are complete, code-accurate plans that fixed every attack, but a015's revised timeline schedules WP-2.22 in week 9 although WP-2.22 declares WP-2.20 (week 10) as a dependency, while a035's plan has no such internal contradiction, a tighter 12-week schedule and an equally complete 87-finding traceability matrix.",
+     "survived": [
+      "BullMQ colon job ids - renamed to dashes",
+      "rider background GPS already wired - now verify-only",
+      "deliveredAt consumed but never written - now written and backfilled",
+      "VAPID web push with no server side - collection, endpoints and sender added",
+      "PF-15 closed on a week-11 conditional - now week-3 probe with a firm rule",
+      "unachievable .env checklist item - files moved to Render build env",
+      "promoCode wrongly listed as a new field - removed"
+     ],
+     "scores": {
+      "a035": 93.5,
+      "a015": 91
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r4-m04",
+     "a": "a047",
+     "b": "a095",
+     "winner": "a047",
+     "loser": "a095",
+     "reason": "Both fix all seven attacks, but a047 stays internally consistent while a095 still contradicts the existing 10-digit phone normaliser it reuses and keeps a known/unknown identity branch that leaks phone registration.",
+     "survived": [
+      "resolved idempotency attempt could still create a second COD order (fixed: resolved record kept, ACTIVE_ORDER_EXISTS backstop)",
+      "10-digit phone form both accepted and rejected (fixed: accepted everywhere via the shared normaliser)",
+      "steps 5, 7 and 9 missed loading/offline/failure states (fixed with quote gating, unknown-state lock and delivery failure retry)",
+      "admin radius stored but ignored by the order path (fixed: clamp(stored,1,15) honoured, tested at 9.9/12 km)",
+      "Redis-only rider presence breaking dispatch (fixed: Mongo presence fallback, offer sweep, Redis-kill test)",
+      "15,004 m pin rounded to 15.00 km (fixed: metres near the limit)",
+      "effort stated both with and without the buffer (fixed: 98 dev-days, 118 with buffer)"
+     ],
+     "scores": {
+      "a047": 96,
+      "a095": 93
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r4-m05",
+     "a": "a098",
+     "b": "a051",
+     "winner": "a098",
+     "loser": "a051",
+     "reason": "Both plans fixed every attack, but a098's evidence is verifiable end to end (a restore drill that actually computes RPO, blocking CI budgets with exact thresholds) while a051 still defines RPO/RTO without measuring them in its drill, so a098 edges it on correctness despite a051's deeper rider/admin screen detail.",
+     "survived": [
+      "promo consumed in two conflicting transactions (fixed: consumed once at order creation, refunded once on cancel)",
+      "15 km clamp only validated new payloads while stored settings still drove orders (fixed: read-time clamp plus stored-document normalisation)",
+      "restore drill proved marker presence, not RPO (fixed: records T_fail and T_restore and computes RPO)",
+      "cashDiscrepancyPaisa sign flip without migration (fixed: kept the existing collected minus expected convention)",
+      "duplicate-confirmation flow looped on the attempt-key hash (fixed: hash covers the order payload only; confirm mints a new key)",
+      "WP1-12 blocking specs depended on code that did not exist yet (fixed: specs reassigned to the owning packages)",
+      "app-kill tracking was promised and gated but never tested (fixed: device, API-restart and Playwright proofs)"
+     ],
+     "scores": {
+      "a098": 94.5,
+      "a051": 93
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r4-m06",
+     "a": "a091",
+     "b": "a028",
+     "winner": "a028",
+     "loser": "a091",
+     "reason": "Both fixed every attack, but a028 edges ahead on correctness: its least-privilege identity model and four-way cash reconciliation are more complete and its effort sizing is more honest, while a091 leaves the contract suite validating with a looser ValidationPipe than production and rates its multi-endpoint identity package M.",
+     "survived": [
+      "fatal: ordering token 401 at JwtStrategy - fixed with a scope-aware PrincipalResolver shared by HTTP and socket",
+      "checkout pin read from app-config - fixed by pinning public config and using the constants in CheckoutScreen, with a tampered-settings test",
+      "10 s refresh-token grace lets a thief get the current pair - grace removed, any replay revokes the family",
+      "PIN/transfer/support codes had no attempt limit - one MongoDB-backed CodeAttemptTracker with lockout",
+      "P1-05 oversized for M - split into P1-05a/b/c with honest L estimates",
+      "contract e2e kept implicit conversion - shared validationPipeOptions imported by main, contract and controller specs",
+      "P2-06 pointed at a decision section 11 lacked - D9 added with options and a recommendation"
+     ],
+     "scores": {
+      "a091": 93,
+      "a028": 96
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": "a034",
+   "closed": true
+  },
+  {
+   "n": 5,
+   "alive": [
+    "a004",
+    "a028",
+    "a034",
+    "a035",
+    "a047",
+    "a097",
+    "a098"
+   ],
+   "matches": [
+    {
+     "id": "r5-m01",
+     "a": "a097",
+     "b": "a034",
+     "winner": "a097",
+     "loser": "a034",
+     "reason": "Both revised plans fixed every attack, but a097 is the more correct plan: its performance budgets are measured from the committed builds and its metrics are explicitly defined, while a034's ≤8 order-create round-trip target is undefined and inconsistent with its own pipeline and its 250 KB admin bundle budget sits above today's ~150 KB baseline.",
+     "survived": [
+      "JWT PREVIOUS slot vs hard-cut rotation",
+      "customer #8 search visibility and home truncation",
+      "order-create budget arithmetic",
+      "server idempotency for verified customers",
+      "checkout-session lock release on terminal orders",
+      "60 s user cache vs immediate suspension",
+      "any budget not enforced"
+     ],
+     "scores": {
+      "a097": 92,
+      "a034": 89
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r5-m02",
+     "a": "a098",
+     "b": "a004",
+     "winner": "a004",
+     "loser": "a098",
+     "reason": "Both revised solutions fix every attack they received, but a004's plan is exact everywhere I checked the code and fully specifies order ownership, recovery and fenced idempotency, while a098 leaves limited-mode order ownership undefined and has two traceability mismatches between its matrix and its work packages.",
+     "survived": [
+      "nullable customerId fan-out across order paths and enrich",
+      "per-session COD cap with a rotatable device key",
+      "session-owned order recovery after cleared data",
+      "unowned cash-exception, maintenance-gate and rating-draft behaviours",
+      "checkout draft rotation rule",
+      "Redis-down cross-key duplicate window",
+      "non-existent fleet:locations:update event"
+     ],
+     "scores": {
+      "a098": 94.5,
+      "a004": 99
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r5-m03",
+     "a": "a035",
+     "b": "a047",
+     "winner": "a035",
+     "loser": "a047",
+     "reason": "a035 closes all 87 findings before launch and makes tracking survive an offline app kill with a persisted snapshot and a test, while a047 leaves IN-12 to Phase 3 and has no mechanism for tracking after a kill while offline.",
+     "survived": [
+      "timeout replay now uses the latest payload and clears on 4xx",
+      "boolean coercion via @Type on body DTOs removed",
+      "offline tracking snapshot persisted and tested",
+      "admin board invalidates on reconnect and polls",
+      "coverage gates set from a measured baseline",
+      "search fields maintained and phone terms normalised"
+     ],
+     "scores": {
+      "a035": 94.5,
+      "a047": 93.5
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": "a028",
+   "closed": true
+  },
+  {
+   "n": 6,
+   "alive": [
+    "a004",
+    "a028",
+    "a035",
+    "a097"
+   ],
+   "matches": [
+    {
+     "id": "r6-m01",
+     "a": "a004",
+     "b": "a097",
+     "winner": "a004",
+     "loser": "a097",
+     "reason": "a004 keeps the task's money-at-door invariant (a rider cannot complete delivery for a different amount without an audited override) and a capacity-checked 16-week timeline, while a097's better idempotency design is offset by a cash model that still completes delivery on a mismatch and a 4-week Phase 1 schedule that packs roughly 40 developer-days into 40.",
+     "survived": [
+      "JWT strategy now carries the session claims to the guard",
+      "mistyped-phone recovery moved to audited staff correction",
+      "cancel() filter and history actor built from the order owner",
+      "timeline rebuilt to the one-L-in-flight capacity rule",
+      "device token in Keystore-backed storage, no web device trust",
+      "STATUS_META active set and BottomNav updated together",
+      "one active-COD cap rule with ceilings above it"
+     ],
+     "scores": {
+      "a004": 96,
+      "a097": 93.5
+     },
+     "source": "judge"
+    },
+    {
+     "id": "r6-m02",
+     "a": "a035",
+     "b": "a028",
+     "winner": "a028",
+     "loser": "a035",
+     "reason": "Both plans fixed every attack they received, but a028 closes SEC-01 without the account-data takeover path in a035's no-provider device-trust fallback (one COD order on a new device trusts it for that phone's account) and its search and quote designs stay closer to the review's semantics, giving it higher correctness and robustness.",
+     "survived": [
+      "2-char mid-string search",
+      "blocklist/suspension bypass on device-scope orders",
+      "actor-bound quote vs identity upgrade",
+      "stored radius below 15 vs client constant",
+      "missing loading/empty/offline/error states",
+      "menu DTO implicit conversion",
+      "timeline dependency order"
+     ],
+     "scores": {
+      "a035": 90,
+      "a028": 94
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": null,
+   "closed": true
+  },
+  {
+   "n": 7,
+   "alive": [
+    "a004",
+    "a028"
+   ],
+   "matches": [
+    {
+     "id": "r7-m01",
+     "a": "a004",
+     "b": "a028",
+     "winner": "a004",
+     "loser": "a028",
+     "reason": "Both revised plans fix every attack raised, but a004 is exact against the code on every claim I checked (HEAD 334e9ed, orders.service.ts 1187 lines, enums.ts isActive, gateway line 124, jwt.strategy line 44, all 19 file sizes) while a028 still cites a stale HEAD (8466a8a) and leaves verified gaps a004 closes - DELIVERY_FAILED shown as terminal to the customer while the admin can re-dispatch it, an",
+     "survived": [
+      "shared per-phone cap DoS - fixed with verified-session exemption and a 409 PHONE_BUSY verify path",
+      "Stage 0 socket joined user:<id> - fixed to session:<sid> for limited sessions",
+      "per-user promo key undefined for session orders - fixed with u:/p: keys merged on upgrade",
+      "409 checkout-in-progress with no order id - fixed by writing orderId on the lease in the insert transaction",
+      "stage-state matrix not covering the 10 journey stages - fixed with justified n/a rows and named tests",
+      "analytics was one sentence - fixed with endpoints, DTO, Asia/Karachi pipeline, index, CSV and tests"
+     ],
+     "scores": {
+      "a004": 99,
+      "a028": 94.5
+     },
+     "source": "judge"
+    }
+   ],
+   "bye": null,
+   "closed": true
   }
  ],
- "champion": null,
+ "champion": "a004",
  "final": null
 }

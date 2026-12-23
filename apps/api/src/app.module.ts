@@ -1,15 +1,19 @@
+import path from 'node:path';
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerStorage } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bullmq';
 import Joi from 'joi';
+import Redis from 'ioredis';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mongoSanitize = require('express-mongo-sanitize');
 
 import { HttpThrottlerGuard } from './common/http-throttler.guard';
+import { SessionScopeGuard } from './common/guards/session-scope.guard';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { MenuModule } from './modules/menu/menu.module';
@@ -23,13 +27,79 @@ import { AppConfigModule } from './modules/app-config/app-config.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { RedisModule } from './redis/redis.module';
 import { JobsModule } from './jobs/jobs.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AbuseModule } from './common/abuse/abuse.module';
+
+/** Lightweight Redis-backed ThrottlerStorage when REDIS_URL is set (PF-09). */
+class RedisThrottlerStorage implements ThrottlerStorage {
+  private readonly fallback = new Map<string, { totalHits: number; expiresAt: number }>();
+
+  constructor(private readonly redis: Redis | null) {}
+
+  async increment(
+    key: string,
+    ttl: number,
+    limit: number,
+    blockDuration: number,
+    throttlerName: string,
+  ) {
+    const storeKey = `throttle:${throttlerName}:${key}`;
+    if (this.redis && this.redis.status === 'ready') {
+      try {
+        const tx = this.redis.multi();
+        tx.incr(storeKey);
+        tx.pttl(storeKey);
+        const res = await tx.exec();
+        const totalHits = Number(res?.[0]?.[1] ?? 1);
+        let timeToExpire = Number(res?.[1]?.[1] ?? -1);
+        if (timeToExpire < 0) {
+          await this.redis.pexpire(storeKey, ttl);
+          timeToExpire = ttl;
+        }
+        const isBlocked = blockDuration > 0 && totalHits > limit;
+        if (isBlocked) {
+          await this.redis.pexpire(storeKey, blockDuration);
+        }
+        return {
+          totalHits,
+          timeToExpire,
+          isBlocked,
+          timeToBlockExpire: isBlocked ? blockDuration : 0,
+        };
+      } catch {
+        // fall through to in-process map on transient Redis glitch
+      }
+    }
+
+    const now = Date.now();
+    const cur = this.fallback.get(storeKey);
+    const active = cur && cur.expiresAt > now ? cur : { totalHits: 0, expiresAt: now + ttl };
+    active.totalHits += 1;
+    this.fallback.set(storeKey, active);
+    if (this.fallback.size > 5000) {
+      for (const [k, v] of this.fallback.entries()) {
+        if (v.expiresAt <= now) this.fallback.delete(k);
+      }
+    }
+    return {
+      totalHits: active.totalHits,
+      timeToExpire: Math.max(0, active.expiresAt - now),
+      isBlocked: false,
+      timeToBlockExpire: 0,
+    };
+  }
+}
 
 @Module({
   imports: [
-    // ── Config with validation ─────────────────
+    // ── Config with validation + explicit env path resolution (ST-05) ──
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: [
+        path.resolve(__dirname, '../../.env'),
+        path.resolve(process.cwd(), 'apps/api/.env'),
+        '.env',
+      ],
       validationSchema: Joi.object({
         PORT: Joi.number().default(5000),
         NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
@@ -38,18 +108,21 @@ import { JobsModule } from './jobs/jobs.module';
         JWT_REFRESH_SECRET: Joi.string().min(48).required(),
         JWT_EXPIRES_IN: Joi.string().default('15m'),
         JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
+        SETTLEMENT_QR_SECRET: Joi.string().min(32).optional(),
+        SETTLEMENT_QR_SECRET_PREVIOUS: Joi.string().min(32).optional(),
+        OTP_PEPPER_SECRET: Joi.string().min(16).optional(),
+        CUSTOMER_OTP_MODE: Joi.string().valid('off', 'returning_only', 'always').default('returning_only'),
+        ORDERING_PAUSED: Joi.string().valid('true', 'false').default('false'),
+        SENTRY_DSN: Joi.string().uri().optional().allow(''),
+        CAPTCHA_SECRET: Joi.string().optional().allow(''),
         CORS_ORIGINS: Joi.string().default(
           'http://localhost:5173,http://localhost:5174,http://localhost:5175',
         ),
-        // Redis — optional; features degrade gracefully without it
         REDIS_URL: Joi.string().uri().optional(),
-        // Cloudinary
         CLOUDINARY_CLOUD_NAME: Joi.string().optional().default(''),
         CLOUDINARY_API_KEY: Joi.string().optional().default(''),
         CLOUDINARY_API_SECRET: Joi.string().optional().default(''),
-        // Firebase FCM — optional; push disabled without it
         FCM_SERVICE_ACCOUNT_JSON: Joi.string().optional(),
-        // SMS / WhatsApp OTP — optional; guest sign-in used when unconfigured
         TWILIO_ACCOUNT_SID: Joi.string().optional().allow(''),
         TWILIO_AUTH_TOKEN: Joi.string().optional().allow(''),
         TWILIO_FROM_NUMBER: Joi.string().optional().allow(''),
@@ -66,19 +139,19 @@ import { JobsModule } from './jobs/jobs.module';
       imports: [ConfigModule],
       useFactory: (cfg: ConfigService) => ({
         uri: cfg.get<string>('MONGO_URI'),
+        ...(process.env.OPENAPI_GENERATE === '1'
+          ? { lazyConnection: true, serverSelectionTimeoutMS: 250 }
+          : {}),
       }),
       inject: [ConfigService],
     }),
 
     // ── BullMQ (Redis-backed job queues) ───────
-    // Registered globally so all modules can use registerQueue
     BullModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (cfg: ConfigService) => {
         const redisUrl = cfg.get<string>('REDIS_URL');
         if (!redisUrl) {
-          // No Redis — BullMQ won't work but won't crash the app either
-          // maxRetriesPerRequest:0 prevents connection retry spam in logs
           return {
             connection: {
               host: 'localhost',
@@ -86,7 +159,7 @@ import { JobsModule } from './jobs/jobs.module';
               lazyConnect: true,
               enableOfflineQueue: false,
               maxRetriesPerRequest: 0,
-              retryStrategy: () => null, // never retry
+              retryStrategy: () => null,
             },
           };
         }
@@ -95,25 +168,42 @@ import { JobsModule } from './jobs/jobs.module';
             url: redisUrl,
             enableOfflineQueue: false,
             maxRetriesPerRequest: null,
-            retryStrategy: (times) => Math.min(times * 3000, 30000), // Backoff up to 30s instead of rapid spam
+            retryStrategy: (times) => Math.min(times * 3000, 30000),
           },
         };
       },
       inject: [ConfigService],
     }),
 
-    // ── Rate limiting ──────────────────────────
-    ThrottlerModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 20 },
-      { name: 'medium', ttl: 60000, limit: 200 },
-    ]),
+    // ── Rate limiting (Redis-backed when configured — PF-09) ──
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (cfg: ConfigService) => {
+        const url = cfg.get<string>('REDIS_URL');
+        const redis = url ? new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 2 }) : null;
+        if (redis) {
+          redis.on('error', () => {});
+          redis.connect().catch(() => {});
+        }
+        return {
+          throttlers: [
+            { name: 'short', ttl: 1000, limit: 20 },
+            { name: 'medium', ttl: 60000, limit: 200 },
+          ],
+          storage: new RedisThrottlerStorage(redis),
+        };
+      },
+    }),
 
     // ── Cron jobs ──────────────────────────────
     ScheduleModule.forRoot(),
 
     // ── Infrastructure ─────────────────────────
-    RedisModule,   // Global — available everywhere
-    JobsModule,    // BullMQ workers
+    RedisModule,
+    AuditModule,
+    AbuseModule,
+    JobsModule,
 
     // ── Feature modules ────────────────────────
     AuthModule,
@@ -129,15 +219,14 @@ import { JobsModule } from './jobs/jobs.module';
     UploadsModule,
   ],
   providers: [
-    // Global per-IP throttling for HTTP routes (skips WebSocket contexts safely).
+    // Guard order matters: throttle -> JWT auth (populates req.user) -> limited session scope
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: SessionScopeGuard },
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    // Strip Mongo operators ($ / .) from body, query and params so filters like
-    // ?status[$ne]=x cannot inject. This must be module middleware (not app.use
-    // in main.ts) so it runs after Nest's body parser has populated req.body.
     consumer.apply(mongoSanitize()).forRoutes({ path: '*', method: RequestMethod.ALL });
   }
 }

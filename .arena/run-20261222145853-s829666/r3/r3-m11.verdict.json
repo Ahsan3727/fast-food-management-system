@@ -1,0 +1,19 @@
+{
+  "match": "r3-m11",
+  "scores": {
+    "a007": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a035": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a035",
+  "reason": "a035 fixes every attack and explicitly plans the transactional outbox and dispatch sweep that make its 'order is never lost' guarantee true - the exact gap a007 attacked in a035 but left as unplanned prose in its own plan - while a007's customer-experience section is the more detailed of the two.",
+  "survived": [
+    "menu search regression - fixed with per-word searchTokens",
+    "outbox and dispatch recovery - fixed with WP-1.14",
+    "customer problems #9/#10/#11 symptoms - each now planned",
+    "order-number search half of PF-04 - indexed and explain-tested",
+    "app-config pin acceptance test - corrected",
+    "contradictory budget totals - reconciled to $87-193 + $7-17",
+    "existing order indexes listed as new - corrected"
+  ],
+  "standing": {"a007": [], "a035": []}
+}

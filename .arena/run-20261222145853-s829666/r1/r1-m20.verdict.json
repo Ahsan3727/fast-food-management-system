@@ -1,0 +1,19 @@
+{
+  "match": "r1-m20",
+  "scores": {
+    "a030": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a006": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a030",
+  "reason": "a030 is the safer customer-money plan: its handover locks the rider's cash entry to order.totalPaisa and needs the customer's confirmation for any change, while a006 still lets the rider collect a different amount and only records the discrepancy afterwards.",
+  "survived": [
+    "sessionStorage idempotency key (fixed: localStorage + boot recovery)",
+    "archive inspection in WP-0.1 (fixed: archive deleted unexamined)",
+    "circular dependencies (rebutted: no cycles in the revised file)",
+    "rider could collect a different amount (fixed: locked total + customer confirmation)",
+    "missing stage 7/9 loading, offline and error states (fixed)",
+    "evidence mapped to non-producing packages (fixed)",
+    "Phase 3 packages off-format (fixed)"
+  ],
+  "standing": {"a030": [], "a006": []}
+}

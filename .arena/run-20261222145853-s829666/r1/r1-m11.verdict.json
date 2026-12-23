@@ -1,0 +1,19 @@
+{
+  "match": "r1-m11",
+  "scores": {
+    "a053": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a009": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a009",
+  "reason": "a009 edges it on internal consistency where it matters most - a defined order-create command budget, a ledger that holds the cash actually collected, and one increment site for statusVersion - while a053 still keeps an unreachable '<= 6 round trips' acceptance criterion and leaves over-collected cash outside the ledger.",
+  "survived": [
+    "device trust and session-scoped order reads",
+    "replay status and cart clearing",
+    "undefined round-trip target",
+    "over-collection and ledger cash",
+    "pinning the restaurant to Chiniot",
+    "statusVersion guard definition",
+    "latency alert below the budget"
+  ],
+  "standing": {"a053": [], "a009": []}
+}

@@ -1,0 +1,70 @@
+name: Android Build (Capacitor)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [both, customer, rider]
+        default: both
+  push:
+    tags: ['v*']
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [customer, rider]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+      - name: Install & Build Web Assets
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @fastfood/shared-types build
+          pnpm --filter @fastfood/utils build
+          CAPACITOR_BUILD=true pnpm --filter @fastfood/${{ matrix.app }} build
+          npx --yes cap sync android --project apps/${{ matrix.app }} || (cd apps/${{ matrix.app }} && npx cap sync android)
+      - name: Inject Firebase google-services.json
+        env:
+          GS_CUSTOMER: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_B64 }}
+          GS_RIDER: ${{ secrets.GOOGLE_SERVICES_RIDER_B64 }}
+        run: |
+          B64="${GS_CUSTOMER}"
+          if [ "${{ matrix.app }}" = "rider" ]; then B64="${GS_RIDER}"; fi
+          if [ -z "$B64" ]; then
+            echo "Missing google-services secret for ${{ matrix.app }} — required for FCM push builds"
+            exit 1
+          fi
+          echo "$B64" | base64 -d > apps/${{ matrix.app }}/android/app/google-services.json
+      - name: Build Debug APK & Release AAB
+        env:
+          REQUIRE_PUSH_CONFIG: "true"
+        run: |
+          cd apps/${{ matrix.app }}/android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            ./gradlew bundleRelease
+          fi
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-android
+          path: |
+            apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/*.apk
+            apps/${{ matrix.app }}/android/app/build/outputs/bundle/release/*.aab

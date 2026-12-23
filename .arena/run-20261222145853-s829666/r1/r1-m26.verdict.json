@@ -1,0 +1,26 @@
+{
+  "match": "r1-m26",
+  "scores": {
+    "a093": {"correctness": 9, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false},
+    "a048": {"correctness": 7, "completeness": 8, "specificity": 9, "robustness": 4, "clarity": 9, "fatal": false}
+  },
+  "winner": "a093",
+  "reason": "a093 fixed all seven attacks and kept a verifiable 10/10 evidence bar, while a048 left three major attacks standing (migrations still scheduled after their dependents, IN-12 still deferred to Phase 3, and a pilot that starts in week 12 with launch in week 13).",
+  "survived": [
+    "guest session now order-bound with a scope guard",
+    "wrong package references corrected",
+    "P0-1/P0-4 circular dependency ordered",
+    "timeline rebuilt to respect dependencies",
+    "500/h load test split into create stress and fleet delivery",
+    "go-live checklist split into pilot entry, pilot exit and public gates",
+    "offline/loading/empty states added to stages 6, 9 and 10"
+  ],
+  "standing": {
+    "a093": [],
+    "a048": [
+      "WP-20 migrations still in week 8 although WP-13/WP-04 declare they need them earlier",
+      "IN-12 still placed in Phase 3 while the plan claims no finding is deferred past the pilot gate",
+      "14-day pilot still starts in week 12 with public launch listed in week 13"
+    ]
+  }
+}

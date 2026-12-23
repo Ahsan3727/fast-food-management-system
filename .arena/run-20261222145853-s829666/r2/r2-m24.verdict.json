@@ -1,0 +1,19 @@
+{
+  "match": "r2-m24",
+  "scores": {
+    "a007": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a001": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "Both revisions fixed all seven attacks, but a007 is the more precisely actionable plan: every area's 10/10 evidence is mapped package by package with exact budgets and testable acceptance criteria, while a001 leaves its own 'commercial tiles now' recommendation unscheduled until Phase 3 and its PIN fallback unplanned.",
+  "survived": [
+    "go-live gate vs IN-12/IN-13 (both moved into Phase 2 before launch)",
+    "no PIN set/reset path for returning customers (PIN lifecycle, support reset and migration added)",
+    "guest scope blocked PATCH /users/me (name-only allowlist with negative tests)",
+    "archive key inventory broke the never-open rule (key list now taken from SEC-19)",
+    "bundle budgets above the measured baseline (160 KB budgets plus an 80%-of-baseline cap)",
+    "false cancelled-offer 'today' claim (corrected, real RIDER_ASSIGNED fix added)",
+    "socket rooms surviving restarts (guarantee rewritten to re-join and refetch)"
+  ],
+  "standing": {"a007": [], "a001": []}
+}

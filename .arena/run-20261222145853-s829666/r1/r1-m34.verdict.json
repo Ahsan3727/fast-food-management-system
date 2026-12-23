@@ -1,0 +1,19 @@
+{
+  "match": "r1-m34",
+  "scores": {
+    "a082": {"correctness": 6, "completeness": 10, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a055": {"correctness": 5, "completeness": 10, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a082",
+  "reason": "Both fixed every attack they received, but a055's guest-scope fix covers only history, addresses and loyalty (the order/OTP routes stay reachable with a victim's phone, per orders.controller.ts and guestSignIn) and its 10/10 bar still allows accepted Low findings, while a082's remaining gaps (sessionStorage idempotency key, no ledger opening balance) are narrower.",
+  "survived": [
+    "radius clamp (fixed: rejects >15 km with OUT_OF_DELIVERY_AREA, clamps only the stored setting)",
+    "edit-retry second order (fixed: one key per checkout attempt + server payloadHash + 409)",
+    "guest scope OTP exposure (fixed: guestOrderId binding and refusal for phones with history)",
+    "cash shortfall ledger (fixed: credit collectedPaisa, record expected/collected/discrepancy, admin resolution)",
+    "10/10 definition (fixed: zero open findings at any severity)",
+    "missing stage states (fixed: stages 3, 4, 10 and 11 now list loading, empty, offline and error states)",
+    "order-number fragment search (fixed: orderNumberDigits field, '1042' and 'fd-1' tested)"
+  ],
+  "standing": {"a082": [], "a055": []}
+}

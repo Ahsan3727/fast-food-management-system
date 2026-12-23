@@ -46,9 +46,18 @@ apply from: 'capacitor.build.gradle'
 
 try {
     def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
+    if (servicesJSON.exists() && servicesJSON.text) {
         apply plugin: 'com.google.gms.google-services'
+    } else if (System.getenv('REQUIRE_PUSH_CONFIG') == 'true') {
+        throw new GradleException('google-services.json is required when REQUIRE_PUSH_CONFIG=true (ST-04/IN-02)')
+    } else {
+        logger.warn("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
     }
+} catch(GradleException ge) {
+    throw ge
 } catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    if (System.getenv('REQUIRE_PUSH_CONFIG') == 'true') {
+        throw new GradleException('Failed reading google-services.json with REQUIRE_PUSH_CONFIG=true', e)
+    }
+    logger.warn("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }

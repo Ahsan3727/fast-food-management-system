@@ -1,0 +1,11 @@
+{
+  "match": "r5-m03",
+  "scores": {
+    "a035": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a047": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a035",
+  "reason": "a035 closes all 87 findings before launch and makes tracking survive an offline app kill with a persisted snapshot and a test, while a047 leaves IN-12 to Phase 3 and has no mechanism for tracking after a kill while offline.",
+  "survived": ["timeout replay now uses the latest payload and clears on 4xx", "boolean coercion via @Type on body DTOs removed", "offline tracking snapshot persisted and tested", "admin board invalidates on reconnect and polls", "coverage gates set from a measured baseline", "search fields maintained and phone terms normalised"],
+  "standing": {"a035": [], "a047": []}
+}

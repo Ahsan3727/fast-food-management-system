@@ -1,0 +1,11 @@
+{
+  "match": "r4-m01",
+  "scores": {
+    "a004": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a013": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "Both plans are complete and fixed every attack in the match, but a013's guest session is still joined to the account's user:<id> socket room (the trust guard is HTTP-only), so its claim that a second device cannot read someone's orders is false at the realtime layer, while a004's only verified gap is the narrower cross-device duplicate-order case.",
+  "survived": ["socket session scope for limited sessions", "guest order ownership and per-identity caps", "Redis/BullMQ state rebuilt from Mongo", "fenced idempotency claim", "maintenance gates blocking tracking", "stage-state test matrix", "board 10 s polling"],
+  "standing": {"a004": [], "a013": []}
+}

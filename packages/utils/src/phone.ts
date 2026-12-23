@@ -38,3 +38,17 @@ export function phoneLookupCandidates(raw: string): string[] {
   }
   return [...out];
 }
+
+export function isValidCanonicalPakistaniPhone(phone: string): boolean {
+  return /^\+923\d{9}$/.test((phone ?? '').trim());
+}
+
+export function isValidPakistaniPhoneInput(raw: string): boolean {
+  return isValidCanonicalPakistaniPhone(normalizePakistaniPhone(raw));
+}
+
+export function maskPhone(phone?: string | null): string {
+  const clean = (phone ?? '').trim();
+  if (clean.length <= 6) return '***';
+  return `${clean.slice(0, 6)}****${clean.slice(-3)}`;
+}

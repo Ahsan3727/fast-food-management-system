@@ -8,13 +8,23 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import argon2 from 'argon2';
-import { v4 as uuidv4 } from 'uuid';
 import { Role } from '@fastfood/shared-types';
 import { normalizePakistaniPhone, phoneLookupCandidates } from '@fastfood/utils';
-import { User, UserDocument, SavedAddressEntry } from './user.schema';
+import { User, UserDocument } from './user.schema';
 import { BlockedPhone, BlockedPhoneDocument } from './blocked-phone.schema';
-import { UpdateProfileDto, UpdateAddressDto, CreateStaffDto } from './users.dto';
+import { UpdateProfileDto, UpdateAddressDto, EditAddressDto, CreateStaffDto } from './users.dto';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
+import { AuditService } from '../audit/audit.module';
+import {
+  blockPhoneHelper,
+  clearFcmTokenHelper,
+  deleteSavedAddressHelper,
+  editSavedAddressHelper,
+  isPhoneBlockedHelper,
+  saveFcmTokenHelper,
+  unblockPhoneHelper,
+  updateSavedAddressHelper,
+} from './users-profile.helper';
 
 @Injectable()
 export class UsersService {
@@ -22,6 +32,7 @@ export class UsersService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @Optional() @InjectModel(BlockedPhone.name) private blockedPhoneModel?: Model<BlockedPhoneDocument>,
     @Optional() private readonly gateway?: RealtimeGateway,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async findById(id: string): Promise<UserDocument> {
@@ -30,27 +41,47 @@ export class UsersService {
     return user;
   }
 
-  async findManyByIds(ids: string[]): Promise<Array<{ _id: string; name: string; phone?: string }>> {
+  async findByIdWithSecrets(id: string): Promise<UserDocument> {
+    const user = await this.userModel
+      .findById(id)
+      .select('+password +pinHash +pinAttempts +pinLockedUntil +passwordResetTokenHash +passwordResetExpiresAt +failedLoginAttempts +loginLockedUntil')
+      .exec();
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async findManyByIds(
+    ids: string[],
+  ): Promise<Array<{ _id: string; name: string; phone?: string; vehicleInfo?: string }>> {
     const unique = [...new Set(ids.filter((id) => Types.ObjectId.isValid(id)))];
     if (unique.length === 0) return [];
     const rows = await this.userModel
       .find({ _id: { $in: unique } })
-      .select('_id name phone')
+      .select('_id name phone vehicleInfo')
       .lean();
-    return rows.map((r) => ({ _id: r._id.toString(), name: r.name, phone: r.phone }));
+    return rows.map((r) => ({
+      _id: r._id.toString(),
+      name: r.name,
+      phone: r.phone,
+      ...(r.vehicleInfo ? { vehicleInfo: r.vehicleInfo } : {}),
+    }));
   }
 
   async findByPhone(phone: string): Promise<UserDocument | null> {
     const candidates = phoneLookupCandidates(phone);
     if (candidates.length === 0) return null;
+    const selectFields = '+password +pinHash +pinAttempts +pinLockedUntil +passwordResetTokenHash +passwordResetExpiresAt +failedLoginAttempts +loginLockedUntil';
     if (candidates.length === 1) {
-      return this.userModel.findOne({ phone: candidates[0] }).select('+password').exec();
+      return this.userModel.findOne({ phone: candidates[0] }).select(selectFields).exec();
     }
-    return this.userModel.findOne({ phone: { $in: candidates } }).select('+password').exec();
+    return this.userModel.findOne({ phone: { $in: candidates } }).select(selectFields).exec();
   }
 
   async findByEmail(email: string): Promise<UserDocument | null> {
-    return this.userModel.findOne({ email: email.trim().toLowerCase() }).select('+password').exec();
+    return this.userModel
+      .findOne({ email: email.trim().toLowerCase() })
+      .select('+password +passwordResetTokenHash +passwordResetExpiresAt +failedLoginAttempts +loginLockedUntil')
+      .exec();
   }
 
   async create(data: Partial<User>): Promise<UserDocument> {
@@ -58,7 +89,7 @@ export class UsersService {
     return user.save();
   }
 
-  async createStaff(dto: CreateStaffDto): Promise<Record<string, any>> {
+  async createStaff(dto: CreateStaffDto, actorId = 'system'): Promise<Record<string, any>> {
     const cleanPhone = normalizePakistaniPhone(dto.phone);
     if (!cleanPhone || cleanPhone.length < 7) {
       throw new BadRequestException('A valid phone number is required');
@@ -80,11 +111,11 @@ export class UsersService {
       email: cleanEmail,
       password: passwordHash,
       role: dto.role,
+      ...(dto.vehicleInfo?.trim() ? { vehicleInfo: dto.vehicleInfo.trim() } : {}),
     }).save();
 
     if (dto.role === Role.RIDER) {
       const salary = typeof dto.fixedSalaryPaisa === 'number' ? dto.fixedSalaryPaisa : 0;
-      // Keep fixedSalaryPaisa strictly in $set so Mongo never raises ConflictingUpdateOperators (code 40).
       await this.userModel.db.collection('riders').updateOne(
         { userId: created._id.toString() },
         {
@@ -103,6 +134,13 @@ export class UsersService {
       );
     }
 
+    await this.audit?.record({
+      actorId,
+      action: 'staff:create',
+      targetId: created._id.toString(),
+      after: { role: dto.role, name: created.name, phone: cleanPhone },
+    }).catch(() => {});
+
     const { password: _pw, ...safe } = created.toObject();
     return safe;
   }
@@ -117,117 +155,45 @@ export class UsersService {
 
   async updateAddress(id: string, dto: UpdateAddressDto): Promise<UserDocument> {
     const existing = await this.findById(id);
-    const list: SavedAddressEntry[] = Array.isArray(existing.savedAddresses)
-      ? existing.savedAddresses.map((a) => ({ ...a }))
-      : [];
+    return updateSavedAddressHelper(this.userModel, existing, id, dto);
+  }
 
-    const entryId = dto.id?.trim() || uuidv4();
-    const label = dto.label?.trim() || 'Home';
-    const nextEntry: SavedAddressEntry = {
-      id: entryId,
-      label,
-      lat: dto.lat,
-      lng: dto.lng,
-      addressLine: dto.addressLine.trim(),
-      landmark: dto.landmark?.trim() || undefined,
-      isDefault: dto.isDefault ?? true,
-    };
-
-    const idx = list.findIndex((a) => a.id === entryId);
-    if (nextEntry.isDefault) {
-      list.forEach((a) => {
-        a.isDefault = false;
-      });
-    }
-    if (idx >= 0) {
-      list[idx] = nextEntry;
-    } else {
-      list.unshift(nextEntry);
-    }
-    const capped = list.slice(0, 10);
-    const primary = capped.find((a) => a.isDefault) ?? capped[0];
-
-    const user = await this.userModel
-      .findByIdAndUpdate(
-        id,
-        {
-          $set: {
-            savedAddresses: capped,
-            savedAddress: primary
-              ? {
-                  lat: primary.lat,
-                  lng: primary.lng,
-                  addressLine: primary.addressLine,
-                  landmark: primary.landmark,
-                }
-              : undefined,
-          },
-        },
-        { new: true },
-      )
-      .exec();
-    if (!user) throw new NotFoundException('User not found');
-    return user;
+  async editAddress(id: string, addressId: string, dto: EditAddressDto): Promise<UserDocument> {
+    const existing = await this.findById(id);
+    return editSavedAddressHelper(this.userModel, existing, id, addressId, dto);
   }
 
   async deleteAddress(id: string, addressId: string): Promise<UserDocument> {
     const existing = await this.findById(id);
-    const filtered = (existing.savedAddresses ?? []).filter((a) => a.id !== addressId);
-    if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) {
-      filtered[0].isDefault = true;
-    }
-    const primary = filtered.find((a) => a.isDefault) ?? filtered[0];
-
-    const update: Record<string, unknown> = {
-      $set: {
-        savedAddresses: filtered,
-        ...(primary
-          ? {
-              savedAddress: {
-                lat: primary.lat,
-                lng: primary.lng,
-                addressLine: primary.addressLine,
-                landmark: primary.landmark,
-              },
-            }
-          : {}),
-      },
-    };
-    if (!primary) {
-      update.$unset = { savedAddress: 1 };
-    }
-
-    const user = await this.userModel.findByIdAndUpdate(id, update, { new: true }).exec();
-    if (!user) throw new NotFoundException('User not found');
-    return user;
+    return deleteSavedAddressHelper(this.userModel, existing, id, addressId);
   }
 
-  async saveFcmToken(userId: string, fcmToken: string): Promise<void> {
-    const cleanToken = fcmToken.trim();
-    if (!cleanToken) return;
-    // Prevent token leakage when multiple users sign in on the same device
-    await this.userModel
-      .updateMany({ _id: { $ne: userId }, fcmToken: cleanToken }, { $unset: { fcmToken: 1 } })
-      .exec();
-    await this.userModel.findByIdAndUpdate(userId, { $set: { fcmToken: cleanToken } }).exec();
+  async saveFcmToken(
+    userId: string,
+    fcmToken: string,
+    sessionId = 'default',
+    platform = 'android',
+  ): Promise<void> {
+    return saveFcmTokenHelper(this.userModel, userId, fcmToken, sessionId, platform);
   }
 
-  async clearFcmToken(userId: string): Promise<void> {
-    await this.userModel.findByIdAndUpdate(userId, { $unset: { fcmToken: 1 } }).exec();
+  async clearFcmToken(userId: string, sessionId?: string): Promise<void> {
+    return clearFcmTokenHelper(this.userModel, userId, sessionId);
   }
 
-  async adjustLoyaltyPoints(userId: string, deltaPoints: number): Promise<number> {
+  async adjustLoyaltyPoints(userId: string, deltaPoints: number, session?: any): Promise<number> {
     if (!Number.isInteger(deltaPoints) || deltaPoints === 0) {
       const u = await this.findById(userId);
       return u.loyaltyPointsBalance ?? 0;
     }
+    const opts: Record<string, unknown> = { new: true, ...(session ? { session } : {}) };
     if (deltaPoints < 0) {
       const need = Math.abs(deltaPoints);
       const updated = await this.userModel
         .findOneAndUpdate(
           { _id: userId, loyaltyPointsBalance: { $gte: need } },
           { $inc: { loyaltyPointsBalance: deltaPoints } },
-          { new: true },
+          opts,
         )
         .exec();
       if (!updated) {
@@ -236,47 +202,92 @@ export class UsersService {
       return updated.loyaltyPointsBalance ?? 0;
     }
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $inc: { loyaltyPointsBalance: deltaPoints } }, { new: true })
+      .findByIdAndUpdate(userId, { $inc: { loyaltyPointsBalance: deltaPoints } }, opts)
       .exec();
     return updated?.loyaltyPointsBalance ?? 0;
   }
 
-  async suspendUser(id: string, reason?: string): Promise<void> {
+  async suspendUser(id: string, reason?: string, actorId = 'system'): Promise<void> {
+    if (actorId && actorId !== 'system' && id === actorId) {
+      throw new BadRequestException('You cannot suspend your own account');
+    }
+
+    const target = await this.findById(id);
+    if (target.role === Role.ADMIN && typeof this.userModel.countDocuments === 'function') {
+      const otherAdmins = await this.userModel.countDocuments({
+        _id: { $ne: id },
+        role: Role.ADMIN,
+        isSuspended: { $ne: true },
+        isActive: { $ne: false },
+      });
+      if (otherAdmins < 1) {
+        throw new BadRequestException('Cannot suspend the last active admin account');
+      }
+    }
+
     await this.userModel
       .findByIdAndUpdate(id, {
         $set: { isSuspended: true, isOnline: false, suspensionReason: reason ?? null },
       })
       .exec();
-    await this.userModel.db.collection('riders').updateOne({ userId: id }, { $set: { isOnline: false } });
-    // Revoke all refresh tokens immediately so suspended user cannot mint new JWTs
-    await this.userModel.db.collection('refreshtokens').deleteMany({ userId: id });
+    await this.userModel.db?.collection?.('riders')?.updateOne({ userId: id }, { $set: { isOnline: false } });
+    await this.userModel.db?.collection?.('refreshtokens')?.deleteMany({ userId: id });
+    await this.audit?.record({
+      actorId,
+      action: 'user:suspend',
+      targetId: id,
+      reason: reason ?? undefined,
+      before: { isSuspended: target.isSuspended },
+      after: { isSuspended: true },
+    }).catch(() => {});
     this.gateway?.disconnectUser(id);
   }
 
-  async activateUser(id: string): Promise<void> {
+  async activateUser(id: string, actorId = 'system'): Promise<void> {
     await this.userModel
       .findByIdAndUpdate(id, { $set: { isSuspended: false }, $unset: { suspensionReason: 1 } })
       .exec();
+    await this.audit?.record({
+      actorId,
+      action: 'user:activate',
+      targetId: id,
+      after: { isSuspended: false },
+    }).catch(() => {});
   }
 
   async setOnlineStatus(id: string, isOnline: boolean): Promise<void> {
-    await this.userModel.findByIdAndUpdate(id, { $set: { isOnline } }).exec();
+    const update: Record<string, unknown> = isOnline
+      ? { isOnline, lastSeenAt: new Date() }
+      : { isOnline };
+    await this.userModel.findByIdAndUpdate(id, { $set: update }).exec();
   }
 
-  // Find all riders who are currently online (for delivery dispatch)
+  async touchLastSeen(id: string): Promise<void> {
+    const now = new Date();
+    await this.userModel.updateOne({ _id: id }, { $set: { lastSeenAt: now } }).catch(() => {});
+    await this.userModel.db
+      ?.collection?.('riders')
+      ?.updateOne({ userId: id }, { $set: { lastSeenAt: now } })
+      ?.catch(() => {});
+  }
+
   async findOnlineRiders(): Promise<UserDocument[]> {
     return this.userModel
       .find({ role: 'rider', isOnline: true, isSuspended: false, isActive: { $ne: false } })
-      .select('_id fcmToken name phone')
+      .select('_id fcmToken deviceTokens name phone lastSeenAt vehicleInfo')
       .lean() as unknown as UserDocument[];
+  }
+
+  async updateAuthFields(userId: string, set: Record<string, unknown>, unset?: Record<string, 1>): Promise<void> {
+    const update: Record<string, unknown> = {};
+    if (Object.keys(set).length > 0) update.$set = set;
+    if (unset && Object.keys(unset).length > 0) update.$unset = unset;
+    await this.userModel.updateOne({ _id: userId }, update).exec();
   }
 
   // ── Phone Blocklist ───────────────────────────────────
   async isPhoneBlocked(phone: string): Promise<BlockedPhone | null> {
-    if (!this.blockedPhoneModel) return null;
-    const candidates = phoneLookupCandidates(phone);
-    if (candidates.length === 0) return null;
-    return this.blockedPhoneModel.findOne({ phone: { $in: candidates } }).lean();
+    return isPhoneBlockedHelper(this.blockedPhoneModel, phone);
   }
 
   async listBlockedPhones() {
@@ -285,30 +296,19 @@ export class UsersService {
   }
 
   async blockPhone(phone: string, reason: string | undefined, actorId: string) {
-    if (!this.blockedPhoneModel) return null;
-    const normalized = normalizePakistaniPhone(phone);
-    if (!normalized || normalized.length < 7) {
-      throw new BadRequestException('A valid phone number is required');
-    }
-    const record = await this.blockedPhoneModel.findOneAndUpdate(
-      { phone: normalized },
-      { $set: { phone: normalized, reason: reason?.trim() || 'Blocked by admin', blockedBy: actorId } },
-      { upsert: true, new: true },
+    return blockPhoneHelper(
+      this.blockedPhoneModel,
+      this.userModel,
+      (id, r, a) => this.suspendUser(id, r, a),
+      this.audit,
+      phone,
+      reason,
+      actorId,
     );
-    // Also suspend any customer user holding that phone
-    const candidates = phoneLookupCandidates(normalized);
-    const matchingUser = await this.userModel.findOne({ phone: { $in: candidates }, role: Role.CUSTOMER }).lean();
-    if (matchingUser) {
-      await this.suspendUser(matchingUser._id.toString(), reason ?? 'Phone blocked');
-    }
-    return record;
   }
 
-  async unblockPhone(phone: string) {
-    if (!this.blockedPhoneModel) return { removed: false };
-    const candidates = phoneLookupCandidates(phone);
-    await this.blockedPhoneModel.deleteMany({ phone: { $in: candidates } });
-    return { removed: true };
+  async unblockPhone(phone: string, actorId = 'system') {
+    return unblockPhoneHelper(this.blockedPhoneModel, this.audit, phone, actorId);
   }
 
   async listAllPaginated(
@@ -366,6 +366,7 @@ export class UsersService {
         return {
           ...u,
           isOnline: Boolean(ledger?.isOnline ?? u.isOnline ?? false),
+          lastSeenAt: ledger?.lastSeenAt ?? u.lastSeenAt ?? null,
           unsettledCashPaisa: Number(ledger?.unsettledCashPaisa ?? 0),
           totalDeliveries: Number(ledger?.totalDeliveries ?? 0),
           fixedSalaryPaisa: Number(ledger?.fixedSalaryPaisa ?? 0),

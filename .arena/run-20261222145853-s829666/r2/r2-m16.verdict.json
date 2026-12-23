@@ -1,0 +1,19 @@
+{
+  "match": "r2-m16",
+  "scores": {
+    "a095": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a100": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 10, "fatal": false}
+  },
+  "winner": "a095",
+  "reason": "a095 edges a100 on the task's most important points: it clamps the 15 km radius on every read path with a migration and tests, and it keeps DELIVERY_FAILED non-terminal for the customer, where a100 leaves the stored radius unclamped and still lists DELIVERY_FAILED as a terminal state; a095's more fully decided packages narrowly outweigh a100's broader and more realistic plan.",
+  "survived": [
+    "ST-11 clamped only at the DTO",
+    "no-SMS fallback let a new device set the PIN",
+    "order-creation atomicity had no owning package",
+    "packages left central either/or decisions open",
+    "DELIVERY_FAILED kept as a terminal customer state",
+    "no time-to-first-screen performance budget",
+    "Recharts lazy-loading was already done"
+  ],
+  "standing": {"a095": [], "a100": []}
+}

@@ -229,5 +229,48 @@ describe('RidersService', () => {
       });
       expect(riderModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
+
+    it('uses dedicated SETTLEMENT_QR_SECRET and verifies SETTLEMENT_QR_SECRET_PREVIOUS during rotation (SEC-07)', async () => {
+      const usedNonces = new Set<string>();
+      const nonceModel: any = {
+        create: jest.fn(async ({ jti }: { jti: string }) => {
+          if (usedNonces.has(jti)) {
+            const err: any = new Error('dup');
+            err.code = 11000;
+            throw err;
+          }
+          usedNonces.add(jti);
+        }),
+      };
+      const oldRiderModel: any = {
+        findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ unsettledCashPaisa: 10000 }) }),
+        findOneAndUpdate: jest.fn().mockResolvedValue({ userId: 'rider-1', unsettledCashPaisa: 0, totalDeliveries: 1 }),
+      };
+      const usersSvc: any = {
+        findById: jest.fn().mockResolvedValue({ _id: 'rider-1', name: 'R1', phone: '+923001234567', role: Role.RIDER }),
+      };
+      const oldConfig: any = {
+        get: (k: string) => (k === 'SETTLEMENT_QR_SECRET' ? 'old-qr-secret-32-chars-minimum-ok' : 'jwt'),
+      };
+      const rotatedConfig: any = {
+        get: (k: string) =>
+          k === 'SETTLEMENT_QR_SECRET'
+            ? 'new-qr-secret-32-chars-minimum-ok'
+            : k === 'SETTLEMENT_QR_SECRET_PREVIOUS'
+              ? 'old-qr-secret-32-chars-minimum-ok'
+              : 'jwt',
+      };
+
+      const oldSvc = new RidersService(oldRiderModel, usersSvc, oldConfig, undefined, undefined, nonceModel);
+      const newSvc = new RidersService(oldRiderModel, usersSvc, rotatedConfig, undefined, undefined, nonceModel);
+
+      const { token } = oldSvc.createSettlementQr('rider-1');
+      await expect(newSvc.previewSettlementQr(token)).resolves.toMatchObject({ userId: 'rider-1' });
+      await expect(newSvc.settleBySettlementQr(token, 'admin-1')).resolves.toMatchObject({
+        settledAmountPaisa: 10000,
+      });
+      // Replay of same QR must be rejected cleanly by unique nonce jti (SEC-14)
+      await expect(newSvc.settleBySettlementQr(token, 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+    });
   });
 });

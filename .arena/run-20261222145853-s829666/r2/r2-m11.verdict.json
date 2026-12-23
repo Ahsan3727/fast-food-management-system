@@ -1,0 +1,19 @@
+{
+  "match": "r2-m11",
+  "scores": {
+    "a091": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a044": {"correctness": 8, "completeness": 8, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a091",
+  "reason": "a091 is more complete and correct: it covers every step's required loading/empty/offline/error states, fully closes ST-11 with a read-time clamp plus a migration, and its per-attempt idempotency key avoids the permanent cart-derived key that a044 still carries, while a044 leaves the stored radius/centre trusted and has an invariant that contradicts its own WP-17.",
+  "survived": [
+    "cart-derived idempotency key could replay an old order - now a random per-attempt key in localStorage",
+    "contradictory rules for clearing the key - one rule now, never cleared by a cart change",
+    "line-item-only fingerprint could return a different address and total - full fulfilment hash plus total",
+    "customer 'Confirm I received it' bypassed the OTP and could credit phantom cash - removed",
+    "missing per-step states - empty, cart error, checkout offline and identity empty added",
+    "timeline contradicted its own dependencies and P2-17 start - dependency corrected, listing starts week 8",
+    "NestJS 11 upgrade had no owner - now a separate PR in P0-02 with tests and rollback"
+  ],
+  "standing": {"a091": [], "a044": []}
+}

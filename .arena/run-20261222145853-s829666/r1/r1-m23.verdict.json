@@ -1,0 +1,19 @@
+{
+  "match": "r1-m23",
+  "scores": {
+    "a028": {"correctness": 10, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a036": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a028",
+  "reason": "Both plans are complete and every attack was fixed or correctly rebutted, but a028's claims hold against the code (worked-example totals match the pricing/loyalty/fee code exactly, already-fixed list correct) while a036 plans one already-done item (customer minVersion already uses compareSemver) and contradicts its own latency budget with a 400 ms k6 threshold.",
+  "survived": [
+    "IN-12 sat after the all-findings gate",
+    "CQ-14 50-customer search cap not actually fixed",
+    "Identity scopes could lock a customer out and hide the active order",
+    "Password reset had no delivery channel",
+    "Order total could differ from the quote",
+    "Idempotency key in sessionStorage lost on app kill",
+    "Time-to-first-screen not enforced in CI"
+  ],
+  "standing": {"a028": [], "a036": []}
+}

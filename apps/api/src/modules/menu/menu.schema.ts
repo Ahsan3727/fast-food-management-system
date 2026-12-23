@@ -25,6 +25,7 @@ export class MenuItem {
   @Prop() image?: string;
   @Prop() emoji?: string;
   @Prop({ default: true }) isAvailable: boolean;
+  @Prop({ default: false }) autoSoldOut?: boolean;
 
   // Optional inventory count (null = unlimited)
   @Prop({ type: Number, default: null, min: 0 })

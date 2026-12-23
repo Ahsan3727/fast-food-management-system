@@ -1,0 +1,19 @@
+{
+  "match": "r2-m05",
+  "scores": {
+    "a003": {"correctness": 9, "completeness": 9, "specificity": 8, "robustness": 9, "clarity": 9, "fatal": false},
+    "a023": {"correctness": 8, "completeness": 8, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a003",
+  "reason": "Both fixed every attack they received, but a003 is more correct: it commits to closing all 87 findings and clamps the 15 km radius on the stored setting and the order path, while a023's radius fix only blocks new edits and its 10/10 definition still allows open Medium findings.",
+  "survived": [
+    "checkout 401 before identity",
+    "Gate 1 promo refund scheduled in Phase 2",
+    "WP-03 transaction vs outbox either/or",
+    "10/10 definition accepting Mediums",
+    "Delivery failed terminal vs re-dispatch",
+    "map tiles scheduled in Phase 3",
+    "Phase 1 tests depend on staging"
+  ],
+  "standing": {"a003": [], "a023": []}
+}

@@ -7,10 +7,16 @@ import { queryKeys } from '@/api/queryKeys';
 import { unwrapList } from '@/api/unwrap';
 import { StatusBadge } from './StatusBadge';
 import { Icon } from './Icon';
-import { formatMoneyCompact } from '@fastfood/utils';
 import { useAdminStore } from '@/store/admin.store';
 import { printKotReceipt } from '@/lib/printKot';
 import { ReasonDialog } from '@/components/ui/ReasonDialog';
+import { OrderDrawerCustomerCard } from './order-drawer/OrderDrawerCustomerCard';
+import { OrderDrawerItemsSection } from './order-drawer/OrderDrawerItemsSection';
+import { OrderDrawerActions } from './order-drawer/OrderDrawerActions';
+import {
+  OrderDrawerLocationSection,
+  OrderDrawerTimelineSection,
+} from './order-drawer/OrderDrawerLocationTimeline';
 
 interface OrderDrawerProps {
   order: any | null;
@@ -30,6 +36,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
   const [showOverride, setShowOverride] = useState(false);
   const [overrideCash, setOverrideCash] = useState('');
   const [overrideNote, setOverrideNote] = useState('');
+  const [exceptionNote, setExceptionNote] = useState('');
 
   const { data: rawRiders } = useQuery({
     queryKey: queryKeys.riders.all,
@@ -47,6 +54,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
     setSelectedRiderId('');
     setShowOverride(false);
     setOverrideNote('');
+    setExceptionNote('');
     setOverrideCash(order?.totalPaisa ? String(order.totalPaisa / 100) : '');
   }, [order?._id, order?.totalPaisa]);
 
@@ -130,6 +138,28 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
       qc.invalidateQueries({ queryKey: ['today-summary'] });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Override failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResolveCashException = async (
+    resolution: 'accept_shortage' | 'charge_rider' | 'customer_receivable' | 'reverse_cash',
+  ) => {
+    if (!order) return;
+    setLoading(true);
+    try {
+      await api.post(`/orders/${order._id}/admin-resolve-cash-exception`, {
+        resolution,
+        note: exceptionNote.trim() || undefined,
+      });
+      toast.success('Cash exception resolved');
+      setExceptionNote('');
+      qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.riders.all });
+      qc.invalidateQueries({ queryKey: ['today-summary'] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to resolve cash exception');
     } finally {
       setLoading(false);
     }
@@ -237,66 +267,14 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
 
         {/* 2. Scrollable Body Content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-          {/* Customer Section */}
-          <div className="card" style={{ padding: 'var(--space-4)' }}>
-            <div className="card-title" style={{ marginBottom: 12 }}>Customer Details</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>
-                  {order.customerName || 'Walk-in Customer'}
-                </div>
-                {order.customerPhone && (
-                  <a
-                    href={`tel:${order.customerPhone}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      fontSize: 13,
-                      color: 'var(--link)',
-                      textDecoration: 'none',
-                      marginTop: 4,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <Icon name="phone" size={14} />
-                    <span>{order.customerPhone}</span>
-                  </a>
-                )}
-              </div>
-              <div
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 'var(--r-pill)',
-                  background: 'var(--bg-sunken)',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--text-muted)',
-                }}
-              >
-                COD · {order.payment?.status ? String(order.payment.status).toUpperCase() : 'PENDING'}
-              </div>
-            </div>
-            {(order.notes || order.failureReason || order.rejectionReason || order.cancellationReason) && (
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {order.notes && (
-                  <div style={{ padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--warning-bg)', color: 'var(--warning)', fontSize: 12, fontWeight: 600 }}>
-                    Note: {order.notes}
-                  </div>
-                )}
-                {(order.failureReason || order.rejectionReason || order.cancellationReason) && (
-                  <div style={{ padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>
-                    Reason: {order.failureReason || order.rejectionReason || order.cancellationReason}
-                  </div>
-                )}
-              </div>
-            )}
-            {(order.payment?.cashDiscrepancyPaisa ?? 0) !== 0 && (
-              <div style={{ marginTop: 8, padding: '6px 10px', borderRadius: 'var(--r-sm)', background: 'var(--danger-bg)', color: 'var(--danger)', fontSize: 12, fontWeight: 700 }}>
-                Cash discrepancy recorded: {formatMoneyCompact(order.payment.cashDiscrepancyPaisa)}
-              </div>
-            )}
-          </div>
+          <OrderDrawerCustomerCard
+            order={order}
+            isAdmin={isAdmin}
+            exceptionNote={exceptionNote}
+            onChangeExceptionNote={setExceptionNote}
+            loading={loading}
+            onResolveCashException={(res) => void handleResolveCashException(res)}
+          />
 
           {/* Assigned Rider (if any) */}
           {(order.rider || order.riderName || order.riderPhone) && (
@@ -358,369 +336,44 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
             </div>
           )}
 
-          {/* Delivery Address */}
-          <div className="card" style={{ padding: 'var(--space-4)' }}>
-            <div className="card-title" style={{ marginBottom: 8 }}>Delivery Location</div>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <Icon name="pin" size={18} style={{ color: 'var(--action-bg)', marginTop: 2 }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.4 }}>
-                  {addressText}
-                </div>
-                {landmarkText && (
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                    Landmark: {landmarkText}
-                  </div>
-                )}
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 12,
-                    color: 'var(--link)',
-                    marginTop: 8,
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  <span>Open in Google Maps</span>
-                  <Icon name="arrow-up-right" size={14} />
-                </a>
-              </div>
-            </div>
-          </div>
+          <OrderDrawerLocationSection
+            addressText={addressText}
+            landmarkText={landmarkText}
+            mapQuery={mapQuery}
+          />
 
-          {/* Items List */}
-          <div className="card" style={{ padding: 'var(--space-4)' }}>
-            <div className="card-title" style={{ marginBottom: 12 }}>
-              Ordered Items ({items.length})
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {items.map((it: any, idx: number) => {
-                const lineTotal = it.lineTotalPaisa ?? (it.unitPricePaisa * it.quantity);
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      borderBottom: idx < items.length - 1 ? '1px solid var(--border)' : 'none',
-                      paddingBottom: idx < items.length - 1 ? 10 : 0,
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            color: 'var(--action-bg)',
-                            fontSize: 13,
-                            minWidth: 20,
-                          }}
-                        >
-                          {it.quantity}×
-                        </span>
-                        <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
-                          {it.nameSnapshot || it.name}
-                        </span>
-                      </div>
-                      {it.sizeLabel && (
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 28 }}>
-                          Size: {it.sizeLabel}
-                        </div>
-                      )}
-                      {it.addOns && it.addOns.length > 0 && (
-                        <div style={{ fontSize: 11, color: 'var(--text-subtle)', marginLeft: 28, marginTop: 2 }}>
-                          + {it.addOns.map((a: any) => (typeof a === 'string' ? a : a?.name || a?.label || '')).filter(Boolean).join(', ')}
-                        </div>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        fontWeight: 700,
-                        fontSize: 13,
-                        color: 'var(--text)',
-                        fontVariantNumeric: 'tabular-nums',
-                      }}
-                    >
-                      {formatMoneyCompact(lineTotal)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <OrderDrawerItemsSection
+            order={order}
+            items={items}
+            subtotalPaisa={subtotalPaisa}
+            deliveryFeePaisa={deliveryFeePaisa}
+            totalPaisa={totalPaisa}
+          />
 
-            {/* Totals */}
-            <div style={{ borderTop: '1px solid var(--border)', marginTop: 14, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)' }}>
-                <span>Subtotal</span>
-                <span>{formatMoneyCompact(subtotalPaisa)}</span>
-              </div>
-              {(order.discountPaisa ?? 0) > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--success)' }}>
-                  <span>Promo {order.promoCode ? `(${order.promoCode})` : ''}</span>
-                  <span>-{formatMoneyCompact(order.discountPaisa)}</span>
-                </div>
-              )}
-              {(order.loyaltyDiscountPaisa ?? 0) > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--success)' }}>
-                  <span>Loyalty Points</span>
-                  <span>-{formatMoneyCompact(order.loyaltyDiscountPaisa)}</span>
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)' }}>
-                <span>Delivery Fee</span>
-                <span>{deliveryFeePaisa === 0 ? 'FREE' : formatMoneyCompact(deliveryFeePaisa)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>
-                <span>Total Amount</span>
-                <span style={{ color: 'var(--action-bg)' }}>{formatMoneyCompact(totalPaisa)}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Timeline / History */}
-          {order.statusHistory && order.statusHistory.length > 0 && (
-            <div className="card" style={{ padding: 'var(--space-4)' }}>
-              <div className="card-title" style={{ marginBottom: 12 }}>Status Timeline</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {order.statusHistory.map((h: any, i: number) => (
-                  <div key={i} style={{ display: 'flex', gap: 10, fontSize: 12 }}>
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--action-bg)', marginTop: 4, flexShrink: 0 }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, color: 'var(--text)' }}>
-                        {String(h.status).replace(/_/g, ' ')}
-                      </div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                        {new Date(h.at || h.timestamp || h.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        {h.note && ` — "${h.note}"`}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <OrderDrawerTimelineSection statusHistory={order.statusHistory} />
         </div>
 
-        {/* 3. Sticky Action Bar */}
-        <div
-          style={{
-            padding: 'var(--space-4) var(--space-6)',
-            borderTop: '1px solid var(--border)',
-            background: 'var(--bg-surface)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          {/* PLACED state actions */}
-          {order.status === OrderStatus.PLACED && (
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleAction(OrderStatus.ACCEPTED)}
-                className="btn btn-primary btn-lg"
-                style={{ flex: 1, fontWeight: 700 }}
-              >
-                Accept Order
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => setReasonAction('reject')}
-                className="btn btn-danger btn-lg"
-                style={{ padding: '0 20px', fontWeight: 700 }}
-              >
-                Reject…
-              </button>
-            </div>
-          )}
-
-          {/* ACCEPTED state action */}
-          {order.status === OrderStatus.ACCEPTED && (
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleAction(OrderStatus.PREPARING)}
-              className="btn btn-primary btn-lg"
-              style={{ width: '100%', fontWeight: 700 }}
-            >
-              Start Cooking (Preparing)
-            </button>
-          )}
-
-          {/* PREPARING state action */}
-          {order.status === OrderStatus.PREPARING && (
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleAction(OrderStatus.READY)}
-              className="btn btn-success btn-lg"
-              style={{ width: '100%', fontWeight: 700 }}
-            >
-              Mark Ready for Pickup
-            </button>
-          )}
-
-          {/* READY state: manual rider assignment + fleet status */}
-          {order.status === OrderStatus.READY && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div
-                data-tone="teal"
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 'var(--r-md)',
-                  background: 'var(--b-bg)',
-                  color: 'var(--b-fg)',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  textAlign: 'center',
-                }}
-              >
-                Finding rider · Waiting for fleet claim…
-              </div>
-              {canManageReady && activeRiders.length > 0 && (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <select
-                    aria-label="Select rider to assign"
-                    className="input"
-                    value={selectedRiderId}
-                    onChange={(e) => setSelectedRiderId(e.target.value)}
-                    style={{ flex: 1, height: 38 }}
-                  >
-                    <option value="">Assign rider manually…</option>
-                    {activeRiders.map((r: any) => (
-                      <option key={r._id} value={r._id}>
-                        {r.name} {r.isOnline ? '(Online)' : '(Offline)'}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={loading || !selectedRiderId}
-                    onClick={handleAssignRider}
-                    className="btn btn-primary btn-sm"
-                    style={{ fontWeight: 700, padding: '0 14px' }}
-                  >
-                    Assign
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* RIDER_ASSIGNED state: unassign if needed */}
-          {order.status === OrderStatus.RIDER_ASSIGNED && canManageReady && (
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void handleUnassignRider()}
-              className="btn btn-ghost"
-              style={{ width: '100%', fontWeight: 600 }}
-            >
-              Unassign Rider (Return to Ready)
-            </button>
-          )}
-
-          {/* DELIVERY_FAILED state: re-dispatch or cancel */}
-          {order.status === OrderStatus.DELIVERY_FAILED && canManageReady && (
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleAction(OrderStatus.READY)}
-                className="btn btn-primary"
-                style={{ flex: 1, fontWeight: 700 }}
-              >
-                Retry Dispatch (Ready)
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => setReasonAction('cancel')}
-                className="btn btn-danger"
-                style={{ fontWeight: 700 }}
-              >
-                Cancel Order…
-              </button>
-            </div>
-          )}
-
-          {/* PICKED_UP state: Admin OTP override when phone/OTP blocked */}
-          {order.status === OrderStatus.PICKED_UP && isAdmin && (
-            <div>
-              {!showOverride ? (
-                <button
-                  type="button"
-                  onClick={() => setShowOverride(true)}
-                  className="btn btn-ghost btn-sm"
-                  style={{ width: '100%', fontWeight: 600 }}
-                >
-                  Admin Override: Force Mark Delivered
-                </button>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 'var(--r-md)', background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700 }}>Admin Delivery Override</div>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="input"
-                    value={overrideCash}
-                    onChange={(e) => setOverrideCash(e.target.value)}
-                    placeholder="Cash collected (PKR)"
-                  />
-                  <input
-                    type="text"
-                    className="input"
-                    value={overrideNote}
-                    onChange={(e) => setOverrideNote(e.target.value)}
-                    placeholder="Reason (e.g. customer phone off)"
-                  />
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void handleAdminOverrideDeliver()}
-                      className="btn btn-primary btn-sm"
-                      style={{ flex: 1, fontWeight: 700 }}
-                    >
-                      Confirm Delivered
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowOverride(false)}
-                      className="btn btn-ghost btn-sm"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Cancel option for active pre-pickup (Staff/Admin) or RIDER_ASSIGNED (Admin) */}
-          {((isAdmin && ['ACCEPTED', 'PREPARING', 'READY', 'RIDER_ASSIGNED'].includes(order.status)) ||
-            (user?.role === 'staff' && ['ACCEPTED', 'PREPARING', 'READY'].includes(order.status))) && (
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => setReasonAction('cancel')}
-              className="btn btn-ghost"
-              style={{ width: '100%', color: 'var(--danger)', fontSize: 13 }}
-            >
-              Cancel Order…
-            </button>
-          )}
-        </div>
+        <OrderDrawerActions
+          order={order}
+          userRole={user?.role}
+          isAdmin={isAdmin}
+          canManageReady={canManageReady}
+          loading={loading}
+          activeRiders={activeRiders}
+          selectedRiderId={selectedRiderId}
+          onSelectRider={setSelectedRiderId}
+          onAssignRider={() => void handleAssignRider()}
+          onUnassignRider={() => void handleUnassignRider()}
+          onTransitionStatus={(status) => void handleAction(status)}
+          onRequestReason={(action) => setReasonAction(action)}
+          showOverride={showOverride}
+          onSetShowOverride={setShowOverride}
+          overrideCash={overrideCash}
+          onChangeOverrideCash={setOverrideCash}
+          overrideNote={overrideNote}
+          onChangeOverrideNote={setOverrideNote}
+          onAdminOverrideDeliver={() => void handleAdminOverrideDeliver()}
+        />
       </aside>
 
       {/* Standardized Reason Dialog for Reject / Cancel */}

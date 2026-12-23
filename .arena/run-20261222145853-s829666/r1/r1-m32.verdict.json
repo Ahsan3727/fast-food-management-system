@@ -1,0 +1,11 @@
+{
+  "match": "r1-m32",
+  "scores": {
+    "a005": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a039": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 10, "fatal": false}
+  },
+  "winner": "a005",
+  "reason": "a005 wins narrowly because its work packages are more uniformly specific and it fully pins the restaurant centre (ST-11), while a039's tighter, clearer plan leaves ST-11's centre read path and one launch-blocking settings decision open.",
+  "survived": ["circular WP-1.1/WP-1.3 and WP-1.4/WP-1.5 dependencies", "10/10 evidence table credited to Phase 0-2", "ST-11 stored-centre read path", "WP-1.2 timeline and Phase 1 gate before pilot report", "missing rollbacks for five packages", "missing per-stage offline/empty states", "PR header check that could not run on a PR"],
+  "standing": {"a005": [], "a039": []}
+}

@@ -1,0 +1,22 @@
+{
+  "match": "r4-m06",
+  "scores": {
+    "a091": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a028": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a028",
+  "reason": "Both fixed every attack, but a028 edges ahead on correctness: its least-privilege identity model and four-way cash reconciliation are more complete and its effort sizing is more honest, while a091 leaves the contract suite validating with a looser ValidationPipe than production and rates its multi-endpoint identity package M.",
+  "survived": [
+    "fatal: ordering token 401 at JwtStrategy - fixed with a scope-aware PrincipalResolver shared by HTTP and socket",
+    "checkout pin read from app-config - fixed by pinning public config and using the constants in CheckoutScreen, with a tampered-settings test",
+    "10 s refresh-token grace lets a thief get the current pair - grace removed, any replay revokes the family",
+    "PIN/transfer/support codes had no attempt limit - one MongoDB-backed CodeAttemptTracker with lockout",
+    "P1-05 oversized for M - split into P1-05a/b/c with honest L estimates",
+    "contract e2e kept implicit conversion - shared validationPipeOptions imported by main, contract and controller specs",
+    "P2-06 pointed at a decision section 11 lacked - D9 added with options and a recommendation"
+  ],
+  "standing": {
+    "a091": [],
+    "a028": []
+  }
+}

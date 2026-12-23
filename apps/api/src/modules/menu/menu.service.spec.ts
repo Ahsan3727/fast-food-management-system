@@ -73,4 +73,29 @@ describe('MenuService.getMenu', () => {
     const { service } = buildService([]);
     await expect(service.updateMenuItem(id, { name: 'Missing' })).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('autoSoldOut marks finite stock items unavailable and releaseStock restores only autoSoldOut items', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const { service, menuItemModel } = buildService();
+    menuItemModel.findById = jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ _id: id, name: 'Burger', stockCount: 2, autoSoldOut: true }),
+      }),
+    });
+    menuItemModel.findOneAndUpdate = jest.fn().mockResolvedValue({ _id: id, stockCount: 0 });
+    menuItemModel.bulkWrite = jest.fn().mockResolvedValue({});
+
+    await service.reserveStock([{ menuItemId: id, quantity: 2 }]);
+    expect(menuItemModel.bulkWrite).toHaveBeenCalledWith(
+      [{ updateOne: { filter: { _id: id }, update: { $set: { isAvailable: false, autoSoldOut: true } } } }],
+      undefined,
+    );
+
+    menuItemModel.bulkWrite.mockClear();
+    await service.releaseStock([{ menuItemId: id, quantity: 2 }]);
+    expect(menuItemModel.bulkWrite).toHaveBeenCalledWith(
+      [{ updateOne: { filter: { _id: id, stockCount: { $ne: null } }, update: { $inc: { stockCount: 2 }, $set: { isAvailable: true, autoSoldOut: false } } } }],
+      undefined,
+    );
+  });
 });

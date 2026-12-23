@@ -1,0 +1,19 @@
+{
+  "match": "r1-m41",
+  "scores": {
+    "a062": {"correctness": 7, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false},
+    "a040": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a040",
+  "reason": "Both fix every attack, but a040 is the more complete and internally consistent plan: its timeline follows its own dependency fields, all ten journey stages carry loading/empty/offline/error design, the tracking-critical tile source is replaced before launch and CQ-24 is fully planned, while a062 defers tiles to Phase 3, leaves CQ-24's earnings label out of its packages, misses offline states in some stages and starts P1-12 before a declared dependency.",
+  "survived": [
+    "IN-12 web push and SLO work moved before go-live",
+    "CQ-24 earnings label and per-package vitest now planned",
+    "timeline rebuilt to respect dependencies",
+    "open design choices turned into single instructions",
+    "all ten journey stages given full state design",
+    "map tile source replaced before launch",
+    "semver item removed as already correct"
+  ],
+  "standing": {"a062": [], "a040": []}
+}

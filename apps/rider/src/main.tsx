@@ -8,7 +8,6 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/globals.css';
-import 'leaflet/dist/leaflet.css';
 
 applyThemeChoice(readThemeChoice('ff-rider-theme', 'system'));
 

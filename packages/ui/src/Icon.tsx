@@ -7,7 +7,7 @@ export type IconName =
   | 'clock' | 'sun' | 'moon' | 'volume-2' | 'volume-x' | 'chart' | 'bell' | 'flame' | 'users'
   | 'sparkle' | 'device' | 'qr' | 'x' | 'more' | 'alert' | 'refresh' | 'filter' | 'arrow-up-right'
   | 'wifi-off' | 'download' | 'settings' | 'camera' | 'chevron-down' | 'grip' | 'grid' | 'list' | 'eye' | 'eye-off'
-  | 'star' | 'tag' | 'printer' | 'map' | 'gift' | 'shield';
+  | 'star' | 'tag' | 'printer' | 'map' | 'gift' | 'shield' | 'lock';
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   name: IconName;
@@ -78,6 +78,7 @@ export const Icon: React.FC<IconProps> = ({ name, size = 20, className = '', sty
       {name === 'map' && (<><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" /><line x1="9" y1="3" x2="9" y2="18" /><line x1="15" y1="6" x2="15" y2="21" /></>)}
       {name === 'gift' && (<><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" /></>)}
       {name === 'shield' && (<><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></>)}
+      {name === 'lock' && (<><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>)}
     </svg>
   );
 };

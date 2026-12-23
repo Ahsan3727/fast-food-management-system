@@ -2,18 +2,25 @@
  * OrderDetailScreen — full order view with status tracker, item list,
  * pricing breakdown, reorder, and a proper cancel modal (no prompt()).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { MAX_LINE_QTY } from '@fastfood/shared-types';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useCartStore } from '@/store/cart.store';
+import {
+  enqueuePendingRating,
+  flushPendingRatings,
+  getPendingRating,
+} from '@/lib/pending-ratings';
+import { reorderOrderItems } from '@/lib/reorder-helper';
 import { formatMoneyCompact, formatDateTime } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
+import { OrderDetailItemsSection } from '@/components/order-detail/OrderDetailItemsSection';
 import styles from './OrderDetailScreen.module.css';
 
 const STATUS_STEPS = [
@@ -66,6 +73,15 @@ export default function OrderDetailScreen() {
     staleTime: 60_000,
   });
 
+  useEffect(() => {
+    void flushPendingRatings().then((n) => {
+      if (n > 0 && id) {
+        void qc.invalidateQueries({ queryKey: QK.order(id) });
+        void qc.invalidateQueries({ queryKey: QK.myOrders });
+      }
+    });
+  }, [id, qc]);
+
   if (isLoading) {
     return (
       <div className={styles.loading}>
@@ -110,78 +126,13 @@ export default function OrderDetailScreen() {
   const deliveryFee: number =
     order.deliveryFeePaisa ?? (itemsTotal >= 100_000 ? 0 : 10_000);
 
-  // ── Reorder ──────────────────────────────────────────────────────────────
   const handleReorder = async () => {
-    let itemsList = currentMenuItems;
-    if (!itemsList || itemsList.length === 0) {
-      try {
-        const res = await api.get('/menu');
-        itemsList = res.data;
-      } catch {
-        toast.error('Could not refresh menu items. Please try again.');
-        return;
-      }
-    }
-
-    const menuMap = new Map((itemsList || []).map((m: any) => [m._id, m]));
-    let addedCount = 0;
-    let skippedCount = 0;
-
-    for (const item of (order.items || [])) {
-      const current = menuMap.get(item.menuItemId);
-      if (!current || !current.isAvailable || current.stockCount === 0) {
-        skippedCount++;
-        toast.error(`"${item.name}" is currently unavailable and was skipped`);
-        continue;
-      }
-
-      let resolvedSize: string | undefined = item.sizeLabel ?? undefined;
-      let unitPrice = current.basePrice;
-      if (resolvedSize) {
-        const matchingSize = current.sizes?.find((s: any) => s.label === resolvedSize);
-        if (matchingSize) {
-          unitPrice = matchingSize.price;
-        } else if (current.sizes?.length > 0) {
-          resolvedSize = current.sizes[0].label;
-          unitPrice = current.sizes[0].price;
-        } else {
-          resolvedSize = undefined;
-        }
-      }
-
-      const validAddOns: string[] = [];
-      for (const addOnLabel of (item.addOns || [])) {
-        const matchingAddon = current.addOns?.find((a: any) => a.label === addOnLabel);
-        if (matchingAddon) {
-          validAddOns.push(matchingAddon.label);
-          unitPrice += matchingAddon.price;
-        }
-      }
-
-      const maxQty = current.stockCount != null ? Math.min(MAX_LINE_QTY, current.stockCount) : MAX_LINE_QTY;
-      addItem({
-        menuItemId:     current._id,
-        name:           current.name,
-        image:          current.image ?? undefined,
-        emoji:          current.emoji ?? undefined,
-        sizeLabel:      resolvedSize,
-        addOns:         validAddOns,
-        unitPricePaisa: unitPrice,
-        quantity:       Math.min(item.quantity || 1, Math.max(1, maxQty)),
-      });
-      addedCount++;
-    }
-
-    if (addedCount > 0) {
-      toast.success(
-        skippedCount > 0
-          ? `${addedCount} items added to cart (${skippedCount} unavailable)`
-          : 'Items added to cart!'
-      );
-      navigate('/cart');
-    } else {
-      toast.error('None of the items from this order are currently available');
-    }
+    const added = await reorderOrderItems({
+      orderItems: order.items || [],
+      currentMenuItems,
+      addItem,
+    });
+    if (added) navigate('/cart');
   };
 
   // ── Cancel ───────────────────────────────────────────────────────────────
@@ -201,7 +152,9 @@ export default function OrderDetailScreen() {
     }
   };
 
-  // ── Rate Order ───────────────────────────────────────────────────────────
+  const pendingRating = id ? getPendingRating(id) : null;
+
+  // ── Rate Order (offline-queued fallback) ───────────────────────────────
   const handleRate = async () => {
     setSubmittingRating(true);
     try {
@@ -216,7 +169,18 @@ export default function OrderDetailScreen() {
       toast.success('Thank you for your feedback!');
       setShowRate(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? 'Could not submit rating');
+      if (!err?.response && id) {
+        enqueuePendingRating({
+          orderId: id,
+          foodRating,
+          riderRating: order.riderId ? riderRating : undefined,
+          comment: ratingComment.trim() || undefined,
+        });
+        toast('Offline — rating saved and will sync automatically when online.');
+        setShowRate(false);
+      } else {
+        toast.error(err?.response?.data?.message ?? 'Could not submit rating');
+      }
     } finally {
       setSubmittingRating(false);
     }
@@ -285,68 +249,7 @@ export default function OrderDetailScreen() {
         </div>
       )}
 
-      {/* Items */}
-      <div className={styles.section}>
-        <p className={styles.sectionTitle}>Items</p>
-
-        {order.items?.map((item: any, i: number) => (
-          <div key={i} className={styles.itemRow}>
-            <div className={styles.itemThumb}>
-              {item.image ? (
-                <img src={item.image} alt={item.name} className={styles.itemImg} />
-              ) : (
-                <span>{item.emoji || '🍔'}</span>
-              )}
-            </div>
-            <div className={styles.itemInfo}>
-              <p className={styles.itemName}>{item.name} × {item.quantity}</p>
-              {item.sizeLabel && (
-                <p className={styles.itemMeta}>{item.sizeLabel}</p>
-              )}
-              {item.addOns?.length > 0 && (
-                <p className={styles.itemMeta}>+ {item.addOns.join(', ')}</p>
-              )}
-            </div>
-            <span className={styles.itemPrice}>
-              {formatMoneyCompact(item.lineTotalPaisa)}
-            </span>
-          </div>
-        ))}
-
-        {/* Pricing breakdown */}
-        <div className={styles.feeRow}>
-          <span className={styles.feeLabel}>Subtotal</span>
-          <span className={styles.feeAmt}>{formatMoneyCompact(itemsTotal)}</span>
-        </div>
-        {(order.discountPaisa ?? 0) > 0 && (
-          <div className={styles.feeRow}>
-            <span className={styles.feeLabel}>
-              Promo {order.promoCode ? `(${order.promoCode})` : ''}
-            </span>
-            <span className={`${styles.feeAmt} ${styles.feeFree}`}>
-              -{formatMoneyCompact(order.discountPaisa)}
-            </span>
-          </div>
-        )}
-        {(order.loyaltyDiscountPaisa ?? 0) > 0 && (
-          <div className={styles.feeRow}>
-            <span className={styles.feeLabel}>Loyalty Points</span>
-            <span className={`${styles.feeAmt} ${styles.feeFree}`}>
-              -{formatMoneyCompact(order.loyaltyDiscountPaisa)}
-            </span>
-          </div>
-        )}
-        <div className={styles.feeRow}>
-          <span className={styles.feeLabel}>Delivery fee</span>
-          <span className={`${styles.feeAmt} ${deliveryFee === 0 ? styles.feeFree : ''}`}>
-            {deliveryFee === 0 ? 'FREE' : formatMoneyCompact(deliveryFee)}
-          </span>
-        </div>
-        <div className={styles.totalRow}>
-          <span>Total</span>
-          <span>{formatMoneyCompact(order.totalPaisa)}</span>
-        </div>
-      </div>
+      <OrderDetailItemsSection order={order} itemsTotal={itemsTotal} deliveryFee={deliveryFee} />
 
       {/* Kitchen / Delivery Notes */}
       {order.notes && (
@@ -356,23 +259,36 @@ export default function OrderDetailScreen() {
         </div>
       )}
 
-      {/* Rating Summary / Prompt (Delivered orders) */}
+      {/* Rating Summary / Prompt (Delivered orders — IN-04 reads order.rating.*) */}
       {order.status === 'DELIVERED' && (
         <div className={styles.section}>
           <p className={styles.sectionTitle}>Feedback</p>
-          {order.foodRating ? (
+          {order.rating?.foodRating || order.foodRating ? (
             <div style={{ fontSize: 14, color: 'var(--text)' }}>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                Food: {'★'.repeat(order.foodRating)}{'☆'.repeat(5 - order.foodRating)}
-                {order.riderRating
-                  ? ` · Rider: ${'★'.repeat(order.riderRating)}${'☆'.repeat(5 - order.riderRating)}`
-                  : ''}
-              </div>
-              {order.ratingComment && (
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-                  “{order.ratingComment}”
-                </p>
-              )}
+              {(() => {
+                const fStars = Number(order.rating?.foodRating ?? order.foodRating ?? 0);
+                const rStars = Number(order.rating?.riderRating ?? order.riderRating ?? 0);
+                const cmt = order.rating?.comment ?? order.ratingComment;
+                return (
+                  <>
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                      Food: {'★'.repeat(fStars)}{'☆'.repeat(5 - fStars)}
+                      {rStars > 0
+                        ? ` · Rider: ${'★'.repeat(rStars)}${'☆'.repeat(5 - rStars)}`
+                        : ''}
+                    </div>
+                    {cmt && (
+                      <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                        “{cmt}”
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          ) : pendingRating ? (
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              Rating queued offline ({'★'.repeat(pendingRating.foodRating)}) — will sync when online.
             </div>
           ) : (
             <button
@@ -427,143 +343,26 @@ export default function OrderDetailScreen() {
         )}
       </div>
 
-      {/* ── Rate order modal ── */}
-      {showRate && (
-        <>
-          <div className={styles.scrim} onClick={() => setShowRate(false)} aria-hidden="true" />
-          <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Rate order">
-            <div className={styles.modalHandle} />
-            <h3 className={styles.modalTitle}>Rate your order</h3>
-            <p className={styles.modalSub}>How was the food and delivery?</p>
-
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Food quality</div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setFoodRating(star)}
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      border: `1.5px solid ${star <= foodRating ? 'var(--action-bg)' : 'var(--border)'}`,
-                      background: star <= foodRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
-                      color: star <= foodRating ? 'var(--action-bg)' : 'var(--text-subtle)',
-                      fontSize: 18,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {order.riderId && (
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Rider service</div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRiderRating(star)}
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 10,
-                        border: `1.5px solid ${star <= riderRating ? 'var(--action-bg)' : 'var(--border)'}`,
-                        background: star <= riderRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
-                        color: star <= riderRating ? 'var(--action-bg)' : 'var(--text-subtle)',
-                        fontSize: 18,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      ★
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <textarea
-              rows={2}
-              maxLength={300}
-              value={ratingComment}
-              onChange={(e) => setRatingComment(e.target.value)}
-              placeholder="Optional comment..."
-              style={{
-                width: '100%',
-                padding: 12,
-                borderRadius: 10,
-                border: '1px solid var(--border)',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                fontSize: 14,
-                marginBottom: 14,
-                resize: 'none',
-              }}
-            />
-
-            <button
-              className={styles.trackBtn}
-              onClick={() => void handleRate()}
-              disabled={submittingRating}
-              style={{ marginBottom: 10 }}
-            >
-              {submittingRating ? 'Submitting…' : 'Submit Rating'}
-            </button>
-            <button className={styles.keepBtn} onClick={() => setShowRate(false)}>
-              Not now
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* ── Cancel modal ── */}
-      {showCancel && (
-        <>
-          <div
-            className={styles.scrim}
-            onClick={() => setShowCancel(false)}
-            aria-hidden="true"
-          />
-          <div className={styles.modal} role="dialog" aria-modal="true">
-            <div className={styles.modalHandle} />
-            <h3 className={styles.modalTitle}>Cancel Order?</h3>
-            <p className={styles.modalSub}>Select a reason</p>
-
-            <div className={styles.reasonList}>
-              {CANCEL_REASONS.map(r => (
-                <button
-                  key={r}
-                  className={`${styles.reasonBtn} ${cancelReason === r ? styles.reasonActive : ''}`}
-                  onClick={() => setCancelReason(r)}
-                >
-                  <span className={styles.reasonDot} />
-                  {r}
-                </button>
-              ))}
-            </div>
-
-            <button
-              className={styles.confirmBtn}
-              onClick={handleCancel}
-              disabled={cancelling}
-            >
-              {cancelling ? 'Cancelling…' : 'Confirm Cancellation'}
-            </button>
-            <button
-              className={styles.keepBtn}
-              onClick={() => setShowCancel(false)}
-            >
-              Keep my order
-            </button>
-          </div>
-        </>
-      )}
+      <OrderDetailModals
+        showRate={showRate}
+        onCloseRate={() => setShowRate(false)}
+        foodRating={foodRating}
+        onChangeFoodRating={setFoodRating}
+        hasRider={Boolean(order.riderId)}
+        riderRating={riderRating}
+        onChangeRiderRating={setRiderRating}
+        ratingComment={ratingComment}
+        onChangeRatingComment={setRatingComment}
+        submittingRating={submittingRating}
+        onSubmitRate={() => void handleRate()}
+        showCancel={showCancel}
+        onCloseCancel={() => setShowCancel(false)}
+        cancelReasons={CANCEL_REASONS}
+        cancelReason={cancelReason}
+        onChangeCancelReason={setCancelReason}
+        cancelling={cancelling}
+        onConfirmCancel={handleCancel}
+      />
     </div>
   );
 }

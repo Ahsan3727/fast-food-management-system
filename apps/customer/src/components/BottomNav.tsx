@@ -1,8 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { Icon, IconName } from '@/components/Icon';
-import { QK } from '@/api/queryKeys';
-import { STATUS_META, OrderStatus } from '@fastfood/shared-types';
+import { useHasActiveOrders } from '@/hooks/useActiveOrders';
 
 export interface NavProps {
   active: 'home' | 'menu' | 'orders' | 'profile';
@@ -23,13 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'profile', label: 'Profile', icon: 'user',     path: '/profile' },
 ];
 
-/** Dot on "Orders" while an order is in progress. Reads the cache only: no extra request. */
-export function useHasActiveOrders(): boolean {
-  const qc = useQueryClient();
-  // Read from existing cache — no independent fetch (WP4: eliminates duplicate polling)
-  const myOrders: any[] = qc.getQueryData(QK.myOrders) ?? [];
-  return myOrders.some((o) => STATUS_META[o.status as OrderStatus]?.isActive);
-}
+export { useHasActiveOrders };
 
 export default function BottomNav({ active }: Props) {
   const navigate = useNavigate();

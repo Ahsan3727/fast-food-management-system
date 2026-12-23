@@ -1,0 +1,19 @@
+{
+  "match": "r2-m17",
+  "scores": {
+    "a086": {"correctness": 7, "completeness": 7, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a013": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a013",
+  "reason": "Both fixed every attack they received, but a086 still puts the order-number counter inside the order-creation transaction (which defeats the existing duplicate-orderNumber retry) and has no time-to-first-screen budget, while a013's remaining slips are minor, so a013 is the more correct and more complete plan.",
+  "survived": [
+    "re-planned DELIVERY_FAILED to READY transition already in code",
+    "order-number counter moved into the transaction would break collision retry",
+    "trusted-device guard missed GET /users/me and invented loyalty endpoints",
+    "missing time-to-first-screen performance budget",
+    "tracked dist trees claimed but never removed",
+    "pino removal contradicted the observability work",
+    "throttler-to-Redis change assigned to two packages"
+  ],
+  "standing": {"a086": [], "a013": []}
+}

@@ -1,0 +1,22 @@
+{
+  "match": "r1-m43",
+  "scores": {
+    "a001": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a064": {"correctness": 7, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a001",
+  "reason": "Both fixed all seven attacks, but a001 fully closes CP #8 (API, Home and Search) and packages account deletion, while a064's #8 fix stops at the client helper and its deletion path has no work package.",
+  "survived": [
+    "duplicate order after timeout/payload edit (attempt key + GET /orders/attempts/:attemptId)",
+    "account deletion required only in checklists (added WP-1.17)",
+    "CP #8 sold-out visibility left to a client helper (WP-1.14 now changes getMenu, searchMenu and Home)",
+    "dependency cycles (graph turned into a DAG with a no-cycle rule)",
+    "WP-1.11 planned background GPS/push code that already exists (now keeps it and plans only the gaps)",
+    "week-10 10/10 evidence before the pilot and an inconsistent launch-slice length (relabelled, pilot moved after, 5 weeks consistent)",
+    "IN-12 left to the optional phase and Phase 3 packages with missing fields (IN-12 moved to WP-2.17, Phase 3 fully specced)"
+  ],
+  "standing": {
+    "a001": [],
+    "a064": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "match": "r2-m13",
+  "scores": {
+    "a085": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a030": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a030",
+  "reason": "Both plans fixed all seven attacks and map all 87 findings and 14 customer problems, but a030 is internally consistent at launch (tile source staffed and smoke-tested, search cases tested deterministically, cost and TTL stated once), while a085 recommends replacing the map tile source at launch yet never schedules or checks it, and its conditional search fallback can fail its own mid-string order-fragment acceptance test.",
+  "survived": [
+    "returning customer with no PIN locked out of ordering (guest scope kept, bootstrap challenge and staff code added, e2e tests)",
+    "live tracking left on public OSM tiles until Phase 3 (moved to Phase 1 WP-1.14 with a tile smoke test in the go-live checklist)",
+    "week 1 over capacity and packages run before their dependencies (Phase 0 spread over weeks 1-2, WP-0.1 first, effort recomputed)",
+    "PF-04 marked fixed while '1042' in 'FD-1042' still fails (one token-prefix design with result-level tests for 1042/burger/chick/drinks)",
+    "checkout, item and PIN loading/error states unspecified (exact copy, retry and submit gating added)",
+    "offer expiry 45 s vs 60 s (one 60 s constant used by payload, sheet and job)",
+    "two different launch cost ranges (A5 and section 11 both $27-121, recommended stack $75-95)"
+  ],
+  "standing": {
+    "a085": [],
+    "a030": []
+  }
+}

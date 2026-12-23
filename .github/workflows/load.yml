@@ -1,0 +1,23 @@
+name: Nightly Load & Budget Check
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  k6-load:
+    name: k6 Staging Load Test (500 orders/hr)
+    runs-on: ubuntu-latest
+    if: ${{ vars.STAGING_API_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+      - name: Run 500 orders/hour scenario
+        env:
+          API_URL: ${{ vars.STAGING_API_URL }}
+          CUSTOMER_PHONE: ${{ secrets.LOAD_TEST_CUSTOMER_PHONE }}
+          ADMIN_IDENTIFIER: ${{ secrets.LOAD_TEST_ADMIN_ID }}
+          ADMIN_PASSWORD: ${{ secrets.LOAD_TEST_ADMIN_PW }}
+        run: k6 run tests/load/order-lifecycle.js

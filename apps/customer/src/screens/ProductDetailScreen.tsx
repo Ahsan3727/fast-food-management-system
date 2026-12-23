@@ -11,7 +11,7 @@ export default function ProductDetailScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: item, isLoading } = useQuery<MenuItem>({
+  const { data: item, isLoading, isError, refetch } = useQuery<MenuItem>({
     queryKey: ['menu-item', id],
     queryFn: () => api.get(`/menu/${id}`).then((r) => r.data),
     enabled: !!id,
@@ -25,13 +25,23 @@ export default function ProductDetailScreen() {
     );
   }
 
-  if (!item) {
+  if (isError || !item) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg)', color: 'var(--text)', gap: 12 }}>
-        <p>Item not found</p>
-        <button onClick={() => navigate(-1)} style={{ padding: '8px 16px', borderRadius: 10, background: 'var(--action-bg)', color: 'var(--action-fg)', border: 'none', fontWeight: 600 }}>
-          Go Back
-        </button>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
+        <ConnectionBanner />
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center' }}>
+          <p>{isError ? 'Could not load item details. Check your connection.' : 'Item not found'}</p>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {isError && (
+              <button onClick={() => void refetch()} style={{ padding: '8px 16px', borderRadius: 10, background: 'var(--action-bg)', color: 'var(--action-fg)', border: 'none', fontWeight: 600, cursor: 'pointer' }}>
+                Retry
+              </button>
+            )}
+            <button onClick={() => navigate(-1)} style={{ padding: '8px 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-surface)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer' }}>
+              Go Back
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -50,7 +60,7 @@ export default function ProductDetailScreen() {
       </div>
       <div style={{ flex: 1, padding: '12px 16px calc(16px + env(safe-area-inset-bottom, 0px))', maxWidth: 520, width: '100%', margin: '0 auto' }}>
         <div style={{ border: '1px solid var(--border)', borderRadius: 24, overflow: 'hidden', background: 'var(--bg-surface)', boxShadow: 'var(--shadow-1)' }}>
-          <ItemDetailContent key={item._id} item={item} titleId={`item-${item._id}`} onClose={() => navigate(-1)} onAdded={() => navigate(-1)} variant="page" />
+          <ItemDetailContent key={item._id} item={item} titleId={`item-${item._id}`} onClose={() => navigate(-1)} variant="page" />
         </div>
       </div>
     </div>

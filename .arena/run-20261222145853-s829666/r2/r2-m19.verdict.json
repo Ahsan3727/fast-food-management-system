@@ -1,0 +1,19 @@
+{
+  "match": "r2-m19",
+  "scores": {
+    "a084": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a054": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a054",
+  "reason": "a054 is equally complete but more accurate: it explicitly trims the guest sign-in response that otherwise still leaks the loyalty balance, and every code reference I checked in it was correct, while a084 leaves that SEC-01 path open and has a wrong total (Rs. 1,032 instead of Rs. 1,005) in its worked example.",
+  "survived": [
+    "Edit-after-timeout created a second order (CE #13)",
+    "60 s duplicate guard ran before the total and could return the wrong order",
+    "Stock reservation outside the order transaction",
+    "Loyalty balance readable without verification",
+    "Re-planned rider background GPS that already exists",
+    "Cash discrepancy and unsettable over-collection",
+    "Per-user promo filter never matched a first-time customer"
+  ],
+  "standing": {"a084": [], "a054": []}
+}

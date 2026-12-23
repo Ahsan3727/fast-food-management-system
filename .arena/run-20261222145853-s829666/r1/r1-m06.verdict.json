@@ -1,0 +1,19 @@
+{
+  "match": "r1-m06",
+  "scores": {
+    "a042": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a089": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false}
+  },
+  "winner": "a089",
+  "reason": "a089 closes all seven attacks against it with testable fixes, while a042 resolves six fully and one by deferring IN-12, and that robustness point outweighs a042's slightly tighter readability.",
+  "survived": [
+    "reconciliation identity (gross credits vs settlements)",
+    "bulkWrite compensate-all overselling",
+    "hollow traceability mappings",
+    "10/10 evidence rows without producing packages",
+    "pilot running on a changing build",
+    "undesigned PIN/device-trust flow",
+    "Product-Detail error state half-closed"
+  ],
+  "standing": {"a042": [], "a089": []}
+}

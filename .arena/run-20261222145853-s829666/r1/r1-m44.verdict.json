@@ -1,0 +1,19 @@
+{
+  "match": "r1-m44",
+  "scores": {
+    "a013": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a080": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a013",
+  "reason": "a013 wins on completeness: its rider, admin and backend flows match the customer section's depth, while a080's equivalent flows are thinner and it leaves the restaurant centre admin-editable despite claiming ST-11 closed.",
+  "survived": [
+    "stock reservation moved inside the order transaction",
+    "stable idempotency key with server request hash",
+    "customers room and store-config broadcast assigned to WP-09",
+    "restaurant centre removed from the admin DTO",
+    "order-create target unified at 9 calls",
+    "server-side trust claim and TrustedDeviceGuard",
+    "WP-10 dependency split and M9 dry-run milestone"
+  ],
+  "standing": {"a013": [], "a080": []}
+}

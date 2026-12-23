@@ -1,0 +1,19 @@
+{
+  "match": "r2-m14",
+  "scores": {
+    "a015": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false},
+    "a050": {"correctness": 7, "completeness": 8, "specificity": 8, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "Both plans fixed every attack, but a015 is more correct and complete: it closes all five parts of customer problem #11 and ST-06 and removes the dead JWT_REFRESH_SECRET, while a050 claims #11 and ST-06 closed without the OTP-timing or LICENSE work, and a050's checkout key can still yield a second order after an identity change.",
+  "survived": [
+    "intent-key reuse across address/promo/notes edits (identity-scoped intent, Keep or Cancel-and-replace)",
+    "outbox 'order and ledger, both or neither' promise (acceptance rewritten to the real guarantee)",
+    "promo consumption defined in two conflicting places (kept inside the order transaction)",
+    "ST-10 shown as Medium instead of Low (corrected)",
+    "ESLint warning budget enforces nothing (max-warnings 0 plus per-directory budget)",
+    "search fallback cannot pass its own acceptance (substring regex, p95 marked Atlas-only)",
+    "ST-06 licence part never delivered (LICENSE or dated decision added)"
+  ],
+  "standing": {"a015": [], "a050": []}
+}

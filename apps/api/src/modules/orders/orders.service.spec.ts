@@ -420,18 +420,36 @@ describe('OrdersService (Phase 1)', () => {
       expect((saved as any).failureReason).toBe('Customer unreachable');
     });
 
-    it('records authoritative totalPaisa as rider debt even if rider reports 0 cashCollectedPaisa', async () => {
+    it('rejects partial COD collection with 409 CASH_MISMATCH and credits authoritative totalPaisa on full payment (WP-03)', async () => {
       const { service, orderModel, ridersService } = buildService();
+      orderModel.findById = jest.fn().mockReturnValue({
+        select: jest.fn().mockResolvedValue({
+          _id: 'order-123',
+          orderNumber: 'FD-1051',
+          customerId: 'cust-1',
+          riderId: 'rider-1',
+          status: OrderStatus.PICKED_UP,
+          totalPaisa: 85000,
+          payment: { method: 'cod', status: 'pending' },
+          deliveryOtpAttempts: 0,
+        }),
+      });
+
+      await expect(
+        service.verifyOtpAndDeliver('order-123', 'rider-1', '123456', 0),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(ridersService.addUnsettledCash).not.toHaveBeenCalled();
+
       orderModel.findOneAndUpdate = jest.fn().mockResolvedValue({
         _id: { toString: () => 'order-123' },
         orderNumber: 'FD-1051',
         customerId: 'cust-1',
         riderId: 'rider-1',
         totalPaisa: 85000,
-        payment: { method: 'cod', status: 'collected', amountCollectedPaisa: 0 },
+        payment: { method: 'cod', status: 'collected', amountCollectedPaisa: 90000 },
       });
 
-      await service.verifyOtpAndDeliver('order-123', 'rider-1', '123456', 0);
+      await service.verifyOtpAndDeliver('order-123', 'rider-1', '123456', 90000);
       expect(ridersService.addUnsettledCash).toHaveBeenCalledWith('rider-1', 85000);
     });
 

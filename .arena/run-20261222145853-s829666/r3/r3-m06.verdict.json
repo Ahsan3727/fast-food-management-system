@@ -1,0 +1,11 @@
+{
+  "match": "r3-m06",
+  "scores": {
+    "a030": {"correctness": 7, "completeness": 9, "specificity": 9, "robustness": 7, "clarity": 9, "fatal": false},
+    "a051": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 9, "clarity": 8, "fatal": false}
+  },
+  "winner": "a051",
+  "reason": "a051 fixed every attack raised against it, while a030 left part of the max-lines attack standing (menu.service.ts, 312 lines, still breaks its own 300-line gate) and cites six wrong file line counts.",
+  "survived": ["rider flows not at admin level of detail - now ten rider subsections with states, events and tests", "idempotency check-then-insert race - atomic unique claim inside the order transaction", "state machine missing RIDER_ASSIGNED -> READY unassign edge - added", "5-minute duplicate guard blocking legitimate re-orders - active-only match plus audited Place anyway", "WP-1.36 scheduled before its dependency WP-1.25 - moved to weeks 14/13 and dependencies re-audited", "WP-2.13 missing files and tests fields - added", "CQ-25/CQ-20/PF-15 claimed by two packages - single ownership restored"],
+  "standing": {"a030": ["max-lines 300 gate cannot pass: menu.service.ts (312 lines) is not in WP-2.5's split list, and the file line counts in WP-2.5 are wrong"], "a051": []}
+}

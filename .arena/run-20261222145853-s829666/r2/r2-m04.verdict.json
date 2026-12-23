@@ -1,0 +1,18 @@
+{
+  "match": "r2-m04",
+  "scores": {
+    "a049": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 9, "clarity": 8, "fatal": false},
+    "a071": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a049",
+  "reason": "Both fixed every attack, but a049 is more actionable per package and closes the double-order case with a server-side request ledger plus cart-fingerprint guard where a071 relies on a client-side key that a process kill loses, while a071 is stronger only on pinning already-stored 15 km settings.",
+  "survived": [
+    "module-size gate now splits the 1,305-line orders service and the auth service",
+    "tracking snapshot extension assigned to WP-20, which owns the orders files",
+    "edited-retry duplicate order guard added to WP-22",
+    "search now returns sold-out items with a Sold out label",
+    "per-scenario round-trip budget replaces the impossible single target",
+    "SMS/OTP cost arithmetic corrected"
+  ],
+  "standing": {"a049": [], "a071": []}
+}

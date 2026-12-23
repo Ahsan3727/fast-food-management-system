@@ -1,0 +1,18 @@
+{
+  "match": "r1-m12",
+  "scores": {
+    "a027": {"correctness": 7, "completeness": 10, "specificity": 8, "robustness": 10, "clarity": 9, "fatal": false},
+    "a023": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a023",
+  "reason": "Both revised plans fix every attack, but a023 is more correct: a027 still schedules work the code already has (a background-GPS rewrite, the rider availability room join/leave, Android 14 permissions already in the manifest) and sets the rider bundle budget at 250 KB, above today's 205.7 KB entry, while a023 avoids all of that.",
+  "survived": [
+    "rider availability room was replanned although already fixed",
+    "second COD order after timeout plus payload edit",
+    "traceability over-credit (EarningsScreen, bootStatus, PF-13)",
+    "stock reserved outside the order transaction",
+    "rider bundle budget above the current bundle",
+    "transaction tests on a standalone mongodb-memory-server"
+  ],
+  "standing": {"a027": [], "a023": []}
+}

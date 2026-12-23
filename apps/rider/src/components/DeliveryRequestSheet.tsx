@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { formatMoneyCompact, RESTAURANT_ADDRESS } from '@fastfood/utils';
 import { Icon } from './Icon';
+import { playDeliveryRequestChime } from '@/lib/delivery-chime';
 
 interface DeliveryRequestData {
   orderId: string;
@@ -13,6 +14,7 @@ interface DeliveryRequestData {
   };
   pickupDistance?: string;
   dropoffDistance?: string;
+  expiresAt?: string;
 }
 
 interface DeliveryRequestSheetProps {
@@ -28,55 +30,42 @@ export function DeliveryRequestSheet({
   onDecline,
   loading = false,
 }: DeliveryRequestSheetProps) {
-  const [timeLeft, setTimeLeft] = useState(30);
-  const totalSeconds = 30;
+  const totalSeconds = 45;
+  const computeRemaining = () => {
+    if (request.expiresAt) {
+      const ms = new Date(request.expiresAt).getTime() - Date.now();
+      if (Number.isFinite(ms)) {
+        return Math.max(0, Math.min(totalSeconds, Math.ceil(ms / 1000)));
+      }
+    }
+    return totalSeconds;
+  };
+  const [timeLeft, setTimeLeft] = useState<number>(computeRemaining);
   const audioPlayedRef = useRef(false);
+
+  // Sync remaining countdown against server expiresAt on each tick (IN-03)
+  useEffect(() => {
+    setTimeLeft(computeRemaining());
+    const interval = setInterval(() => {
+      if (request.expiresAt) {
+        setTimeLeft(computeRemaining());
+      } else {
+        setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+      }
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [request.orderId, request.expiresAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Play audio chime and trigger vibration once on mount
   useEffect(() => {
     if (!audioPlayedRef.current) {
       audioPlayedRef.current = true;
-
-      // Haptic vibration per design.md §4.5 (200-100-200ms)
-      try {
-        if (navigator.vibrate) {
-          navigator.vibrate([200, 100, 200]);
-        }
-      } catch {
-        // ignore
-      }
-
-      // Web Audio API ascending dual-tone chime (no external MP3 asset needed)
-      try {
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
-          gain.gain.setValueAtTime(0.25, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime + 0.35);
-        }
-      } catch {
-        // audio might be blocked before first user gesture
-      }
+      playDeliveryRequestChime();
     }
   }, []);
 
-  // 30-second countdown timer (pure state decrement)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeft(prev => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
+  // (interval synced cleanly above against expiresAt)
 
   const expiredTriggeredRef = useRef(false);
   useEffect(() => {

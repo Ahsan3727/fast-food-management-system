@@ -1,0 +1,19 @@
+{
+  "match": "r1-m37",
+  "scores": {
+    "a021": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a079": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false}
+  },
+  "winner": "a079",
+  "reason": "Both fixed every attack, but a079 is the tighter, more navigable document: shorter while equally complete, with a full package overview carrying effort, dependencies and rollback, and performance numbers anchored to the measured baseline, whereas a021's stricter bundle budgets are likely unreachable and its edit-then-retry idempotency is less explicit.",
+  "survived": [
+    "tracked dist removal for CQ-22/ST-08",
+    "WP-06/WP-13 dependency cycle",
+    "cross-region API/database split",
+    "CE #13 edit-then-retry duplicate order",
+    "missing rollbacks on most packages",
+    "contradictory runbook evidence",
+    "steps 9-11 loading/empty/offline/error states"
+  ],
+  "standing": {"a021": [], "a079": []}
+}

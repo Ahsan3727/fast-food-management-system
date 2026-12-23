@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
@@ -12,9 +12,10 @@ import { setRiderSocket } from '@/lib/socket';
 
 import LoginScreen from '@/screens/LoginScreen';
 import DashboardScreen from '@/screens/DashboardScreen';
-import OrderAssignedScreen from '@/screens/OrderAssignedScreen';
-import EarningsScreen from '@/screens/EarningsScreen';
-import ProfileScreen from '@/screens/ProfileScreen';
+
+const OrderAssignedScreen = lazy(() => import('@/screens/OrderAssignedScreen'));
+const EarningsScreen = lazy(() => import('@/screens/EarningsScreen'));
+const ProfileScreen = lazy(() => import('@/screens/ProfileScreen'));
 
 function BootLoader() {
   return (
@@ -63,8 +64,16 @@ export default function App() {
   // Single-flight boot token restore
   useEffect(() => {
     let active = true;
+    const hideSplash = () => {
+      if (!(window as any).Capacitor?.isNativePlatform?.()) return;
+      void import('@capacitor/splash-screen')
+        .then(({ SplashScreen }) => SplashScreen.hide())
+        .catch(() => { });
+    };
+
     if (!refreshToken) {
       setBootStatus('ready');
+      hideSplash();
       return;
     }
     refreshAccessToken()
@@ -83,6 +92,7 @@ export default function App() {
       })
       .finally(() => {
         if (active) setBootStatus('ready');
+        hideSplash();
       });
     return () => {
       active = false;
@@ -143,6 +153,15 @@ export default function App() {
       void qc.invalidateQueries({ queryKey: ['rider-available-orders'] });
     });
 
+    socket.on(SocketEvents.DELIVERY_UNASSIGNED, (payload: { orderId?: string; reason?: string }) => {
+      clearIfOrder(payload?.orderId);
+      toast(payload?.reason || 'Order was reassigned by dispatch');
+      void qc.invalidateQueries({ queryKey: ['rider-active-order'] });
+      void qc.invalidateQueries({ queryKey: ['rider-dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['rider-available-orders'] });
+      navigate('/', { replace: true });
+    });
+
     socket.on(SocketEvents.ORDER_STATUS, (payload: { orderId?: string; status?: string }) => {
       void qc.invalidateQueries({ queryKey: ['rider-active-order'] });
       void qc.invalidateQueries({ queryKey: ['rider-dashboard'] });
@@ -164,13 +183,15 @@ export default function App() {
   }, [accessToken, qc, navigate, setPendingOffer, clearIfOrder]);
 
   return (
-    <Routes>
-      <Route path="/login" element={<Public><LoginScreen /></Public>} />
-      <Route path="/" element={<Private><DashboardScreen /></Private>} />
-      <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
-      <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
-      <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<BootLoader />}>
+      <Routes>
+        <Route path="/login" element={<Public><LoginScreen /></Public>} />
+        <Route path="/" element={<Private><DashboardScreen /></Private>} />
+        <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
+        <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
+        <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

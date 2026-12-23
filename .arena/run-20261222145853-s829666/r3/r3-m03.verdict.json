@@ -1,0 +1,19 @@
+{
+  "match": "r3-m03",
+  "scores": {
+    "a097": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a079": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a097",
+  "reason": "a097 is more rigorous where the task's core goal lives: its create path is one Mongo transaction over stock, loyalty, counter, order and session with a forced-failure test, and its guest session is explicitly limited to name-only profile writes, while a079 leaves guest-scope profile actions and create-path atomicity for stock/points under-specified.",
+  "survived": [
+    "quote deadlock: now anonymous-capable and read-only priceOrder()",
+    "money tests scheduled after pilot: P2-07a is now a pilot gate",
+    "create transaction missing stock/points: now covered and asserted",
+    "rider/admin flows thin: section 4 rewritten with four states",
+    "admin bundle budget slack: lowered to 130 KB / 95 KB",
+    "wrong realtime gateway path: corrected",
+    "radius wording backwards: now 'up to 15 km, never above'"
+  ],
+  "standing": {"a097": [], "a079": []}
+}

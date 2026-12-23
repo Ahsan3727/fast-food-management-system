@@ -9,7 +9,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/globals.css';
 import './styles/motion.css';
-import 'leaflet/dist/leaflet.css';
 
 applyThemeChoice(readThemeChoice('ff-customer-theme', 'system'));
 

@@ -1,0 +1,11 @@
+{
+  "match": "r1-m07",
+  "scores": {
+    "a010": {"correctness": 8, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 8, "fatal": false},
+    "a077": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a077",
+  "reason": "a077 wins narrowly on the weighted total: it meets the per-step state requirement for all 12 customer steps and is more specific and easier to follow, while a010 is slightly more correct (a077 still generates a new idempotency key when the cart changes, so part of CE #13 stays open).",
+  "survived": ["file-size evidence scoped to the 500-line API cap", "one pilot length, sequenced before launch", "dependency cycles removed with an acyclic spine", "explicit loading/empty/offline/error states for all 12 steps", "server-side quote guard instead of a post-order dialog", "market-readiness gate moved into Phase 2", "Phase 3 effort corrected to 20-23 days"],
+  "standing": {"a010": [], "a077": []}
+}

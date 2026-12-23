@@ -1,0 +1,19 @@
+{
+  "match": "r3-m07",
+  "scores": {
+    "a015": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a093": {"correctness": 5, "completeness": 8, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a015",
+  "reason": "a015 fixed all seven attacks against it and its claims match the code, while a093 fixed its six attacks but still repeats errors the attackers missed: its no-file-over-400-lines row is impossible while orders.service.ts (1,305) and auth.service.ts (414) are never split, its unique orderId ledger index blocks its own settlement/adjustment entries, and the tracked .env.production files are neither purged from history nor rotated.",
+  "survived": [
+    "any-budget mechanism contradiction",
+    "400-line evidence row vs unsplit money-path services",
+    "unique orderId ledger index blocking refunds",
+    "tracked .env.production history and rotation",
+    "shared-device unresolved-intent lockout",
+    "Phase 3 unscheduled and 7-day pilot not fitting",
+    "five wrong component paths"
+  ],
+  "standing": {"a015": [], "a093": []}
+}

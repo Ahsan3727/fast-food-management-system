@@ -1,0 +1,25 @@
+{
+  "match": "r1-m19",
+  "scores": {
+    "a074": {"correctness": 6, "completeness": 10, "specificity": 9, "robustness": 4, "clarity": 8, "fatal": false},
+    "a050": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a050",
+  "reason": "a050 actually closes all seven attacks it faced, while a074's revision still leaves two major attacks standing - the timeline still runs packages before their declared dependencies, and the payload-hash idempotency key still lets an edited retry create a second COD order.",
+  "survived": [
+    "Mumbai region claim and overstated latency saving",
+    "timeline scheduled work before its dependencies",
+    "payload-hash idempotency gap",
+    "CQ-16 mapped to a package that never did the work",
+    "#8 search filter and Home 10-item slice",
+    "Phase 3 packages missing required fields",
+    "decision-matrix totals not reproducible"
+  ],
+  "standing": {
+    "a074": [
+      "timeline still violates declared dependencies (WP-04 before WP-10, WP-05 before WP-23, WP-20 before WP-26, WP-21/WP-24 before WP-25; cycles WP-22/WP-23 and WP-27/WP-30)",
+      "idempotency key still keyed by payload hash, so editing the address/promo and retrying can create a second COD order (#13 not closed)"
+    ],
+    "a050": []
+  }
+}

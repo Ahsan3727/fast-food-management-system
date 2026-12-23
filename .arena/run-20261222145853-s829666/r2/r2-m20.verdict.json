@@ -1,0 +1,19 @@
+{
+  "match": "r2-m20",
+  "scores": {
+    "a078": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a087": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a087",
+  "reason": "a087's identity flow is complete and bootstrapped (PIN set/change/reset endpoints plus a rollout and assisted path for existing customers), while a078 never states how a first-time customer obtains a PIN, so their second visit stays in guest scope with no history or loyalty; a087 also overstates only one latency figure as measured, and both plans fix every attack and trace all 87 findings.",
+  "survived": [
+    "delivery OTP stored one-way but must be shown - now AES-encrypted and owner-readable",
+    "no bootstrap for existing customers on a new device - trusted-device migration plus PIN/assisted code",
+    "standalone Mongo cannot run transaction tests - harness is now MongoMemoryReplSet",
+    "socket event rename collided with inbound rider:location - only the fleet event renamed",
+    "unattainable 'no file over 400 lines' acceptance - qualified criterion plus shrinking packages",
+    "IN-12 called necessary but scheduled after launch - exception removed",
+    "circular P2-03/P2-05 and P1-01/P1-04 dependencies - ordering made explicit"
+  ],
+  "standing": {"a078": [], "a087": []}
+}

@@ -8,11 +8,15 @@ const compression = require('compression');
 import { AppModule } from './app.module';
 import { isOriginAllowed, parseCorsOrigins } from './common/cors';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
-
+import { StructuredLogger } from './common/structured-logger';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
+import { v4 as uuidv4 } from 'uuid';
 
 async function bootstrap() {
+  const logger = new StructuredLogger();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    logger: ['error', 'warn', 'log'],
+    logger,
   });
 
   const isProduction = process.env.NODE_ENV === 'production';
@@ -42,11 +46,19 @@ async function bootstrap() {
   }
   console.log(`CORS allowed origins: ${cors.allowAll ? '* (non-production)' : [...cors.origins].join(', ')}`);
 
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const incoming = req.headers['x-request-id'];
+    const reqId = typeof incoming === 'string' && incoming.trim() ? incoming.trim() : uuidv4();
+    (req as any).requestId = reqId;
+    res.setHeader('X-Request-Id', reqId);
+    next();
+  });
+
   app.enableCors({
     origin: (origin, callback) => callback(null, isOriginAllowed(origin, cors)),
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    exposedHeaders: ['Authorization', 'idempotency-key', 'Idempotency-Key'],
+    exposedHeaders: ['Authorization', 'idempotency-key', 'Idempotency-Key', 'X-Request-Id'],
   });
 
   // ── Global validation pipe ────────────────────
@@ -57,7 +69,6 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      transformOptions: { enableImplicitConversion: true },
     }),
   );
 
@@ -66,33 +77,26 @@ async function bootstrap() {
   // Drain Mongo/Redis/BullMQ connections on SIGTERM instead of dropping them.
   app.enableShutdownHooks();
 
-  // ── API versioning prefix ─────────────────────
+  // ── API versioning prefix & OpenAPI docs ──────
   app.setGlobalPrefix('v1');
 
+  if (!isProduction) {
+    const swaggerCfg = new DocumentBuilder()
+      .setTitle('FastFood Platform API')
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
+    const doc = SwaggerModule.createDocument(app, swaggerCfg);
+    SwaggerModule.setup('api-docs', app, doc);
+  }
+
+  // Single HTTP port only (PF-14: remove secondary listener proxy)
   const port = Number(process.env.PORT ?? 8080);
   await app.listen(port, '0.0.0.0');
-  console.log(`🚀 FastFood API running on http://0.0.0.0:${port}/v1`);
-
-  const secondaryPort = port === 8080 ? 5000 : 8080;
-  try {
-    const http = await import('http');
-    const proxyServer = http.createServer((req, res) => {
-      app.getHttpAdapter().getInstance()(req, res);
-    });
-    proxyServer.listen(secondaryPort, '0.0.0.0', () => {
-      console.log(`🚀 Also listening on secondary port ${secondaryPort}`);
-    });
-    // enableShutdownHooks() closes the primary server. Close this extra listener
-    // too, otherwise it keeps the event loop alive and Render has to SIGKILL us.
-    for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-      process.once(signal, () => proxyServer.close());
-    }
-  } catch {
-    // Ignore if secondary port is already in use
-  }
+  console.log(`FastFood API running on http://0.0.0.0:${port}/v1`);
 }
 
 bootstrap().catch((err) => {
-  console.error('❌ Failed to start FastFood API:', err);
+  console.error('Failed to start FastFood API:', err);
   process.exit(1);
 });

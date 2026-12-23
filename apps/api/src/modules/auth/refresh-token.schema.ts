@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import type { SessionLevel } from '@fastfood/shared-types';
 
 export type RefreshTokenDocument = RefreshToken & Document;
 
@@ -12,15 +13,37 @@ export class RefreshToken {
   tokenHash: string;
 
   @Prop({ required: true })
+  familyId: string;
+
+  @Prop({ required: true })
+  jti: string;
+
+  @Prop({ required: true })
+  sessionId: string;
+
+  @Prop()
+  deviceId?: string;
+
+  @Prop({ type: String, enum: ['limited', 'verified'], default: 'limited' })
+  sessionLevel: SessionLevel;
+
+  @Prop()
+  usedAt?: Date;
+
+  @Prop()
+  replacedBy?: string;
+
+  @Prop()
+  revokedAt?: Date;
+
+  @Prop({ required: true })
   expiresAt: Date;
 }
 
 export const RefreshTokenSchema = SchemaFactory.createForClass(RefreshToken);
 
-// TTL index — MongoDB automatically deletes expired tokens
 RefreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 RefreshTokenSchema.index({ userId: 1 });
-// Refresh rotation looks tokens up by hash, so this must not be a collection
-// scan. The TTL index above keeps the collection small, but it cannot serve
-// the tokenHash predicate.
 RefreshTokenSchema.index({ tokenHash: 1 });
+RefreshTokenSchema.index({ familyId: 1 });
+RefreshTokenSchema.index({ sessionId: 1 });

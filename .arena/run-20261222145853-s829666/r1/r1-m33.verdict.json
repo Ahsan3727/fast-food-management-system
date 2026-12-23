@@ -1,0 +1,19 @@
+{
+  "match": "r1-m33",
+  "scores": {
+    "a020": {"correctness": 6, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a043": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a043",
+  "reason": "a043 keeps one idempotency key per checkout intent until an order id is acknowledged (so an edit-then-retry cannot create a second COD order), while a020 still keys the key to the payload signature in sessionStorage and leaves customer problem #13 only nominally closed.",
+  "survived": [
+    "idempotency key reused across payload edits",
+    "15 km rule: restaurant centre pinned, not only radius",
+    "hosting region decision moved to a South Asia-capable host",
+    "tracked .env.production files deleted and purged",
+    "integration harness uses MongoMemoryReplSet for transactions",
+    "per-package vitest declarations added",
+    "OTP pepper added to the secrets inventory"
+  ],
+  "standing": {"a020": [], "a043": []}
+}

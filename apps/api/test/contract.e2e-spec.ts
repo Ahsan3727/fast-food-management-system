@@ -109,6 +109,7 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
       return {
         _id: id,
         name: 'Test User',
+        phone: '+923001234567',
         role: roles[id] ?? Role.CUSTOMER,
         isSuspended: false,
         isActive: true,
@@ -139,8 +140,8 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
     })),
   };
 
-  function authHeader(sub: string, role: Role): string {
-    return `Bearer ${jwtService.sign({ sub, role })}`;
+  function authHeader(sub: string, role: Role, extra: Record<string, unknown> = {}): string {
+    return `Bearer ${jwtService.sign({ sub, role, sl: 'verified', sid: `sid-${sub}`, ...extra })}`;
   }
 
   beforeAll(async () => {
@@ -233,13 +234,17 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .post('/v1/auth/otp/request')
         .send({ phone: '03001234567' })
         .expect(200);
-      expect(mockAuthService.requestOtp).toHaveBeenCalledWith('03001234567');
+      expect(mockAuthService.requestOtp).toHaveBeenCalledWith('03001234567', expect.any(String));
 
       await request(app.getHttpServer())
         .post('/v1/auth/otp/verify')
         .send({ phone: '03001234567', code: '123456', name: 'Ali' })
         .expect(200);
-      expect(mockAuthService.verifyOtp).toHaveBeenCalledWith('03001234567', '123456', 'Ali');
+      expect(mockAuthService.verifyOtp).toHaveBeenCalledWith('03001234567', '123456', 'Ali', {
+        sessionId: undefined,
+        deviceId: undefined,
+        platform: undefined,
+      });
     });
 
     it('signs in a guest with phone and name without a code', async () => {
@@ -247,7 +252,11 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .post('/v1/auth/guest')
         .send({ phone: '03001234567', name: 'Ali' })
         .expect(200);
-      expect(mockAuthService.guestSignIn).toHaveBeenCalledWith('03001234567', 'Ali');
+      expect(mockAuthService.guestSignIn).toHaveBeenCalledWith(
+        '03001234567',
+        'Ali',
+        expect.objectContaining({ ip: expect.any(String) }),
+      );
       expect(res.body.accessToken).toBe('a');
     });
 
@@ -263,8 +272,31 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .post('/v1/auth/login')
         .send({ identifier: 'admin@fastfood.pk', password: 'secret-password' })
         .expect(200);
-      expect(mockAuthService.login).toHaveBeenCalledWith('admin@fastfood.pk', 'secret-password');
+      expect(mockAuthService.login).toHaveBeenCalledWith('admin@fastfood.pk', 'secret-password', expect.any(String));
       expect(res.body.accessToken).toBe('a');
+    });
+
+    it('downgrades tokens missing sl to limited and rejects unknown sl claims (WP-02 fail-closed)', async () => {
+      const missingSlToken = jwtService.sign({ sub: 'cust-1', role: Role.CUSTOMER });
+      const res = await request(app.getHttpServer())
+        .patch('/v1/users/me')
+        .set('Authorization', `Bearer ${missingSlToken}`)
+        .send({ name: 'Hacker' })
+        .expect(403);
+      expect(res.body.code).toBe('VERIFY_REQUIRED');
+
+      const limitedGet = await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .set('Authorization', `Bearer ${missingSlToken}`)
+        .expect(200);
+      expect(limitedGet.body.user.phone).toBe('+92300****567');
+      expect(limitedGet.body.user.sessionLevel).toBe('limited');
+
+      const unknownSlToken = jwtService.sign({ sub: 'cust-1', role: Role.CUSTOMER, sl: 'superadmin' });
+      await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .set('Authorization', `Bearer ${unknownSlToken}`)
+        .expect(401);
     });
   });
 
@@ -464,7 +496,7 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .set('Authorization', adminAuth)
         .send({ isSuspended: true, reason: 'Abuse' })
         .expect(200);
-      expect(mockUsersService.suspendUser).toHaveBeenCalledWith('cust-1', 'Abuse');
+      expect(mockUsersService.suspendUser).toHaveBeenCalledWith('cust-1', 'Abuse', 'admin-1');
 
       await request(app.getHttpServer())
         .post('/v1/users/me/fcm-token')
@@ -476,7 +508,7 @@ describe('API HTTP Contract & RBAC (e2e)', () => {
         .delete('/v1/users/me/fcm-token')
         .set('Authorization', custAuth)
         .expect(204);
-      expect(mockUsersService.clearFcmToken).toHaveBeenCalledWith('cust-1');
+      expect(mockUsersService.clearFcmToken).toHaveBeenCalledWith('cust-1', undefined);
     });
 
     it('enforces rider settlement and online status RBAC and DTO validation', async () => {

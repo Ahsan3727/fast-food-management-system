@@ -40,8 +40,8 @@ Single-source reference for the fast-food ordering and delivery system in this r
 
 - Browses categories and menu items, searches items, builds a cart, and places COD orders.
 - Picks the delivery point on a Leaflet map or uses device GPS.
-- Completes checkout with name + phone through guest sign-in; no SMS verification code.
-- Tracks order status live and sees the 6-digit delivery OTP on the tracking screen.
+- Completes checkout via one-tap guest session (`POST /auth/guest`) or optional SMS/WhatsApp OTP verification (`POST /auth/otp/request` + `POST /auth/otp/verify`) and customer PIN fallback.
+- Tracks order status live and sees the 6-digit delivery OTP on the tracking screen under maintenance/update-safe banners.
 
 ### Admin / staff
 
@@ -388,7 +388,7 @@ Defined in `apps/api/src/modules/orders/order.state-machine.ts`:
   2. Admin previews it with `POST /riders/settlement-qr/preview`.
   3. Admin confirms with `POST /riders/settlement-qr/settle`; the exact outstanding balance is settled in one atomic operation.
   4. Physical cash handover still requires that one admin confirmation tap.
-- QR token is HMAC-SHA256 signed with `JWT_SECRET`, expires in 30 minutes, and tampered/expired tokens are rejected. Re-scanning after the balance is clear returns `alreadySettled: true`.
+- `QR token is HMAC-SHA256 signed with SETTLEMENT_QR_SECRET (zero-downtime rotation via SETTLEMENT_QR_SECRET_PREVIOUS, falling back to JWT_SECRET only if unset in dev), expires in 30 minutes, enforces single-use nonce tracking (settlement_qr_nonces), and rejects tampered/expired/replayed tokens. Re-scanning after the balance is clear returns alreadySettled: true.`
 - Settlement history is admin-only (`GET /riders/:userId/settlements`) and appears in the admin cash dialog.
 - `fixedSalaryPaisa` is admin-managed only. It is a fixed amount, not payroll, not auto-calculated from deliveries, and not a payout-processing system.
 
@@ -405,50 +405,20 @@ Defined in `apps/api/src/modules/orders/order.state-machine.ts`:
 
 - `apps/api/seed.mjs` — seeds sample data.
 - `apps/api/clear-orders.mjs` — clears orders.
-- `apps/api/scripts/migrate-idempotency-index.mjs` — ensures the idempotency index behavior.
-- `apps/api/scripts/migrate-rider-fixed-salary.mjs` — backfills `fixedSalaryPaisa: 0` for riders missing the field.
-- `scripts/check-tokens.mjs` — checks CSS custom-property references.
-- `scripts/setup-env.mjs` — interactive env generator (on `origin/main`).
-- `setup.bat` — Windows bootstrap: env setup + install + shared package builds (on `origin/main`).
+- `apps/api/migrations/` — ordered idempotent migrations (`20261220-idempotency-index.mjs`, `20261221-rider-fixed-salary.mjs`, `20261223-clamp-store-settings.mjs`) tracked in the `migrations` collection (`pnpm --filter @fastfood/api migrations:status` / `migrations:run`).
+- `scripts/check-tokens.mjs` — checks CSS custom-property references across apps.
+- `scripts/check-size-budget.mjs` — enforces 400-line file-size budget (`pnpm check:size`).
+- `scripts/check-bundle-budgets.mjs` — enforces Vite initial bundle budgets (`<= 180 KB` customer/rider, `<= 200 KB` admin).
+- `scripts/env-check.mjs` — validates `.env.example` schemas (`pnpm env:check`).
+- `scripts/setup-env.mjs` & `setup.bat` — interactive environment generator with Chiniot defaults (`31.7200, 72.9789`) and `VITE_MAP_TILE_URL`.
 
 ## Operations runbook
 
-1. Merge/push changes to `main`.
-2. Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`.
-3. Run required DB migrations if the change touches rider salary or idempotency.
-4. Deploy the API on Render manually (`autoDeploy: false`).
-5. Verify `GET /v1/health` and `GET /v1/app-config`.
-   - `app-config` must report Chiniot coordinates `31.72`, `72.9789` and radius `15`.
-6. Redeploy customer/admin/rider static sites if frontend code changed.
-7. Smoke test:
-   - guest checkout and order placement
-   - live status updates
-   - rider delivery OTP
-   - admin manual settlement
-   - rider settlement QR preview + confirm
+See [Operations Guide](./docs/OPERATIONS.md), [Incident Runbook](./docs/RUNBOOK.md), [Testing Matrix](./docs/TESTING.md), and [Performance Guide](./docs/PERFORMANCE.md).
 
-## Repository state and gotchas
+## Current implementation notes
 
-- At document generation: local `main` was `78dd6e0`; `origin/main` was `11d5076`; local branch was behind by 5 commits.
-- Those 5 upstream commits are frontend-focused: shared `@fastfood/ui` package, UI refactors, `setup-env.mjs`, `setup.bat`, token checks, and a committed `fast-food-management-system.zip`. API source did not change between them.
-- `fast-food-management-system.zip` on `origin/main` is a generated archive, not source; avoid treating it as code.
-- Local checkout had an uncommitted change to `apps/api/scripts/migrate-rider-fixed-salary.mjs` that is effectively BOM/trailing-newline only; the content matches `HEAD`.
-- `apps/api/dist` and `packages/*/dist` are tracked. Rebuild before committing source changes that affect them.
-- `packages/utils/src/restaurant.ts` is the single source of truth for service area. Update it, tests, docs, and env comments together if the city/radius changes.
-- `scripts/setup-env.mjs` still asks for SMS/Twilio and writes stale `VITE_RESTAURANT_LAT/VITE_RESTAURANT_LNG`; current code ignores those values.
-- `RIDER_PAYOUT_PAISA` remains in `render.yaml` but is obsolete.
-- API startup enables CORS allowlist, Helmet, compression, Mongo operator sanitization, strict validation (`whitelist` + `forbidNonWhitelisted`), global exception handling, rate limiting, and shutdown hooks.
-- In production the API also binds a secondary compatibility port (`5000` when primary is `8080`, or vice versa).
-- Customer SMS login OTP was removed; rider delivery OTP was not.
-
-## Recent change history
-
-- `f32a123` — backend/deploy hardening: auth, query validation, rate limiting, Render/Docker builds.
-- `8ee1ffa`, `ef40504`, `0b19cc9` — design/token/build adjustments.
-- `a3bda59` — admin-managed fixed rider salary; removed per-delivery payout estimate.
-- `46c56a0` — admin-visible rider settlement history.
-- `2fab605` — rider settlement QR and admin scanning flow.
-- `4f18d9b` — delivery area changed to Chiniot, Punjab.
-- `d764124` — Chiniot service-area constants made authoritative in code; stale env values ignored.
-- `78dd6e0` — customer SMS OTP replaced with guest sign-in; rider delivery OTP retained.
-- Upstream-only (`origin/main`): `af8de72` setup scripts/zip, `8dcfdc3` merge, `fdccbbc` shared UI package and UI refactor, `d9f3c39`/`11d5076` UI and tsconfig fixes.
+- Shared workspace contracts live in `@fastfood/shared-types`, `@fastfood/utils`, `@fastfood/ui`, and `@fastfood/api-client` (`pnpm generate:contract` emits `contracts/openapi.json`).
+- `packages/utils/src/restaurant.ts` is the authoritative service area (`31.72, 72.9789`, `15 km` max radius); `storesettings` records are clamped cleanly via ordered migration.
+- Money math uses integer paisa end-to-end; delivery completion runs inside MongoDB transactions updating order status, rider COD balance, single-use OTP attempts, loyalty points, and durable socket/push outbox events.
+- API startup enables CORS allowlist, Helmet, compression, Mongo operator sanitization, strict validation (`whitelist` + `forbidNonWhitelisted`), global exception handling, Mongo-backed durable abuse counters, and graceful shutdown hooks.

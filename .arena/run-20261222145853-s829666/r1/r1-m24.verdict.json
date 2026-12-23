@@ -1,0 +1,19 @@
+{
+  "match": "r1-m24",
+  "scores": {
+    "a052": {"correctness": 8, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a094": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a094",
+  "reason": "a094 fully closes the double-order hole with one idempotency key per checkout attempt kept through payload edits plus a server IdempotencyRecord, while a052 still issues a new key when the payload is edited, leaving customer problem #13 partly open.",
+  "survived": [
+    "double-order hole #13 - one key per attempt, server record, resolve before retry",
+    "map tiles after launch - moved to Phase 1 with a go-live gate",
+    "promo preview contradiction - public rate-limited preview chosen",
+    "ST-05 envFilePath - explicit resolution plus a CWD test",
+    "riders/status HTTP method - corrected to POST",
+    "untrue dispatch re-derivation - repeatable dispatch-recovery sweep",
+    "unachievable IXSCAN evidence - token-prefix multikey search"
+  ],
+  "standing": {"a052": [], "a094": []}
+}

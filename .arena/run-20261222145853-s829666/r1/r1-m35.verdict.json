@@ -1,0 +1,11 @@
+{
+  "match": "r1-m35",
+  "scores": {
+    "a032": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a078": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a078",
+  "reason": "Both revised solutions fixed every attack, but a078's timeline and one-developer estimate follow from its own effort numbers and dependency order, while a032 overpacks single-developer weeks and its one-developer arithmetic contradicts its own 1.6x multiplier.",
+  "survived": ["SEC-01: unverified device could reach the live order", "CQ-08: stock release re-enabled an 86'd item", "timeline ran packages before declared dependencies", "one-developer estimate contradicted effort numbers", "pilot ran before staging and observability", "customer #10 Profile address part deferred to Phase 3", "socket naming kept the one-letter pair"],
+  "standing": {"a032": [], "a078": []}
+}

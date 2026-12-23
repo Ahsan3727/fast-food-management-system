@@ -1,0 +1,18 @@
+{
+  "match": "r1-m02",
+  "scores": {
+    "a076": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a069": {"correctness": 6, "completeness": 8, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a076",
+  "reason": "a076 commits to closing all 87 findings before launch and fixes all six attacks, while a069 still silently swallows a genuine repeat order with its payload-hash dedupe and defers IN-12 to Phase 3 while redefining 10/10 to allow open Low findings.",
+  "survived": [
+    "guest order recovery and OTP scoped to the guest session",
+    "week-6 pilot vs go-live gate contradiction resolved with an itemised waiver",
+    "#11 tracking half closed in P2-02 and OTP window corrected",
+    "silent payload-hash dedupe replaced by a 409 with confirmation",
+    "settlement-QR rotation contradiction resolved to the previous-key window",
+    "missing backend calls added to stages 4, 10 and 11"
+  ],
+  "standing": {"a076": [], "a069": []}
+}

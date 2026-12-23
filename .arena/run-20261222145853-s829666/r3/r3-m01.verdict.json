@@ -1,0 +1,19 @@
+{
+  "match": "r3-m01",
+  "scores": {
+    "a091": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a073": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a091",
+  "reason": "a091 edges it on the task's most important goal: it closes the lost-key and cross-origin duplicate-order path with a server-side active-order list plus a no-window fulfilment-hash guard (409 PENDING_ORDER otherwise) and covers every customer step's loading, empty, offline and error states, while a073 relies only on a localStorage attempt key whose loss can still produce a second COD order and canonises a non-existent fleet:locations:update event in the naming glossary it exists to make authoritative.",
+  "survived": [
+    "redefined 10/10 to excuse open Mediums",
+    "first-time guest could not get a signed quote",
+    "10-minute window left the double-order hole",
+    "trusted-device model could pre-claim a phone",
+    "glossary canonised a non-existent socket event",
+    "0 planned twice was false",
+    "C1-C8 all-fixed note was wrong"
+  ],
+  "standing": {"a091": [], "a073": []}
+}

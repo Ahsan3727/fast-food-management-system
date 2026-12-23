@@ -1,0 +1,11 @@
+{
+  "match": "r2-m08",
+  "scores": {
+    "a051": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a009": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a051",
+  "reason": "Both revised plans fixed every attack, but a051 covers every step's loading/empty/offline/error states and the rider, admin and backend flows at the depth the brief demands, with each review finding mapped to a single owning package, while a009 is tighter but thinner on those sections and has a few evidence-mapping slips (map tiles deferred to Phase 3 despite a launch-time recommendation, SLO evidence attributed to WP-2.1).",
+  "survived": ["handover OTP readable by the rider", "second order after timeout plus cart edit", "best-effort audit entries", "DELIVERY_FAILED treated as terminal", "missing per-step state coverage", "non-atomic cancel/reject refunds", "doorstep OTP persisted in the tracking cache"],
+  "standing": {"a051": [], "a009": []}
+}

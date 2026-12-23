@@ -1,0 +1,18 @@
+{
+  "match": "r1-m04",
+  "scores": {
+    "a081": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a095": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a095",
+  "reason": "Both plans are excellent and fixed every attack, but a095 covers the launch surface more fully (support/legal/on-call in go-live, a concrete staff password-recovery path, Play closed-testing), while a081 leaves the edit-after-timeout duplicate open for limited-session customers and never picks a delivery channel for staff reset.",
+  "survived": [
+    "idempotency: one key per attempt plus a blocking recovery check",
+    "settlement-QR secret moved to Phase 0 before the JWT rotation",
+    "Phase 3 packages now carry every required field",
+    "timeline reordered to match the dependency graph",
+    "Stage 3 loading/empty/offline/error states added",
+    "staff password reset given a real delivery channel"
+  ],
+  "standing": {"a081": [], "a095": []}
+}

@@ -1,0 +1,11 @@
+{
+  "match": "r2-m03",
+  "scores": {
+    "a028": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a040": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a028",
+  "reason": "Both plans fixed every attack they received, but a028's checked details hold up (its worked loyalty example matches the pricing code) while a040's P2-13 deletes POST /menu that the admin client still calls, its order search drops the FD- prefix so full order numbers stop matching, and its identity fix leaves the guest token's /users/me write routes unscoped.",
+  "survived": ["ordering-token scope", "cash discrepancy ledger/settlement", "timeline dependency order", "refresh reuse vs multi-tab", "menu substring semantics", "deliveredAt backfill", "stored restaurant coordinates"],
+  "standing": {"a028": [], "a040": []}
+}

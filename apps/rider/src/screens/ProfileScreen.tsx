@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { useRiderAuthStore } from '@/store/auth.store';
 import api from '@/lib/api';
 import { clearPushToken } from '@/lib/push';
@@ -17,6 +18,31 @@ export default function ProfileScreen() {
   const { rider, logout } = useRiderAuthStore();
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-rider-theme', 'system'));
+  const [showPwForm, setShowPwForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (newPassword.trim().length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await api.post('/auth/change-password', { currentPassword, newPassword });
+      toast.success('Password changed. Please sign in again.');
+      await api.post('/auth/logout').catch(() => {});
+      qc.clear();
+      logout();
+      navigate('/login', { replace: true });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? 'Could not change password');
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   useEffect(() => {
     persistThemeChoice('ff-rider-theme', themeChoice);
@@ -134,6 +160,57 @@ export default function ProfileScreen() {
             </div>
             <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />
           </button>
+
+          {/* Change Password (`SEC-02`) */}
+          <div style={{ borderBottom: '1px solid var(--border)' }}>
+            <button
+              type="button"
+              onClick={() => setShowPwForm((v) => !v)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                padding: '16px',
+                border: 'none',
+                background: 'none',
+                color: 'var(--text)',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Icon name="lock" size={18} style={{ color: 'var(--text-muted)' }} />
+                <span>Change Password</span>
+              </div>
+              <Icon name="right" size={16} style={{ color: 'var(--text-subtle)' }} />
+            </button>
+            {showPwForm && (
+              <form onSubmit={handleChangePassword} style={{ padding: '0 16px 16px', display: 'grid', gap: 10 }}>
+                <input
+                  type="password"
+                  className="input"
+                  placeholder="Current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  className="input"
+                  placeholder="New password (min 8 characters)"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+                <button type="submit" className="btn-primary" disabled={pwSaving}>
+                  {pwSaving ? 'Updating…' : 'Update Password'}
+                </button>
+              </form>
+            )}
+          </div>
 
           {/* 3-Choice Theme Switcher Segmented Control */}
           <div

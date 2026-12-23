@@ -24,6 +24,9 @@ describe('UsersService', () => {
       }),
     }));
     userModel.findOne = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(overrides.existing ?? null) });
+    userModel.findById = jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(overrides.existing ?? { _id: 'user-1', isSuspended: false }),
+    });
     userModel.findByIdAndUpdate = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) });
     userModel.find = jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnValue({

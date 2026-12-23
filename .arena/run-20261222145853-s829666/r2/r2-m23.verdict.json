@@ -1,0 +1,19 @@
+{
+  "match": "r2-m23",
+  "scores": {
+    "a017": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a093": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a093",
+  "reason": "a093 makes the first-order guest a fully separate principal (own sub, socket room, push token and counters) and closes all three sold-out surfaces, while a017 scopes the guest session on HTTP only and fixes just the menu-chip part of customer problem #8.",
+  "survived": [
+    "guest socket/push identity shared with the account",
+    "guest boot and post-order address save",
+    "guest orders spending the victim's COD cap and promo quota",
+    "dashboard today-summary misstated and re-planned",
+    "customer problem #8 only partly planned",
+    "QR double-tap already returns alreadySettled",
+    "Phase 3 packages missing Apps/Findings fields"
+  ],
+  "standing": {"a017": [], "a093": []}
+}

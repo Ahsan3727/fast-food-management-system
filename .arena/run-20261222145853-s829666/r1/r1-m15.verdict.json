@@ -1,0 +1,11 @@
+{
+  "match": "r1-m15",
+  "scores": {
+    "a092": {"correctness": 8, "completeness": 7, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a071": {"correctness": 8, "completeness": 8, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a071",
+  "reason": "Both fixed every attack, but a071 fully closes all 14 customer problems (including the tracking OTP window) while a092 leaves part of customer problem #11 unplanned even though it claims it closed.",
+  "survived": ["ST-11 coordinates now pinned", "#11 tracking OTP window", "#10 Clear Saved Data", "kept POST /menu", "Lighthouse time-to-first-screen", "timeline dependency order", "P1-16 evidence list"],
+  "standing": {"a092": [], "a071": []}
+}

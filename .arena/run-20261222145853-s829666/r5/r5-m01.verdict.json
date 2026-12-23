@@ -1,0 +1,19 @@
+{
+  "match": "r5-m01",
+  "scores": {
+    "a097": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a034": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a097",
+  "reason": "Both revised plans fixed every attack, but a097 is the more correct plan: its performance budgets are measured from the committed builds and its metrics are explicitly defined, while a034's ≤8 order-create round-trip target is undefined and inconsistent with its own pipeline and its 250 KB admin bundle budget sits above today's ~150 KB baseline.",
+  "survived": [
+    "JWT PREVIOUS slot vs hard-cut rotation",
+    "customer #8 search visibility and home truncation",
+    "order-create budget arithmetic",
+    "server idempotency for verified customers",
+    "checkout-session lock release on terminal orders",
+    "60 s user cache vs immediate suspension",
+    "any budget not enforced"
+  ],
+  "standing": {"a097": [], "a034": []}
+}

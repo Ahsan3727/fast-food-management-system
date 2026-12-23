@@ -49,17 +49,20 @@ export enum Platform {
 // import from this package so event strings never drift apart.
 // ============================================================
 
+export type SessionLevel = 'limited' | 'verified';
+
 export const SocketEvents = {
   // Server → Admin panel room
   ORDER_NEW: 'order:new',
   ORDER_NO_RIDER: 'order:no-rider',
 
-  // Server → Customer order room
+  // Server → Customer order / session room
   ORDER_STATUS: 'order:status',
 
-  // Server → riders:available room
+  // Server → riders:available / rider session room
   DELIVERY_REQUEST: 'delivery:request',
   DELIVERY_REQUEST_CANCELLED: 'delivery:request:cancelled',
+  DELIVERY_UNASSIGNED: 'delivery:unassigned',
 
   // Rider → Server (client emits)
   RIDER_LOCATION_EMIT: 'rider:location',
@@ -181,11 +184,15 @@ export const STATUS_META: Record<OrderStatus, StatusMeta> = {
     tone: 'rose',
     icon: 'ban',
     step: 0,
-    isActive: false,
-    customerDescription: 'Delivery could not be completed.',
+    isActive: true,
+    customerDescription: 'Delivery attempt failed — we are re-dispatching your order.',
     riderDescription: 'Delivery marked as failed.',
   },
 };
+
+export const ACTIVE_ORDER_STATUSES: readonly OrderStatus[] = (
+  Object.keys(STATUS_META) as OrderStatus[]
+).filter((status) => STATUS_META[status].isActive);
 
 export const CATEGORY_TILES = [
   '#FED7AA', // orange

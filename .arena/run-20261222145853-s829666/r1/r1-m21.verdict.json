@@ -1,0 +1,22 @@
+{
+  "match": "r1-m21",
+  "scores": {
+    "a098": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a059": {"correctness": 9, "completeness": 8, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a098",
+  "reason": "Both fixed every attack, but a098 covers the task's most important section fully with a state table for every journey step, while a059 leaves the loading/empty/offline/error states thin across most stages.",
+  "survived": [
+    "payload-scoped idempotency key (fixed with attempt-scoped key and server duplicate guard)",
+    "crash-window test impossible inside a transaction (fixed by splitting rollback and post-commit tests)",
+    "Singapore asserted for Atlas/Redis (fixed by measuring first and documenting regions)",
+    "journey steps missing loading/empty/offline/error states (fixed with per-step state tables)",
+    "journey e2e and go-live gates without owning packages (fixed with WP2-14/WP2-15 and a WP column)",
+    "advisory performance budgets (fixed with blocking k6 thresholds and Lighthouse CI)",
+    "undefined quote auth contract (fixed with public optional-bearer quote and re-quote after sign-in)"
+  ],
+  "standing": {
+    "a098": [],
+    "a059": []
+  }
+}

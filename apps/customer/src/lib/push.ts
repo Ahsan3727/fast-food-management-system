@@ -64,7 +64,7 @@ export async function initPush(): Promise<void> {
       const data = action.notification.data as Record<string, string | undefined>;
       if (data?.orderId) {
         window.dispatchEvent(
-          new CustomEvent('ff:navigate', { detail: { to: `/orders/${data.orderId}` } }),
+          new CustomEvent('ff:navigate', { detail: { to: `/orders/${data.orderId}/track` } }),
         );
       }
     });

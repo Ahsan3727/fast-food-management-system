@@ -4,10 +4,14 @@ import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { AuthTokensService } from './auth-tokens.service';
+import { AuthPasswordService } from './auth-password.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RefreshToken, RefreshTokenSchema } from './refresh-token.schema';
 import { PhoneOtp, PhoneOtpSchema } from './phone-otp.schema';
+import { DeviceTrust, DeviceTrustSchema } from './device-trust.schema';
+import { DeviceTrustService } from './device-trust.service';
 import { UsersModule } from '../users/users.module';
 
 @Module({
@@ -26,10 +30,11 @@ import { UsersModule } from '../users/users.module';
     MongooseModule.forFeature([
       { name: RefreshToken.name, schema: RefreshTokenSchema },
       { name: PhoneOtp.name, schema: PhoneOtpSchema },
+      { name: DeviceTrust.name, schema: DeviceTrustSchema },
     ]),
   ],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, AuthTokensService, AuthPasswordService, JwtStrategy, DeviceTrustService],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, AuthTokensService, AuthPasswordService, JwtModule, DeviceTrustService],
 })
 export class AuthModule {}

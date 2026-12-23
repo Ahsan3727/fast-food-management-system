@@ -1,0 +1,11 @@
+{
+  "match": "r6-m02",
+  "scores": {
+    "a035": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 8, "clarity": 10, "fatal": false},
+    "a028": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a028",
+  "reason": "Both plans fixed every attack they received, but a028 closes SEC-01 without the account-data takeover path in a035's no-provider device-trust fallback (one COD order on a new device trusts it for that phone's account) and its search and quote designs stay closer to the review's semantics, giving it higher correctness and robustness.",
+  "survived": ["2-char mid-string search", "blocklist/suspension bypass on device-scope orders", "actor-bound quote vs identity upgrade", "stored radius below 15 vs client constant", "missing loading/empty/offline/error states", "menu DTO implicit conversion", "timeline dependency order"],
+  "standing": {"a035": [], "a028": []}
+}

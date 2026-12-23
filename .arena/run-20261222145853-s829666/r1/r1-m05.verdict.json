@@ -1,0 +1,22 @@
+{
+  "match": "r1-m05",
+  "scores": {
+    "a085": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 8, "fatal": false},
+    "a038": {"correctness": 9, "completeness": 6, "specificity": 9, "robustness": 4, "clarity": 9, "fatal": false}
+  },
+  "winner": "a085",
+  "reason": "a085 fixed every attack it received (idempotency across app kill, PIN creation and recovery, quote re-check before create, per-stage UI states, timeline order, QR-secret deploy order, REJECTED board handling), while a038's customer-journey state-coverage attack still stands because the claimed 11-stage state matrix is absent from the revised solution.",
+  "survived": [
+    "Idempotency key lost on app kill (fixed: localStorage intent plus server reconciliation by intent key)",
+    "No PIN creation or recovery path (fixed: PIN lifecycle, last-order bootstrap and staff reset code)",
+    "Quote could drift from the created order (fixed: signed quoteId and 409 QUOTE_CHANGED with confirm)",
+    "Missing per-stage loading/empty/offline/error states (fixed: explicit state matrix for all stages)",
+    "Timeline started packages before their dependencies (fixed: WP-19a in week 1, WP-06 before WP-10)",
+    "Circular settlement-QR deploy order (fixed: purge, dual-verify, rotate, retire, explicitly ordered)",
+    "IN-07 REJECTED orders absent from the board (fixed: REJECTED in exceptions with refund/notify)"
+  ],
+  "standing": {
+    "a085": [],
+    "a038": ["Per-stage loading/empty/offline/error coverage: still missing for most stages (3 and 5-10); the defense's claimed 11-stage state matrix is not in the revised solution"]
+  }
+}

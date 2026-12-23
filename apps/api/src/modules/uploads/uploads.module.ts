@@ -15,6 +15,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@fastfood/shared-types';
 import { v2 as cloudinary } from 'cloudinary';
+import { detectImageMimeFromMagicBytes } from './image-magic-bytes';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
@@ -73,6 +74,11 @@ class UploadsController {
       );
     }
     if (!file) throw new BadRequestException('No file provided');
+
+    const sniffedMime = detectImageMimeFromMagicBytes(file.buffer);
+    if (!sniffedMime || !ALLOWED_IMAGE_MIME_TYPES.has(sniffedMime)) {
+      throw new BadRequestException('File contents do not match a valid JPEG, PNG, WebP, or AVIF image');
+    }
 
     const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(

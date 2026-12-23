@@ -1,0 +1,11 @@
+{
+  "match": "r1-m50",
+  "scores": {
+    "a063": {"correctness": 7, "completeness": 10, "specificity": 10, "robustness": 8, "clarity": 9, "fatal": false},
+    "a016": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 10, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "a016's plan matches the code on every claim I checked and closes all seven attacks, while a063 still instructs adding Android permissions that already exist (and background location on the customer app) and its warm round-trip budget omits the verified JWT user read.",
+  "survived": ["outbox-after-commit and round-trip count", "WP-08 unscheduled and timeline buffer", "payload-hash key replaying an old order", "limited session could read OTP or cancel", "wrong file paths", "Android permissions already present", "coverage gate on a split module"],
+  "standing": {"a063": ["round-trip budget still omits the JWT user read"], "a016": []}
+}

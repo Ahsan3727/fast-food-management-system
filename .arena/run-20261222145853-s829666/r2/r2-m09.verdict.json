@@ -1,0 +1,19 @@
+{
+  "match": "r2-m09",
+  "scores": {
+    "a097": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a031": {"correctness": 8, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a097",
+  "reason": "Both plans are complete (101/101 mapped) and resolved every attack, but a097's checkout protection is specified end-to-end (session id in the token, transactional bind, unique-index backstop, orphan sweeper) while a031 leaves the session deviceId's transport to the guard unstated and contradicts itself on the pinned radius, so a097 is the safer plan to hand to a developer.",
+  "survived": [
+    "second order created while the first is live and hidden by checkout scope",
+    "checkout scope forbade the name PATCH its own fix required",
+    "reopen-after-kill offline state with nothing persisted",
+    "bundle budgets already passed and no startup metric",
+    "week-4 staging milestone contradicted the week-8 build",
+    "tile-source replacement deferred to Phase 3",
+    "P0-03 acceptance called endpoints that do not exist"
+  ],
+  "standing": {"a097": [], "a031": []}
+}

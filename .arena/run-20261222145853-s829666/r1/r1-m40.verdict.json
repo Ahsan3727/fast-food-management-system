@@ -1,0 +1,19 @@
+{
+  "match": "r1-m40",
+  "scores": {
+    "a022": {"correctness": 7, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false},
+    "a097": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a097",
+  "reason": "Both fixed every attack they received, but a022's idempotency key is still keyed to the payload signature, so an edit after a timeout can create a second COD order - the exact case #13 names and the one a097 now closes with a persisted pending key plus a server-side payload-hash check.",
+  "survived": [
+    "idempotency key tied to the payload hash",
+    "checkout-scoped session with no mechanism",
+    "paper-green matrix for CQ-16, CQ-20, #11",
+    "P2-06 pointed at a non-existent admin screen",
+    "missing loading/empty/offline/error states",
+    "missing fields in Phase 3 packages",
+    "settlement QR described as already single-use"
+  ],
+  "standing": {"a022": [], "a097": []}
+}

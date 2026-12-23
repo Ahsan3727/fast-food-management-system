@@ -1,0 +1,11 @@
+{
+  "match": "r1-m29",
+  "scores": {
+    "a073": {"correctness": 8.5, "completeness": 9.5, "specificity": 9.5, "robustness": 9, "clarity": 9.5, "fatal": false},
+    "a067": {"correctness": 8, "completeness": 9.5, "specificity": 9.5, "robustness": 8.5, "clarity": 9.5, "fatal": false}
+  },
+  "winner": "a073",
+  "reason": "The decisive difference is order integrity: a073 binds the order to the total the customer approved (quoteId plus 409 PRICE_CHANGED) and keeps one attempt key across edits and app kills, while a067 leaves both partly open even though its matrix claims CX-13 and the one-total invariant are closed.",
+  "survived": ["replica-set integration harness", "customer-approved total binding", "P1-05/P1-06 dependency cycle", "Phase 3 package fields", "lost-response duplicate guard", "ST-08 split across packages", "CQ-15 not a compile error"],
+  "standing": {"a073": [], "a067": []}
+}

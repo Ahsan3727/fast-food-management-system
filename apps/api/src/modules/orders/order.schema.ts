@@ -9,8 +9,29 @@ export class Order {
   @Prop({ required: true, unique: true })
   orderNumber: string; // e.g. FD-1042
 
-  @Prop({ required: true })
-  customerId: string;
+  @Prop({ type: String, required: false, default: null })
+  customerId?: string | null;
+
+  @Prop()
+  placedBySessionId?: string;
+
+  @Prop()
+  contactName?: string;
+
+  @Prop()
+  contactPhone?: string;
+
+  @Prop()
+  checkoutClaimId?: string;
+
+  @Prop()
+  claimedByUserId?: string;
+
+  @Prop()
+  claimedAt?: Date;
+
+  @Prop()
+  claimedBySessionId?: string;
 
   @Prop()
   riderId?: string;
@@ -76,6 +97,42 @@ export class Order {
   cashDiscrepancyPaisa: number;
 
   @Prop()
+  cashCollectedPaisa?: number;
+
+  @Prop()
+  cashOverPaisa?: number;
+
+  @Prop({ type: Object })
+  cashException?: {
+    expectedPaisa: number;
+    offeredPaisa: number;
+    discrepancyPaisa: number;
+    reason: string;
+    reportedBy: string;
+    reportedAt: Date;
+    status: 'open' | 'resolved';
+    resolution?: 'accept_shortage' | 'charge_rider' | 'customer_receivable' | 'reverse_cash';
+    resolvedBy?: string;
+    resolvedAt?: Date;
+    resolutionNote?: string;
+  };
+
+  @Prop({ default: false })
+  promoConsumed?: boolean;
+
+  @Prop()
+  deliveredAt?: Date;
+
+  @Prop({ type: Object })
+  dispatch?: {
+    lastOfferAt?: Date;
+    offerExpiresAt?: Date;
+    attemptCount: number;
+    lastUnassignedAt?: Date;
+    unassignedReason?: string;
+  };
+
+  @Prop()
   adminOverrideBy?: string;
 
   @Prop()
@@ -125,10 +182,18 @@ export class Order {
 export const OrderSchema = SchemaFactory.createForClass(Order);
 
 OrderSchema.index({ customerId: 1, createdAt: -1 });
+OrderSchema.index({ placedBySessionId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ contactPhone: 1, createdAt: -1 });
+OrderSchema.index({ claimedByUserId: 1, createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
+OrderSchema.index({ status: 1, deliveredAt: 1 });
 OrderSchema.index({ riderId: 1, status: 1 });
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index(
-  { customerId: 1, idempotencyKey: 1 },
+  { checkoutClaimId: 1 },
+  { unique: true, partialFilterExpression: { checkoutClaimId: { $exists: true } } },
+);
+OrderSchema.index(
+  { placedBySessionId: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $exists: true } } },
 );

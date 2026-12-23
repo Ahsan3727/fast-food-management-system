@@ -1,20 +1,18 @@
-# Render deployment configuration
+# Render deployment configuration (Production)
 # Full FastFood Platform (API + Customer + Admin + Rider)
+# Co-locate MongoDB Atlas and Redis in the same region as the API (D-2).
 services:
   # ─── NestJS Backend API ───────────────────────
   - type: web
     name: fast-food-management-system
     runtime: node
     region: singapore
-    # Free instances sleep and drop websockets. Use "starter" for real traffic.
-    plan: free
-    # Build from the repo root so the shared workspace packages are compiled
-    # before the API. Previously this relied on committed dist/ artefacts.
+    # Always-on paid instance to eliminate idle sleep and socket disconnects (PF-01).
+    plan: starter
     rootDir: .
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/api build
-    startCommand: node apps/api/dist/main.js
+    startCommand: node apps/api/migrations/run.mjs && node apps/api/dist/main.js
     healthCheckPath: /v1/health
-    # Deploy from the dashboard only after CI is green; do not ship every push.
     autoDeploy: false
 
     envVars:
@@ -35,6 +33,12 @@ services:
       - key: JWT_REFRESH_SECRET
         sync: false
 
+      - key: SETTLEMENT_QR_SECRET
+        sync: false
+
+      - key: OTP_PEPPER_SECRET
+        sync: false
+
       - key: REDIS_URL
         sync: false
 
@@ -50,6 +54,9 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
 
+      - key: SENTRY_DSN
+        sync: false
+
       # ── Non-secret config ──
       - key: JWT_EXPIRES_IN
         value: 15m
@@ -57,7 +64,12 @@ services:
       - key: JWT_REFRESH_EXPIRES_IN
         value: 7d
 
-      # Exact origins only. Wildcards are ignored in production by the API.
+      - key: CUSTOMER_OTP_MODE
+        value: returning_only
+
+      - key: ORDERING_PAUSED
+        value: "false"
+
       - key: CORS_ORIGINS
         value: https://fastfood-customer.onrender.com,https://fastfood-admin.onrender.com,https://fastfood-rider.onrender.com,http://localhost:5173,http://localhost:5174,http://localhost:5175,https://localhost
 
@@ -86,15 +98,28 @@ services:
       - key: MAX_DELIVERY_RADIUS_KM
         value: "15"
 
-      # Optional SMS/WhatsApp OTP provider secrets (add in Render dashboard to enable OTP):
-      # TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM, SMS_WEBHOOK_URL, OTP_REQUIRED
-
   # ─── Customer App (Static Site) ───────────────
   - type: static
     name: fastfood-customer
     rootDir: .
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/customer build
     staticPublishPath: apps/customer/dist
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://fast-food-management-system.onrender.com wss://fast-food-management-system.onrender.com https://api.maptiler.com https://tiles.stadiamaps.com; font-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'none'"
     routes:
       - type: rewrite
         source: /*
@@ -104,6 +129,10 @@ services:
         value: https://fast-food-management-system.onrender.com
       - key: VITE_SOCKET_URL
         value: https://fast-food-management-system.onrender.com
+      - key: VITE_MAP_TILE_URL
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false
 
   # ─── Admin Dashboard (Static Site) ────────────
   - type: static
@@ -111,6 +140,22 @@ services:
     rootDir: .
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/admin build
     staticPublishPath: apps/admin/dist
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://fast-food-management-system.onrender.com wss://fast-food-management-system.onrender.com https://api.maptiler.com https://tiles.stadiamaps.com; font-src 'self' data:; frame-ancestors 'none'"
     routes:
       - type: rewrite
         source: /*
@@ -120,6 +165,8 @@ services:
         value: https://fast-food-management-system.onrender.com
       - key: VITE_SOCKET_URL
         value: https://fast-food-management-system.onrender.com
+      - key: VITE_SENTRY_DSN
+        sync: false
 
   # ─── Rider App (Static Site) ──────────────────
   - type: static
@@ -127,6 +174,22 @@ services:
     rootDir: .
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/rider build
     staticPublishPath: apps/rider/dist
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://fast-food-management-system.onrender.com wss://fast-food-management-system.onrender.com https://api.maptiler.com https://tiles.stadiamaps.com; font-src 'self' data:; frame-ancestors 'none'"
     routes:
       - type: rewrite
         source: /*
@@ -136,3 +199,7 @@ services:
         value: https://fast-food-management-system.onrender.com
       - key: VITE_SOCKET_URL
         value: https://fast-food-management-system.onrender.com
+      - key: VITE_MAP_TILE_URL
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false

@@ -1,0 +1,22 @@
+{
+  "match": "r2-m01",
+  "scores": {
+    "a016": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a094": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a016",
+  "reason": "Both fixed every attack, but a016 meets the rider/admin-flow requirement at the same per-state depth as the customer journey (R0-R8, A1-A8) and reconciles the already-fixed items, while a094's rider/admin section is thinner and it has no supervised pilot before public launch.",
+  "survived": [
+    "limited session was a write-capable takeover (now a deny-by-default assurance guard with a write-path test matrix)",
+    "sessionStorage idempotency died with the app (now localStorage plus server reconciliation before Place Order)",
+    "own score table stopped at 9.5 while Phase 3 closed nothing (now Phase 2 is the 10/10 gate)",
+    "rider/admin flows lacked the customer-level detail (rewritten as R0-R8 and A1-A8 with states and acceptance)",
+    "OTP card hidden at pickup (now kept through PICKED_UP until DELIVERED)",
+    "Phase 1 gate declared before WP-25..30 were scheduled (moved into weeks 7-9)",
+    "circular go-live checklist (split into pre-pilot 10A and public-launch 10B)"
+  ],
+  "standing": {
+    "a016": [],
+    "a094": []
+  }
+}

@@ -11,213 +11,105 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Ip,
+  Optional,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { OrdersService } from './orders.service';
+import { OrderRecoveryService } from './order-recovery.service';
+import { ReconciliationService } from './reconciliation.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { SessionScopeGuard } from '../../common/guards/session-scope.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { MAX_LINE_QTY, OrderStatus, Role } from '@fastfood/shared-types';
+import { Public } from '../auth/decorators/public.decorator';
+import { AllowLimited } from '../auth/decorators/allow-limited.decorator';
+import { Role } from '@fastfood/shared-types';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import {
-  IsString,
-  IsOptional,
-  IsArray,
-  IsMongoId,
-  IsInt,
-  Min,
-  Max,
-  MaxLength,
-  MinLength,
-  IsLatitude,
-  IsLongitude,
-  IsIn,
-  ArrayMinSize,
-  ArrayMaxSize,
-  ValidateNested,
-  IsEnum,
-  Length,
-} from 'class-validator';
-import { Type } from 'class-transformer';
+  AdminCorrectPhoneDto,
+  AdminDeliverOverrideDto,
+  AnalyticsQueryDto,
+  AssignRiderDto,
+  CancelDto,
+  CashExceptionDto,
+  CreateOrderDto,
+  DeliverDto,
+  ListOrdersQueryDto,
+  MyOrdersQueryDto,
+  QuoteOrderDto,
+  RateOrderDto,
+  RecoverRequestDto,
+  RecoverVerifyDto,
+  ResolveCashExceptionDto,
+  TransitionDto,
+  UnassignRiderDto,
+} from './orders.dto';
 
-export class OrderItemDto {
-  @IsMongoId()
-  menuItemId: string;
+export { CreateOrderDto, QuoteOrderDto, DeliveryAddressDto, OrderItemDto, PaymentDto } from './orders.dto';
 
-  @IsInt()
-  @Min(1)
-  @Max(MAX_LINE_QTY)
-  quantity: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  sizeLabel?: string;
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(10)
-  @IsString({ each: true })
-  addOns?: string[];
-}
-
-export class DeliveryAddressDto {
-  @IsLatitude()
-  lat: number;
-
-  @IsLongitude()
-  lng: number;
-
-  @IsString()
-  @MinLength(3)
-  @MaxLength(200)
-  addressLine: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  landmark?: string;
-}
-
-export class PaymentDto {
-  @IsIn(['cod'])
-  method: string;
-}
-
-export class CreateOrderDto {
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(50)
-  @ValidateNested({ each: true })
-  @Type(() => OrderItemDto)
-  items: OrderItemDto[];
-
-  @ValidateNested()
-  @Type(() => DeliveryAddressDto)
-  deliveryAddress: DeliveryAddressDto;
-
-  @ValidateNested()
-  @Type(() => PaymentDto)
-  payment: PaymentDto;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  notes?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
-  promoCode?: string;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  redeemPoints?: number;
-}
-
-class TransitionDto {
-  @IsEnum(OrderStatus) status: OrderStatus;
-  @IsOptional() @IsString() @MaxLength(300) note?: string;
-  @IsOptional() @IsString() @MaxLength(300) reason?: string;
-}
-
-class DeliverDto {
-  @IsString() @Length(6, 6) otp: string;
-  @IsInt() @Min(0) cashCollectedPaisa: number;
-}
-
-class AdminDeliverOverrideDto {
-  @IsInt() @Min(0) cashCollectedPaisa: number;
-  @IsOptional() @IsString() @MaxLength(300) note?: string;
-}
-
-class AssignRiderDto {
-  @IsMongoId() riderId: string;
-}
-
-class UnassignRiderDto {
-  @IsOptional() @IsString() @MaxLength(300) reason?: string;
-}
-
-class CancelDto {
-  @IsString() @MinLength(2) @MaxLength(300) reason: string;
-}
-
-class RateOrderDto {
-  @IsInt() @Min(1) @Max(5) foodRating: number;
-  @IsOptional() @IsInt() @Min(1) @Max(5) riderRating?: number;
-  @IsOptional() @IsString() @MaxLength(400) comment?: string;
-}
-
-class PaginationQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
-}
-
-class ListOrdersQueryDto extends PaginationQueryDto {
-  @IsOptional() @IsEnum(OrderStatus) status?: OrderStatus;
-  @IsOptional() @IsString() @MaxLength(60) search?: string;
-}
-
-class AnalyticsQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(365) days?: number;
-}
-
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, SessionScopeGuard)
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    @Optional() private readonly recoveryService?: OrderRecoveryService,
+    @Optional() private readonly reconciliationService?: ReconciliationService,
+  ) {}
 
-  // ── Customer: place order ─────────────────────────────
+  @Post('recover/request')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ short: { limit: 5, ttl: 60_000 }, medium: { limit: 20, ttl: 3_600_000 } })
+  requestRecovery(@Body() dto: RecoverRequestDto, @Ip() ip: string) {
+    return this.recoveryService?.requestRecovery(dto.phone, dto.orderNumber, ip);
+  }
+
+  @Post('recover/verify')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ short: { limit: 8, ttl: 60_000 }, medium: { limit: 30, ttl: 3_600_000 } })
+  verifyRecovery(@Body() dto: RecoverVerifyDto) {
+    return this.recoveryService?.verifyRecovery(dto.phone, dto.orderNumber, dto.code, {
+      sessionId: dto.sessionId,
+      deviceId: dto.deviceId,
+      platform: dto.platform,
+    });
+  }
+
+  @Post('quote')
+  @AllowLimited()
+  @HttpCode(HttpStatus.OK)
+  quoteOrder(@Request() req: { user: AuthenticatedUser }, @Body() dto: QuoteOrderDto) {
+    return this.ordersService.quote(req.user, dto);
+  }
+
   @Post()
+  @AllowLimited()
   @Throttle({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } })
   @HttpCode(HttpStatus.CREATED)
   createOrder(
-    @Request() req: any,
+    @Request() req: { user: AuthenticatedUser },
     @Body() dto: CreateOrderDto,
+    @Ip() ip: string,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.ordersService.create(req.user.sub, { ...dto, idempotencyKey });
+    return this.ordersService.create(req.user, { ...dto, idempotencyKey }, ip);
   }
 
-  // ── Customer: list my orders ──────────────────────────
   @Get('my')
-  listMyOrders(@Request() req: any, @Query() query: PaginationQueryDto) {
-    return this.ordersService.listForCustomer(req.user.sub, query.page ?? 1, query.limit ?? 20);
-  }
-
-  // ── Customer: get delivery OTP (returns JSON { otp }) ─
-  @Get(':id/otp')
-  async getOtp(@Request() req: any, @Param('id') id: string) {
-    const otp = await this.ordersService.getOtpForCustomer(id, req.user.sub);
-    return { otp };
-  }
-
-  // ── Tracking snapshot + cached rider GPS ──────────────
-  @Get(':id/tracking')
-  getTracking(@Request() req: any, @Param('id') id: string) {
-    return this.ordersService.getTrackingSnapshot(id, req.user.sub, req.user.role as Role);
-  }
-
-  // ── Customer: cancel ──────────────────────────────────
-  @Post(':id/cancel')
-  cancelOrder(@Request() req: any, @Param('id') id: string, @Body() dto: CancelDto) {
-    return this.ordersService.cancel(id, req.user.sub, dto.reason);
-  }
-
-  // ── Customer: rate delivered order ────────────────────
-  @Post(':id/rate')
-  rateOrder(@Request() req: any, @Param('id') id: string, @Body() dto: RateOrderDto) {
-    return this.ordersService.rateOrder(
-      id,
-      req.user.sub,
-      dto.foodRating,
-      dto.riderRating,
-      dto.comment,
+  @AllowLimited()
+  listMyOrders(@Request() req: { user: AuthenticatedUser }, @Query() query: MyOrdersQueryDto) {
+    return this.ordersService.listForCustomer(
+      req.user,
+      query.page ?? 1,
+      query.limit ?? 20,
+      query.status,
     );
   }
 
-  // ── Rider: available orders ───────────────────────────
   @Get('available')
   @UseGuards(RolesGuard)
   @Roles(Role.RIDER)
@@ -225,15 +117,6 @@ export class OrdersController {
     return this.ordersService.getAvailableOrders();
   }
 
-  // ── Rider: accept (atomic) ────────────────────────────
-  @Post(':id/accept')
-  @UseGuards(RolesGuard)
-  @Roles(Role.RIDER)
-  acceptOrder(@Request() req: any, @Param('id') id: string) {
-    return this.ordersService.riderAccept(id, req.user.sub);
-  }
-
-  // ── Rider: active order ───────────────────────────────
   @Get('rider/active')
   @UseGuards(RolesGuard)
   @Roles(Role.RIDER)
@@ -241,7 +124,112 @@ export class OrdersController {
     return this.ordersService.getRiderActiveOrder(req.user.sub);
   }
 
-  // ── Rider: deliver with OTP ───────────────────────────
+  @Get('active')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  getActiveOrders() {
+    return this.ordersService.getActiveOrders();
+  }
+
+  @Get('today-summary')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  getTodaySummary() {
+    return this.ordersService.getTodaySummary();
+  }
+
+  @Get('analytics')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  getAnalytics(@Query() query: AnalyticsQueryDto) {
+    return this.ordersService.getAnalytics(query.days ?? 30);
+  }
+
+  @Get('analytics/csv')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  async getAnalyticsCsv(@Query() query: AnalyticsQueryDto, @Res() res: Response) {
+    const csv = await this.ordersService.exportAnalyticsCsv(query.days ?? 30);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="sales-analytics.csv"');
+    res.send(csv);
+  }
+
+  @Get('reconciliation')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  getReconciliation(@Query() query: AnalyticsQueryDto) {
+    return this.reconciliationService?.getSummary(query.days ?? 7);
+  }
+
+  @Get()
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  listAll(@Query() query: ListOrdersQueryDto) {
+    return this.ordersService.listAll(
+      query.status,
+      query.page ?? 1,
+      query.limit ?? 50,
+      query.search,
+    );
+  }
+
+  @Get(':id/otp')
+  @AllowLimited({ ownOrderOnly: true })
+  async getOtp(@Request() req: { user: AuthenticatedUser }, @Param('id') id: string) {
+    const otp = await this.ordersService.getOtpForCustomer(id, req.user);
+    return { otp };
+  }
+
+  @Get(':id/tracking')
+  @AllowLimited({ ownOrderOnly: true })
+  getTracking(@Request() req: { user: AuthenticatedUser }, @Param('id') id: string) {
+    return this.ordersService.getTrackingSnapshot(id, req.user, req.user.role as Role);
+  }
+
+  @Post(':id/cancel')
+  @AllowLimited({ ownOrderOnly: true })
+  cancelOrder(
+    @Request() req: { user: AuthenticatedUser },
+    @Param('id') id: string,
+    @Body() dto: CancelDto,
+  ) {
+    return this.ordersService.cancel(id, req.user, dto.reason);
+  }
+
+  @Post(':id/rate')
+  @AllowLimited({ ownOrderOnly: true })
+  rateOrder(
+    @Request() req: { user: AuthenticatedUser },
+    @Param('id') id: string,
+    @Body() dto: RateOrderDto,
+  ) {
+    return this.ordersService.rateOrder(id, req.user, dto.foodRating, dto.riderRating, dto.comment);
+  }
+
+  @Post(':id/claim')
+  claimOrder(@Request() req: { user: AuthenticatedUser }, @Param('id') id: string) {
+    return this.recoveryService?.claimOrder(id, req.user);
+  }
+
+  @Patch(':id/admin-contact-phone')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  adminCorrectPhone(
+    @Request() req: { user: AuthenticatedUser },
+    @Param('id') id: string,
+    @Body() dto: AdminCorrectPhoneDto,
+  ) {
+    return this.recoveryService?.adminCorrectPhone(id, dto.phone, req.user.userId);
+  }
+
+  @Post(':id/accept')
+  @UseGuards(RolesGuard)
+  @Roles(Role.RIDER)
+  acceptOrder(@Request() req: any, @Param('id') id: string) {
+    return this.ordersService.riderAccept(id, req.user.sub);
+  }
+
   @Post(':id/deliver')
   @UseGuards(RolesGuard)
   @Throttle({ short: { limit: 10, ttl: 60_000 }, medium: { limit: 60, ttl: 3_600_000 } })
@@ -250,7 +238,24 @@ export class OrdersController {
     return this.ordersService.verifyOtpAndDeliver(id, req.user.sub, dto.otp, dto.cashCollectedPaisa);
   }
 
-  // ── Admin / Staff: assign / unassign / override ───────
+  @Post(':id/cash-exception')
+  @UseGuards(RolesGuard)
+  @Roles(Role.RIDER)
+  reportCashException(@Request() req: any, @Param('id') id: string, @Body() dto: CashExceptionDto) {
+    return this.ordersService.reportCashException(id, req.user.sub, dto.offeredPaisa, dto.reason);
+  }
+
+  @Post(':id/admin-resolve-cash-exception')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  resolveCashException(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() dto: ResolveCashExceptionDto,
+  ) {
+    return this.ordersService.adminResolveCashException(id, req.user.sub, dto.resolution, dto.note);
+  }
+
   @Post(':id/assign-rider')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF)
@@ -268,55 +273,24 @@ export class OrdersController {
   @Post(':id/admin-deliver-override')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  adminDeliverOverride(@Request() req: any, @Param('id') id: string, @Body() dto: AdminDeliverOverrideDto) {
+  adminDeliverOverride(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() dto: AdminDeliverOverrideDto,
+  ) {
     return this.ordersService.adminDeliverOverride(id, req.user.sub, dto.cashCollectedPaisa, dto.note);
   }
 
-  // ── Admin / Staff: all orders & today summary ─────────
-  @Get()
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.STAFF)
-  listAll(@Query() query: ListOrdersQueryDto) {
-    return this.ordersService.listAll(
-      query.status,
-      query.page ?? 1,
-      query.limit ?? 50,
-      query.search,
-    );
-  }
-
-  @Get('today-summary')
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.STAFF)
-  getTodaySummary() {
-    return this.ordersService.getTodaySummary();
-  }
-
-  // ── Admin / Staff: transition status ─────────────────
   @Patch(':id/status')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.STAFF, Role.RIDER)
   transition(@Request() req: any, @Param('id') id: string, @Body() dto: TransitionDto) {
-    return this.ordersService.transition(
-      id,
-      dto.status,
-      req.user.sub,
-      req.user.role as Role,
-      dto.note ?? dto.reason,
-    );
+    return this.ordersService.transition(id, dto.status, req.user.sub, req.user.role as Role, dto.note ?? dto.reason);
   }
 
-  // ── Admin / Staff: analytics summary ─────────────────
-  @Get('analytics')
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.STAFF)
-  getAnalytics(@Query() query: AnalyticsQueryDto) {
-    return this.ordersService.getAnalytics(query.days ?? 30);
-  }
-
-  // ── Any authenticated: get by ID ──────────────────────
   @Get(':id')
-  getById(@Request() req: any, @Param('id') id: string) {
-    return this.ordersService.getById(id, req.user.sub, req.user.role as Role);
+  @AllowLimited({ ownOrderOnly: true })
+  getById(@Request() req: { user: AuthenticatedUser }, @Param('id') id: string) {
+    return this.ordersService.getById(id, req.user, req.user.role as Role);
   }
 }

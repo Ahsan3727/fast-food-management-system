@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import { formatMoneyCompact } from '@fastfood/utils';
 import type { MenuItem } from './menu.types';
 import {
-  findMatch, matchesQuery, minDisplayPrice, normalizeQuery, secondaryLine, showFrom,
+  findMatch, isSoldOut, matchesQuery, minDisplayPrice, normalizeQuery, secondaryLine, showFrom,
 } from './menu.utils';
 import { AddButton } from './AddButton';
 import styles from '../MenuScreen.module.css';
@@ -54,7 +54,7 @@ interface RowProps {
 /** One board row: a main button (opens the sheet) and the 44px add control. */
 export const MenuRow = memo(function MenuRow({ item, handlers }: RowProps) {
   const { searchQ, cartCounts, showThumb, onAdd, onTap } = handlers;
-  const soldOut   = !item.isAvailable;
+  const soldOut   = isSoldOut(item);
   const searching = normalizeQuery(searchQ) !== '';
   const dim       = searching && !matchesQuery(item, searchQ);
   const secondary = secondaryLine(item);

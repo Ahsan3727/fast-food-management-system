@@ -1,0 +1,19 @@
+{
+  "match": "r1-m42",
+  "scores": {
+    "a008": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a044": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a044",
+  "reason": "Both plans are complete and every attack was fixed, leaving identical totals; a044 is the one I would hand over because it is grounded in the current code (an explicit already-fixed reconciliation) and sequences the risky refactors before the launch gate, while a008 still re-plans the already-implemented rider-room sync and packs required refactors into the go-live week.",
+  "survived": [
+    "guest session not order-scoped",
+    "no deliveredAt backfill",
+    "WP-26/WP-34 dependency cycle and timeline inversions",
+    "memory-server cannot run transactions",
+    "rider presence claim already fixed",
+    "atomic claim status filter wrong",
+    "vehicleInfo decision left open"
+  ],
+  "standing": {"a008": [], "a044": []}
+}

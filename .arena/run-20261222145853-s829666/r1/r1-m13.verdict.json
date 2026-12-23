@@ -1,0 +1,19 @@
+{
+  "match": "r1-m13",
+  "scores": {
+    "a058": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a086": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a086",
+  "reason": "a086 is stronger on the task's most important goal: it makes duplicate orders impossible across tabs and app restarts with a server-persisted key plus localStorage and owns order-create atomicity in WP-44 with crash injection, while a058 keeps its idempotency key in per-tab sessionStorage, leaves the guest-profile leak only loosely specified, and has no package for order-create crash safety.",
+  "survived": [
+    "guest profile leaked loyalty and saved addresses",
+    "per-tab 10-minute idempotency key",
+    "order-create transaction owned by no package",
+    "checkout total computed only in the browser",
+    "5-minute recovery promised from a nightly job",
+    "missing loading/offline/error states in the journey",
+    "no container image scan for SEC-10"
+  ],
+  "standing": {"a058": [], "a086": []}
+}

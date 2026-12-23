@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties, type TouchEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import type { Category, MenuItem } from './menu.types';
-import { countMatches, matchesQuery, normalizeQuery, secondaryLine } from './menu.utils';
+import { countMatches, isSoldOut, matchesQuery, normalizeQuery, secondaryLine } from './menu.utils';
 import { AddButton } from './AddButton';
 import { CatIcon } from './CatBlock';
 import { Highlight, Thumb, priceLabel, type ItemHandlers } from './MenuRow';
@@ -9,7 +9,7 @@ import styles from '../MenuScreen.module.css';
 
 function FocusCell({ item, handlers }: { item: MenuItem; handlers: ItemHandlers }) {
   const { searchQ, cartCounts, onAdd, onTap } = handlers;
-  const soldOut   = !item.isAvailable;
+  const soldOut   = isSoldOut(item);
   const secondary = secondaryLine(item);
   const searching = normalizeQuery(searchQ) !== '';
   const dim = searching && !matchesQuery(item, searchQ);

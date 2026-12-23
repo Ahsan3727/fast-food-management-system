@@ -1,0 +1,19 @@
+{
+  "match": "r2-m10",
+  "scores": {
+    "a024": {"correctness": 8, "completeness": 8, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false},
+    "a079": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a079",
+  "reason": "Both revised plans fixed all seven attacks, but a079's numbers hold together (an explicit 3+2+6 = 11 round-trip budget with per-segment counts) and it covers the required time-to-first-screen and on-device evidence, while a024 claims an unmeetable '≤ 6 DB round trips' target for an order whose own design needs six transaction writes plus several reads, and has no first-screen budget.",
+  "survived": [
+    "PIN/device bootstrap unguarded - explicit OTP/PIN guards, guest 403 and tests added",
+    "Restore drill and load test before staging existed - staging moved to week 2 with dependency edges",
+    "≤ 12 round-trip budget did not add up - now 3+2+6 = 11 with per-segment counts",
+    "Rider delivery retry and offline rating draft in no package - now WP-12 and WP-15",
+    "Section 4 happy-path only - non-happy states added for settlement QR, settings and promos",
+    "No time-to-first-screen budget - first-screen mark, budget and Playwright gate added",
+    "On-device p95 had no producer - throttled mobile checkout trace added to WP-22"
+  ],
+  "standing": {"a024": [], "a079": []}
+}

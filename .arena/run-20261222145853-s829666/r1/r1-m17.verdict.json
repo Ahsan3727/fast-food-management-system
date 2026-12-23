@@ -1,0 +1,19 @@
+{
+  "match": "r1-m17",
+  "scores": {
+    "a096": {"correctness": 8, "completeness": 8, "specificity": 10, "robustness": 8, "clarity": 9, "fatal": false},
+    "a024": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a024",
+  "reason": "a024 maps every finding to a work package that actually exists and resolved all seven attacks, while a096's matrix and 10/10 evidence send SEC-11 to P1-11, a package its own plan (30 defined, 31 referenced) never defines.",
+  "survived": [
+    "ST-11: centre now removed from the DTO and pinned to the Chiniot constants",
+    "anonymous server quote before identity, with promo validation inside it",
+    "durable idempotency intent in localStorage plus by-key order recovery",
+    "Play 14-day closed-testing gate added to timeline and go-live checklist",
+    "evidence-to-package mapping added; EVIDENCE.md and the coverage script owned by WP-1.13",
+    "OTP setting reduced to one stored source of truth with a provider guard",
+    "Phase 3 acceptance criteria and tests correctly rebutted as already present"
+  ],
+  "standing": {"a096": [], "a024": []}
+}

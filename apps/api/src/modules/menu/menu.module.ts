@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Category, CategorySchema, MenuItem, MenuItemSchema } from './menu.schema';
 import { MenuService } from './menu.service';
+import { MenuInventoryService } from './menu-inventory.service';
 import { MenuController } from './menu.controller';
 
 @Module({
@@ -11,8 +12,8 @@ import { MenuController } from './menu.controller';
       { name: MenuItem.name, schema: MenuItemSchema },
     ]),
   ],
-  providers: [MenuService],
+  providers: [MenuService, MenuInventoryService],
   controllers: [MenuController],
-  exports: [MenuService],
+  exports: [MenuService, MenuInventoryService],
 })
 export class MenuModule {}

@@ -29,8 +29,11 @@ export class StoreSettings {
   @Prop({ default: RESTAURANT_LNG })
   restaurantLng: number;
 
-  @Prop({ default: MAX_DELIVERY_RADIUS_KM, min: 1, max: 100 })
+  @Prop({ default: MAX_DELIVERY_RADIUS_KM, min: 1, max: 15 })
   maxDeliveryRadiusKm: number;
+
+  @Prop({ default: false })
+  otpVerificationRequired: boolean;
 
   @Prop({ default: 10000, min: 0 })
   deliveryFeePaisa: number;

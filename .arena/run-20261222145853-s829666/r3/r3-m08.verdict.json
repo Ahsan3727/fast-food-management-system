@@ -1,0 +1,19 @@
+{
+  "match": "r3-m08",
+  "scores": {
+    "a061": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a098": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a098",
+  "reason": "Both fixed every attack they received, but a098's server-side cross-device duplicate guard actually keeps the never-charged-twice promise that a061's browser-scoped key cannot, and a098 closes all 87 findings inside launch scope.",
+  "survived": [
+    "crash-window test contradicted the transaction design",
+    "90% coverage gate went stale after the module split",
+    "duplicate-order guard limited to one browser and 120 s",
+    "cash shortfall could never be cleared from the rider ledger",
+    "CQ-23 had two owners that disagreed",
+    "15-minute RPO claimed while weaker backups were accepted",
+    "terms, refund policy and support number had no work package"
+  ],
+  "standing": {"a061": [], "a098": []}
+}

@@ -1,0 +1,19 @@
+{
+  "match": "r2-m06",
+  "scores": {
+    "a082": {"correctness": 9, "completeness": 9, "specificity": 9, "robustness": 7, "clarity": 9, "fatal": false},
+    "a004": {"correctness": 9, "completeness": 10, "specificity": 9, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a004",
+  "reason": "a004 closes all seven attacks - including the FATAL session-scope hole - with a deny-by-default guard and an explicit form-payload fix, while a082's ST-11 fix would break the admin settings save because the form still submits the coordinates it removes from the DTO.",
+  "survived": [
+    "verified-session scope guard (FATAL)",
+    "idempotency key never expiring",
+    "rider cash-shortfall ledger",
+    "WP-15/WP-20 circular dependency",
+    "timeline contradicting its own dependencies",
+    "admin form still sending restaurant coordinates",
+    "device trust depending on the refresh-token family"
+  ],
+  "standing": {"a082": [], "a004": []}
+}

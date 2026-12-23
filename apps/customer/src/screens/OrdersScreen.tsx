@@ -1,32 +1,63 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
-import { formatMoneyCompact, timeAgo } from '@fastfood/utils';
 import { STATUS_META, OrderStatus } from '@fastfood/shared-types';
 import AppNav from '@/components/AppNav';
-import { StatusBadge } from '@/components/StatusBadge';
 import { Icon } from '@/components/Icon';
 import { SkeletonRow } from '@/components/Skeleton';
 import { QK } from '@/api/queryKeys';
 import { useAuthStore } from '@/store/auth.store';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { GuestSignInModal } from '@/components/GuestSignInModal';
+import { RecoverOrderModal } from '@/components/RecoverOrderModal';
+import { OrderListCard } from '@/components/OrderListCard';
+
+const PAGE_SIZE = 50;
 
 export default function OrdersScreen() {
   const navigate = useNavigate();
   const [segment, setSegment] = useState<'active' | 'past'>('active');
-  const [limit, setLimit] = useState(20);
+  const [page, setPage] = useState(1);
+  const [extraOrders, setExtraOrders] = useState<any[]>([]);
+  const [hasMorePages, setHasMorePages] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [showGuestModal, setShowGuestModal] = useState(false);
+  const [showRecoverModal, setShowRecoverModal] = useState(false);
   const { isAuthenticated, customerName, customerPhone } = useAuthStore();
 
-  const { data: orders = [], isLoading, isError, refetch } = useQuery<any[]>({
-    queryKey: [...QK.myOrders, limit],
-    queryFn: () => api.get(`/orders/my?page=1&limit=${limit}`).then(r => r.data),
+  const { data: firstPage = [], isLoading, isError, refetch } = useQuery<any[]>({
+    queryKey: QK.myOrders,
+    queryFn: () => api.get(`/orders/my?page=1&limit=${PAGE_SIZE}`).then((r) => r.data),
     enabled: isAuthenticated,
     refetchInterval: 10_000,
   });
+
+  useEffect(() => {
+    setHasMorePages(firstPage.length >= PAGE_SIZE || extraOrders.length > 0);
+  }, [firstPage.length, extraOrders.length]);
+
+  const loadNextPage = async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const { data: rows } = await api.get<any[]>(`/orders/my?page=${nextPage}&limit=${PAGE_SIZE}`);
+      if (Array.isArray(rows) && rows.length > 0) {
+        setExtraOrders((prev) => {
+          const seen = new Set([...firstPage, ...prev].map((o) => o._id));
+          return [...prev, ...rows.filter((r) => !seen.has(r._id))];
+        });
+        setPage(nextPage);
+      }
+      setHasMorePages(Array.isArray(rows) && rows.length >= PAGE_SIZE);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const orders = [...firstPage, ...extraOrders];
 
   const q = searchQ.trim().toLowerCase();
   const filteredOrders = q
@@ -60,9 +91,27 @@ export default function OrdersScreen() {
       <ConnectionBanner />
 
       <div className="app-container" style={{ flex: 1, overflowY: 'auto', paddingBottom: 100 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 12px', color: 'var(--text)' }}>
-          My Orders
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 12px', gap: 10 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+            My Orders
+          </h1>
+          <button
+            type="button"
+            onClick={() => setShowRecoverModal(true)}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 10,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text)',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Find my order
+          </button>
+        </div>
 
         {isAuthenticated && orders.length > 0 && (
           <div style={{ position: 'relative', marginBottom: 12 }}>
@@ -151,84 +200,19 @@ export default function OrdersScreen() {
           </div>
         ) : displayedOrders.length > 0 ? (
           <div style={{ display: 'grid', gap: 12 }}>
-            {displayedOrders.map(order => {
-              const isActive = STATUS_META[order.status as OrderStatus]?.isActive;
-              return (
-                <div
-                  key={order._id}
-                  onClick={() => navigate(`/orders/${order._id}`)}
-                  className="pressable"
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border)',
-                    borderLeft: isActive ? '4px solid var(--action-bg)' : '1px solid var(--border)',
-                    borderRadius: 14,
-                    padding: 16,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <div>
-                      <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>
-                        #{order.orderNumber}
-                      </span>
-                      <span style={{ fontSize: 12, color: 'var(--text-subtle)', marginLeft: 8 }}>
-                        {timeAgo(order.createdAt)}
-                      </span>
-                    </div>
-                    <StatusBadge status={order.status} size="sm" />
-                  </div>
-
-                  <p
-                    style={{
-                      fontSize: 13,
-                      color: 'var(--text-muted)',
-                      margin: '0 0 10px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {order.items?.map((i: any) => `${i.quantity}x ${i.name}`).join(', ') || 'No item details'}
-                  </p>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--text)' }}>
-                      {formatMoneyCompact(order.totalPaisa)}
-                    </span>
-
-                    {isActive && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          navigate(`/orders/${order._id}/track`);
-                        }}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '6px 14px',
-                          borderRadius: 10,
-                          border: '1px solid var(--border)',
-                          background: 'var(--bg-sunken)',
-                          color: 'var(--action-bg)',
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Icon name="nav" size={14} />
-                        Track
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {orders.length >= limit && (
+            {displayedOrders.map((order) => (
+              <OrderListCard
+                key={order._id}
+                order={order}
+                onOpenDetail={() => navigate(`/orders/${order._id}`)}
+                onTrack={() => navigate(`/orders/${order._id}/track`)}
+              />
+            ))}
+            {hasMorePages && (firstPage.length >= PAGE_SIZE) && (
               <button
                 type="button"
-                onClick={() => setLimit((prev) => prev + 20)}
+                disabled={loadingMore}
+                onClick={() => void loadNextPage()}
                 style={{
                   padding: '10px 16px',
                   borderRadius: 10,
@@ -240,7 +224,7 @@ export default function OrdersScreen() {
                   cursor: 'pointer',
                 }}
               >
-                Load more orders
+                {loadingMore ? 'Loading…' : 'Load more orders'}
               </button>
             )}
           </div>
@@ -275,21 +259,38 @@ export default function OrdersScreen() {
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: 260 }}>
               Enter your name and phone number to view all your past and live orders.
             </p>
-            <button
-              onClick={() => setShowGuestModal(true)}
-              style={{
-                padding: '10px 24px',
-                borderRadius: 10,
-                background: 'var(--action-bg)',
-                color: 'var(--action-fg)',
-                fontSize: 13,
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Find My Orders
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                onClick={() => setShowRecoverModal(true)}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: 10,
+                  background: 'var(--action-bg)',
+                  color: 'var(--action-fg)',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                Recover by Order #
+              </button>
+              <button
+                onClick={() => setShowGuestModal(true)}
+                style={{
+                  padding: '10px 18px',
+                  borderRadius: 10,
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--border)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Sign In with Phone
+              </button>
+            </div>
           </div>
         ) : (
           <div
@@ -347,12 +348,17 @@ export default function OrdersScreen() {
         isOpen={showGuestModal}
         phone={customerPhone || ''}
         name={customerName || ''}
-        title="Find My Orders"
-        subtitle="Enter your name and phone number to find your active and past orders."
+        requireVerified
+        title="Verify Phone to View Orders"
+        subtitle="Verify your phone number with OTP or PIN to access your full order history."
         onClose={() => setShowGuestModal(false)}
         onSuccess={() => {
           void refetch();
         }}
+      />
+      <RecoverOrderModal
+        isOpen={showRecoverModal}
+        onClose={() => setShowRecoverModal(false)}
       />
     </div>
   );

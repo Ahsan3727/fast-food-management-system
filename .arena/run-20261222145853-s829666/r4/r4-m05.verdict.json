@@ -1,0 +1,22 @@
+{
+  "match": "r4-m05",
+  "scores": {
+    "a098": {"correctness": 9, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 10, "fatal": false},
+    "a051": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a098",
+  "reason": "Both plans fixed every attack, but a098's evidence is verifiable end to end (a restore drill that actually computes RPO, blocking CI budgets with exact thresholds) while a051 still defines RPO/RTO without measuring them in its drill, so a098 edges it on correctness despite a051's deeper rider/admin screen detail.",
+  "survived": [
+    "promo consumed in two conflicting transactions (fixed: consumed once at order creation, refunded once on cancel)",
+    "15 km clamp only validated new payloads while stored settings still drove orders (fixed: read-time clamp plus stored-document normalisation)",
+    "restore drill proved marker presence, not RPO (fixed: records T_fail and T_restore and computes RPO)",
+    "cashDiscrepancyPaisa sign flip without migration (fixed: kept the existing collected minus expected convention)",
+    "duplicate-confirmation flow looped on the attempt-key hash (fixed: hash covers the order payload only; confirm mints a new key)",
+    "WP1-12 blocking specs depended on code that did not exist yet (fixed: specs reassigned to the owning packages)",
+    "app-kill tracking was promised and gated but never tested (fixed: device, API-restart and Playwright proofs)"
+  ],
+  "standing": {
+    "a098": [],
+    "a051": []
+  }
+}

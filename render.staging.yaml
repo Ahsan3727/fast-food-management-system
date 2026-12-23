@@ -1,0 +1,99 @@
+# Render deployment configuration (Staging — ST-02)
+# Uses separate Atlas DB, Redis, secrets, and origins from production.
+services:
+  - type: web
+    name: fastfood-api-staging
+    runtime: node
+    region: singapore
+    plan: starter
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/api build
+    startCommand: node apps/api/migrations/run.mjs && node apps/api/dist/main.js
+    healthCheckPath: /v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: SETTLEMENT_QR_SECRET
+        sync: false
+      - key: OTP_PEPPER_SECRET
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: CUSTOMER_OTP_MODE
+        value: returning_only
+      - key: CORS_ORIGINS
+        value: https://fastfood-customer-staging.onrender.com,https://fastfood-admin-staging.onrender.com,https://fastfood-rider-staging.onrender.com,http://localhost:5173,http://localhost:5174,http://localhost:5175,https://localhost
+      - key: RESTAURANT_NAME
+        value: FastFood (Staging)
+      - key: RESTAURANT_PHONE
+        value: "+92 300 1234567"
+      - key: RESTAURANT_ADDRESS
+        value: Chiniot, Punjab
+      - key: RESTAURANT_LAT
+        value: "31.7200"
+      - key: RESTAURANT_LNG
+        value: "72.9789"
+      - key: DELIVERY_FEE_PAISA
+        value: "10000"
+      - key: FREE_DELIVERY_OVER_PAISA
+        value: "100000"
+      - key: MAX_DELIVERY_RADIUS_KM
+        value: "15"
+
+  - type: static
+    name: fastfood-customer-staging
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/customer build
+    staticPublishPath: apps/customer/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://fastfood-api-staging.onrender.com
+      - key: VITE_SOCKET_URL
+        value: https://fastfood-api-staging.onrender.com
+
+  - type: static
+    name: fastfood-admin-staging
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/admin build
+    staticPublishPath: apps/admin/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://fastfood-api-staging.onrender.com
+      - key: VITE_SOCKET_URL
+        value: https://fastfood-api-staging.onrender.com
+
+  - type: static
+    name: fastfood-rider-staging
+    rootDir: .
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @fastfood/shared-types build && pnpm --filter @fastfood/utils build && pnpm --filter @fastfood/ui typecheck && pnpm --filter @fastfood/rider build
+    staticPublishPath: apps/rider/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://fastfood-api-staging.onrender.com
+      - key: VITE_SOCKET_URL
+        value: https://fastfood-api-staging.onrender.com

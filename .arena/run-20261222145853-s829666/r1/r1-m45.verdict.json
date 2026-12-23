@@ -1,0 +1,25 @@
+{
+  "match": "r1-m45",
+  "scores": {
+    "a045": {"correctness": 7, "completeness": 3, "specificity": 8, "robustness": 4, "clarity": 8, "fatal": false},
+    "a007": {"correctness": 8, "completeness": 9, "specificity": 9, "robustness": 9, "clarity": 9, "fatal": false}
+  },
+  "winner": "a007",
+  "reason": "a007 delivers all 12 required sections with every attack verifiably fixed, while a045 ends at section 6 with six required sections missing, so two of its attacks cannot be verified as fixed.",
+  "survived": [
+    "guest sign-in left SEC-01 open - now no tokens for a known phone plus a first-order scoped token",
+    "OTP cost estimate 10x too high - corrected to Rs. 600-1,250/day",
+    "week-11 milestone could not fit Phase 2 effort - timeline and checkpoints moved to weeks 13-15",
+    "tracking persistence not built by any package - added to P2-12 with a versioned, age-limited cache",
+    "handover/rating missing loading, offline and error states - added, with an idempotent deliver response",
+    "Atlas Search path untestable on MongoMemoryReplSet - moved to the Atlas Local container plus regex job",
+    "stale audit claims about staff menu rights and upload UI - re-checked on disk and corrected"
+  ],
+  "standing": {
+    "a045": [
+      "attack 2: launch gate opens with checklist lines still FAIL - sections 10 and 12 are absent, so the claimed fix cannot be verified",
+      "attack 4: D-9 claims the settlement QR is already single-use - section 11 is absent, so the claimed fix cannot be verified"
+    ],
+    "a007": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "match": "r2-m02",
+  "scores": {
+    "a005": {"correctness": 8, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a019": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a019",
+  "reason": "a019 keeps the customer-facing total honest end to end (a server quote plus a 409 on any price change) and its 12-week plan is load-checked against its own effort numbers, while a005's stronger cash-settlement loop is offset by a checkout preview that cannot actually be the server's number without an added quote endpoint, an overbooked week 10, and a few traceability rows that credit one package while another also claims the work.",
+  "survived": [
+    "ST-11 centre and radius pinned at DTO, service and read path",
+    "first-order PIN dead end closed with order-bound proof",
+    "timeline re-levelled and load-checked at 5 days per person",
+    "IN-01 customers room now joined in the gateway",
+    "CE#8 and CE#9 Home and ProductDetail states now owned by WP-11",
+    "OTP visibility unified to PREPARING..PICKED_UP",
+    "order search split: order number unbounded, name/phone 90 days"
+  ],
+  "standing": {
+    "a005": [],
+    "a019": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "match": "r1-m16",
+  "scores": {
+    "a025": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a049": {"correctness": 9, "completeness": 7, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a049",
+  "reason": "a049 fixes the rider-accept race (separate online/active-order pre-checks before the order update) with an atomic rider.activeOrderId claim plus a partial unique index, while a025 keeps only the pre-checks; a049's offsetting weakness is that four journey stages (customise, place order, handover, rating) still lack the offline state the task requires for every step.",
+  "survived": [
+    "sessionStorage idempotency key - now localStorage with TTL plus a server order_requests ledger",
+    "non-atomic rider claim - now atomic activeOrderId claim with a partial unique index",
+    "Phase-1/Phase-2 exit claims - WP-24 moved to Phase 1, WP-43 to Phase 2, gates renamed",
+    "bulkWrite stock compensation - now all-or-nothing transactional per-line reservation",
+    "web push promised before Phase 3 - push claims scoped to Android, web recovers by snapshot and polling",
+    "server-wide maxmemory-policy - now a separate BullMQ Redis or volatile-lru with TTL discipline",
+    "Phase 3 packages missing required fields - files, tests, dependencies and rollback added"
+  ],
+  "standing": {"a025": [], "a049": []}
+}

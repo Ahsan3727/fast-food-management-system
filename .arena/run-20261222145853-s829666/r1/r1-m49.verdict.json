@@ -1,0 +1,19 @@
+{
+  "match": "r1-m49",
+  "scores": {
+    "a051": {"correctness": 9, "completeness": 10, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false},
+    "a057": {"correctness": 7, "completeness": 9, "specificity": 10, "robustness": 10, "clarity": 9, "fatal": false}
+  },
+  "winner": "a051",
+  "reason": "a051 wins on correctness: its durable idempotency storage (localStorage/Capacitor Preferences plus a 24 h server record) actually keeps the never-charged-twice promise, while a057's sessionStorage key still dies with an Android process kill, and a051 specifies the admin settlement edge cases that a057 leaves thin.",
+  "survived": [
+    "dependency vs week-table ordering",
+    "week-13 zero-findings milestone",
+    "sessionStorage idempotency across app kill",
+    "admin flows below tracking-level detail",
+    "#10 traced to a package that does not close it",
+    "15.0-15.5 km boundary message",
+    "wrong cross-references and double owners"
+  ],
+  "standing": {"a051": [], "a057": []}
+}
