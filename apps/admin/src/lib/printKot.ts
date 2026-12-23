@@ -11,8 +11,11 @@ function esc(str: unknown): string {
 export async function tryPrintBridgeKot(
   order: any,
   kind: 'kot' | 'receipt' = 'kot',
+  agentUrlOverride?: string,
 ): Promise<{ printedViaAgent: boolean; printerHealthy: boolean; error?: string }> {
-  const agentUrl = (import.meta as any).env?.VITE_PRINT_AGENT_URL as string | undefined;
+  const agentUrl =
+    agentUrlOverride ??
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PRINT_AGENT_URL;
   if (!agentUrl) {
     return { printedViaAgent: false, printerHealthy: false };
   }

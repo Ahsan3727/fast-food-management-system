@@ -164,7 +164,6 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
       printedViaAgent: false,
       printerHealthy: false,
     });
-    vi.stubEnv('VITE_PRINT_AGENT_URL', 'http://127.0.0.1:9109');
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce({
@@ -172,7 +171,7 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
         status: 200,
         json: async () => ({ printed: true, printerHealthy: true }),
       } as any);
-    await expect(tryPrintBridgeKot(sampleOrder, 'kot')).resolves.toEqual({
+    await expect(tryPrintBridgeKot(sampleOrder, 'kot', 'http://127.0.0.1:9109')).resolves.toEqual({
       printedViaAgent: true,
       printerHealthy: true,
       error: undefined,
@@ -182,7 +181,6 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     fetchSpy.mockRestore();
-    vi.unstubAllEnvs();
 
     render(
       <MemoryRouter>
