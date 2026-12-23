@@ -1,16 +1,18 @@
-jest.mock('firebase-admin', () => {
-  const send = jest.fn().mockResolvedValue('msg-1');
-  const sendEachForMulticast = jest.fn().mockResolvedValue({ failureCount: 1 });
-  return {
-    __esModule: true,
-    default: {
-      apps: [],
-      credential: { cert: jest.fn(() => ({})) },
-      initializeApp: jest.fn(),
-      messaging: () => ({ send, sendEachForMulticast }),
-    },
-  };
-});
+const fcmSend = jest.fn().mockResolvedValue('msg-1');
+const fcmSendMulticast = jest.fn().mockResolvedValue({ failureCount: 1 });
+
+jest.mock('firebase-admin/app', () => ({
+  getApps: jest.fn(() => []),
+  cert: jest.fn(() => ({})),
+  initializeApp: jest.fn(),
+}));
+
+jest.mock('firebase-admin/messaging', () => ({
+  getMessaging: jest.fn(() => ({
+    send: fcmSend,
+    sendEachForMulticast: fcmSendMulticast,
+  })),
+}));
 
 import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Types } from 'mongoose';

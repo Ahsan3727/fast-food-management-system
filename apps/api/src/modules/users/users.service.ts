@@ -277,7 +277,7 @@ export class UsersService {
 
   async findOnlineRiders(): Promise<UserDocument[]> {
     return this.userModel
-      .find({ role: 'rider', isOnline: true, isSuspended: false, isActive: { $ne: false } })
+      .find({ role: Role.RIDER, isOnline: true, isSuspended: false, isActive: { $ne: false } })
       .select('_id fcmToken deviceTokens name phone lastSeenAt vehicleInfo')
       .lean() as unknown as UserDocument[];
   }

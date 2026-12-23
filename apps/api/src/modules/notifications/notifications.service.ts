@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import admin from 'firebase-admin';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 @Injectable()
 export class NotificationsService implements OnModuleInit {
@@ -17,8 +18,8 @@ export class NotificationsService implements OnModuleInit {
     }
     try {
       const serviceAccount = JSON.parse(serviceAccountJson);
-      if (!admin.apps.length) {
-        admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+      if (!getApps().length) {
+        initializeApp({ credential: cert(serviceAccount) });
       }
       this.initialized = true;
       this.logger.log('Firebase Admin initialized — FCM ready');
@@ -36,7 +37,7 @@ export class NotificationsService implements OnModuleInit {
   ): Promise<void> {
     if (!this.initialized || !fcmToken) return;
     try {
-      await admin.messaging().send({
+      await getMessaging().send({
         token: fcmToken,
         notification: { title, body },
         data: data ?? {},
@@ -61,7 +62,7 @@ export class NotificationsService implements OnModuleInit {
     const chunks = this.chunk(tokens, 500); // FCM max per batch
     for (const chunk of chunks) {
       try {
-        const res = await admin.messaging().sendEachForMulticast({
+        const res = await getMessaging().sendEachForMulticast({
           tokens: chunk,
           notification: { title, body },
           data: data ?? {},

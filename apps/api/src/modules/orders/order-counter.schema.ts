@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
-export type OrderCounterDocument = OrderCounter & Document;
+export type OrderCounterDocument = HydratedDocument<OrderCounter>;
 
 @Schema({ collection: 'order_counters', timestamps: true })
 export class OrderCounter {
