@@ -25,10 +25,12 @@ import { RealtimeModule } from './realtime/realtime.module';
 import { HealthModule } from './modules/health/health.module';
 import { AppConfigModule } from './modules/app-config/app-config.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { RedisModule } from './redis/redis.module';
 import { JobsModule } from './jobs/jobs.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AbuseModule } from './common/abuse/abuse.module';
+import { MetricsModule } from './common/metrics/metrics.module';
 
 /** Lightweight Redis-backed ThrottlerStorage when REDIS_URL is set (PF-09). */
 class RedisThrottlerStorage implements ThrottlerStorage {
@@ -130,6 +132,13 @@ class RedisThrottlerStorage implements ThrottlerStorage {
         SMS_WEBHOOK_URL: Joi.string().optional().allow(''),
         SMS_WEBHOOK_SECRET: Joi.string().optional().allow(''),
         REQUIRE_CUSTOMER_OTP: Joi.string().valid('true', 'false').optional(),
+        SMART_DISPATCH_ENABLED: Joi.string().valid('true', 'false').optional(),
+        ONLINE_PAYMENTS_ENABLED: Joi.string().valid('true', 'false').default('false'),
+        EASYPAISA_ENABLED: Joi.string().valid('true', 'false').optional(),
+        JAZZCASH_ENABLED: Joi.string().valid('true', 'false').optional(),
+        PAYMENT_WEBHOOK_SECRET: Joi.string().optional().allow(''),
+        PAYMENT_CHECKOUT_URL: Joi.string().optional().allow(''),
+        REFERRAL_BONUS_POINTS: Joi.number().integer().min(0).default(50),
       }),
       validationOptions: { abortEarly: true },
     }),
@@ -203,6 +212,7 @@ class RedisThrottlerStorage implements ThrottlerStorage {
     RedisModule,
     AuditModule,
     AbuseModule,
+    MetricsModule,
     JobsModule,
 
     // ── Feature modules ────────────────────────
@@ -217,6 +227,7 @@ class RedisThrottlerStorage implements ThrottlerStorage {
     HealthModule,
     AppConfigModule,
     UploadsModule,
+    PaymentsModule,
   ],
   providers: [
     // Guard order matters: throttle -> JWT auth (populates req.user) -> limited session scope

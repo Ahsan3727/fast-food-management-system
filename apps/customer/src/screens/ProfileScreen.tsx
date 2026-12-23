@@ -14,6 +14,7 @@ import { ProfileStatusBanners } from '@/components/profile/ProfileStatusBanners'
 import { ProfileAddressesSection } from '@/components/profile/ProfileAddressesSection';
 import { ProfileThemeMenuCard } from '@/components/profile/ProfileThemeMenuCard';
 import { ProfileUserCard } from '@/components/profile/ProfileUserCard';
+import { ProfileLoyaltyReferralCard } from '@/components/profile/ProfileLoyaltyReferralCard';
 
 
 export default function ProfileScreen() {
@@ -202,6 +203,12 @@ export default function ProfileScreen() {
           loyaltyEnabled={appConfig?.loyaltyEnabled !== false}
           loyaltyPoints={loyaltyPoints}
           pointValuePaisa={pointValuePaisa}
+        />
+
+        <ProfileLoyaltyReferralCard
+          isVerified={isAuthenticated && sessionLevel === 'verified'}
+          loyaltyEnabled={appConfig?.loyaltyEnabled !== false}
+          onOpenOrders={() => navigate('/orders')}
         />
 
         <ProfileAddressesSection

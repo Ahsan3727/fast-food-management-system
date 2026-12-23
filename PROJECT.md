@@ -1,4 +1,4 @@
-﻿# FastFood Platform — Project Handbook
+# FastFood Platform — Project Handbook
 
 Single-source reference for the fast-food ordering and delivery system in this repository.
 
@@ -414,11 +414,12 @@ Defined in `apps/api/src/modules/orders/order.state-machine.ts`:
 
 ## Operations runbook
 
-See [Operations Guide](./docs/OPERATIONS.md), [Incident Runbook](./docs/RUNBOOK.md), [Testing Matrix](./docs/TESTING.md), and [Performance Guide](./docs/PERFORMANCE.md).
+See [Operations Guide](./docs/OPERATIONS.md), [Incident Runbook](./docs/RUNBOOK.md), [Testing Matrix](./docs/TESTING.md), [Performance Guide](./docs/PERFORMANCE.md), [SLO Policy](./docs/SLO.md), and [Thermal Printing Bridge](./docs/PRINTING.md).
 
 ## Current implementation notes
 
 - Shared workspace contracts live in `@fastfood/shared-types`, `@fastfood/utils`, `@fastfood/ui`, and `@fastfood/api-client` (`pnpm generate:contract` emits `contracts/openapi.json`).
-- `packages/utils/src/restaurant.ts` is the authoritative service area (`31.72, 72.9789`, `15 km` max radius); `storesettings` records are clamped cleanly via ordered migration.
+- `packages/utils/src/restaurant.ts` is the authoritative service area (`31.72, 72.9789`, `15 km` max radius); `storesettings` records are clamped cleanly via ordered migration (`WP-27` multi-branch remains deferred under this rule).
 - Money math uses integer paisa end-to-end; delivery completion runs inside MongoDB transactions updating order status, rider COD balance, single-use OTP attempts, loyalty points, and durable socket/push outbox events.
-- API startup enables CORS allowlist, Helmet, compression, Mongo operator sanitization, strict validation (`whitelist` + `forbidNonWhitelisted`), global exception handling, Mongo-backed durable abuse counters, and graceful shutdown hooks.
+- Cash on Delivery (`COD`) stays active by default; Easypaisa/JazzCash wallet intents stay disabled behind `ONLINE_PAYMENTS_ENABLED=false` until explicitly enabled with HMAC webhook secrets.
+- API startup enables CORS allowlist, Helmet, compression, Mongo operator sanitization, strict validation (`whitelist` + `forbidNonWhitelisted`), global exception handling, Mongo-backed durable abuse counters, SLO metrics (`/v1/metrics/slo`, `/v1/metrics/prometheus`), and graceful shutdown hooks.

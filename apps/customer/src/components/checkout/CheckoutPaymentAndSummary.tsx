@@ -2,6 +2,8 @@ import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { lineKey } from '@/store/cart.store';
 
+type CheckoutPayMethod = 'cod' | 'easypaisa' | 'jazzcash';
+
 interface CheckoutPaymentAndSummaryProps {
   items: any[];
   appliedPromoCode?: string;
@@ -9,7 +11,25 @@ interface CheckoutPaymentAndSummaryProps {
   loyaltyDiscountPaisa: number;
   deliveryPaisa: number;
   totalWithDelivery: number;
+  enabledMethods?: CheckoutPayMethod[];
+  selectedMethod?: CheckoutPayMethod;
+  onSelectMethod?: (method: CheckoutPayMethod) => void;
 }
+
+const METHOD_META: Record<CheckoutPayMethod, { label: string; detail: (amt: string) => string }> = {
+  cod: {
+    label: 'Cash on Delivery (COD)',
+    detail: (amt) => `Pay ${amt} in cash upon delivery`,
+  },
+  easypaisa: {
+    label: 'Easypaisa Wallet',
+    detail: (amt) => `Digital wallet checkout for ${amt}`,
+  },
+  jazzcash: {
+    label: 'JazzCash Wallet',
+    detail: (amt) => `Mobile wallet checkout for ${amt}`,
+  },
+};
 
 export function CheckoutPaymentAndSummary({
   items,
@@ -18,7 +38,13 @@ export function CheckoutPaymentAndSummary({
   loyaltyDiscountPaisa,
   deliveryPaisa,
   totalWithDelivery,
+  enabledMethods = ['cod'],
+  selectedMethod = 'cod',
+  onSelectMethod,
 }: CheckoutPaymentAndSummaryProps) {
+  const methodList: CheckoutPayMethod[] = enabledMethods.length > 0 ? enabledMethods : ['cod'];
+  const formattedTotal = formatMoneyCompact(totalWithDelivery);
+
   return (
     <>
       <div style={{ marginBottom: 20 }}>
@@ -26,53 +52,71 @@ export function CheckoutPaymentAndSummary({
           Payment Method
         </h2>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 16px',
-            borderRadius: 12,
-            border: '2px solid var(--action-bg)',
-            background: 'var(--bg-sunken)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: 'var(--action-bg)',
-                color: 'var(--action-fg)',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <Icon name="cash" size={20} />
-            </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
-                Cash on Delivery (COD)
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                Pay {formatMoneyCompact(totalWithDelivery)} in cash upon delivery
-              </div>
-            </div>
-          </div>
-          <div
-            style={{
-              width: 20,
-              height: 20,
-              borderRadius: '50%',
-              background: 'var(--action-bg)',
-              color: 'var(--action-fg)',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            <Icon name="check" size={12} />
-          </div>
+        <div role="radiogroup" aria-label="Payment method" style={{ display: 'grid', gap: 10 }}>
+          {methodList.map((method) => {
+            const active = selectedMethod === method;
+            const meta = METHOD_META[method] ?? METHOD_META.cod;
+            return (
+              <button
+                key={method}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onSelectMethod?.(method)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '14px 16px',
+                  borderRadius: 12,
+                  border: active ? '2px solid var(--action-bg)' : '1px solid var(--border)',
+                  background: active ? 'var(--bg-sunken)' : 'var(--bg-surface)',
+                  cursor: methodList.length > 1 ? 'pointer' : 'default',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      background: active ? 'var(--action-bg)' : 'var(--bg-sunken)',
+                      color: active ? 'var(--action-fg)' : 'var(--text-muted)',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <Icon name="cash" size={20} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>
+                      {meta.label}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+                      {meta.detail(formattedTotal)}
+                    </div>
+                  </div>
+                </div>
+                {active && (
+                  <div
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      background: 'var(--action-bg)',
+                      color: 'var(--action-fg)',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <Icon name="check" size={12} />
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 

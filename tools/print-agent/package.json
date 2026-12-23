@@ -1,0 +1,11 @@
+{
+  "name": "@fastfood/print-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local ESC/POS network kitchen ticket printing bridge with retry queue",
+  "type": "module",
+  "scripts": {
+    "start": "node src/agent.js",
+    "test": "node --test test/agent.test.js"
+  }
+}

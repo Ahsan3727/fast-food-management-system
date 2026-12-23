@@ -12,6 +12,28 @@
         }
       }
     },
+    "/v1/metrics/slo": {
+      "get": {
+        "operationId": "MetricsController_getSlo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/metrics/prometheus": {
+      "get": {
+        "operationId": "MetricsController_getPrometheus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/auth/login": {
       "post": {
         "operationId": "AuthController_login",
@@ -368,6 +390,76 @@
         "parameters": [],
         "responses": {
           "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/users/me/loyalty": {
+      "get": {
+        "operationId": "UsersController_getLoyaltySummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/users/me/referral/apply": {
+      "post": {
+        "operationId": "UsersController_applyReferral",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyReferralDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/users/me/favorites/{orderId}": {
+      "post": {
+        "operationId": "UsersController_addFavoriteOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "UsersController_removeFavoriteOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": ""
           }
         }
@@ -1354,6 +1446,28 @@
         }
       }
     },
+    "/v1/riders/capacity": {
+      "get": {
+        "operationId": "RidersController_getCapacityReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/riders/shifts": {
+      "get": {
+        "operationId": "RidersController_getShiftHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/riders/locations": {
       "get": {
         "operationId": "RidersController_getFleetLocations",
@@ -1648,6 +1762,99 @@
           }
         }
       }
+    },
+    "/v1/payments/methods": {
+      "get": {
+        "operationId": "PaymentsController_getEnabledMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/payments/intent": {
+      "post": {
+        "operationId": "PaymentsController_createIntent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/payments/webhook/{provider}": {
+      "post": {
+        "operationId": "PaymentsController_handleWebhook",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/payments/{orderId}/refund": {
+      "post": {
+        "operationId": "PaymentsController_refundOrderPayment",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/payments/reconciliation": {
+      "get": {
+        "operationId": "PaymentsController_getReconciliation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
     }
   },
   "info": {
@@ -1720,6 +1927,10 @@
         "properties": {}
       },
       "UpdateFcmTokenDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ApplyReferralDto": {
         "type": "object",
         "properties": {}
       },
@@ -1840,6 +2051,14 @@
         "properties": {}
       },
       "UpdateStoreSettingsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateIntentDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RefundPaymentDto": {
         "type": "object",
         "properties": {}
       }

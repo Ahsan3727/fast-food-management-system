@@ -163,3 +163,10 @@ export class BlockPhoneDto {
   @MaxLength(300)
   reason?: string;
 }
+
+export class ApplyReferralDto {
+  @IsString()
+  @MinLength(4)
+  @MaxLength(24)
+  code!: string;
+}

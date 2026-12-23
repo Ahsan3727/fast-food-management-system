@@ -11,12 +11,15 @@ import {
   Param,
   HttpCode,
   HttpStatus,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { Role } from '@fastfood/shared-types';
 import { maskPhone } from '@fastfood/utils';
 import { UsersService } from './users.service';
+import { LoyaltyReferralsService } from './loyalty-referrals.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { SessionScopeGuard } from '../../common/guards/session-scope.guard';
@@ -31,6 +34,7 @@ import {
   UpdateUserStatusDto,
   CreateStaffDto,
   BlockPhoneDto,
+  ApplyReferralDto,
 } from './users.dto';
 
 class ListUsersQueryDto {
@@ -46,7 +50,10 @@ class ListUsersQueryDto {
 @UseGuards(JwtAuthGuard, SessionScopeGuard)
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    @Optional() private readonly loyaltyReferrals?: LoyaltyReferralsService,
+  ) {}
 
   @Get('me')
   @AllowLimited()
@@ -113,6 +120,47 @@ export class UsersController {
   async clearFcmToken(@Request() req: { user: AuthenticatedUser }) {
     const sessionScope = req.user.sessionLevel === 'limited' ? req.user.sessionId : undefined;
     await this.usersService.clearFcmToken(req.user.sub, sessionScope);
+  }
+
+  @Get('me/loyalty')
+  async getLoyaltySummary(@Request() req: { user: AuthenticatedUser }) {
+    if (!this.loyaltyReferrals) {
+      throw new ServiceUnavailableException('Loyalty service unavailable');
+    }
+    return this.loyaltyReferrals.getLoyaltySummary(req.user.sub);
+  }
+
+  @Post('me/referral/apply')
+  async applyReferral(
+    @Request() req: { user: AuthenticatedUser },
+    @Body() dto: ApplyReferralDto,
+  ) {
+    if (!this.loyaltyReferrals) {
+      throw new ServiceUnavailableException('Loyalty service unavailable');
+    }
+    return this.loyaltyReferrals.applyReferralCode(req.user.sub, dto.code);
+  }
+
+  @Post('me/favorites/:orderId')
+  async addFavoriteOrder(
+    @Request() req: { user: AuthenticatedUser },
+    @Param('orderId') orderId: string,
+  ) {
+    if (!this.loyaltyReferrals) {
+      throw new ServiceUnavailableException('Loyalty service unavailable');
+    }
+    return this.loyaltyReferrals.addFavoriteOrder(req.user.sub, orderId);
+  }
+
+  @Delete('me/favorites/:orderId')
+  async removeFavoriteOrder(
+    @Request() req: { user: AuthenticatedUser },
+    @Param('orderId') orderId: string,
+  ) {
+    if (!this.loyaltyReferrals) {
+      throw new ServiceUnavailableException('Loyalty service unavailable');
+    }
+    return this.loyaltyReferrals.removeFavoriteOrder(req.user.sub, orderId);
   }
 
   // ── Admin: phone blocklist ──────────────────────────────────────

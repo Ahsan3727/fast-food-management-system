@@ -22,6 +22,10 @@ import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { UsersService } from '../users/users.service';
 import { PromosService } from '../promos/promos.module';
 import { AppConfigService } from '../app-config/app-config.module';
+import { RedisService } from '../../redis/redis.service';
+import { RiderShiftService } from '../riders/rider-shift.service';
+import { SloMetricsService } from '../../common/metrics/slo-metrics.service';
+import { rankDispatchCandidates } from './smart-dispatch.helper';
 import {
   DISPATCH_OFFER_TTL_MS,
   JOB_DISPATCH_OFFER,
@@ -42,6 +46,9 @@ export class OrderDispatchService {
     @Optional() @InjectQueue(RIDER_DISPATCH_QUEUE) private readonly dispatchQueue?: Queue | null,
     @Optional() private readonly promosService?: PromosService,
     @Optional() private readonly appConfig?: AppConfigService,
+    @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly shiftService?: RiderShiftService,
+    @Optional() private readonly sloMetrics?: SloMetricsService,
   ) {}
 
   async releaseResourcesOnCancel(order: any, toStatus: OrderStatus): Promise<void> {
@@ -276,11 +283,45 @@ export class OrderDispatchService {
       status,
     );
 
+    if (status === OrderStatus.DELIVERY_FAILED) {
+      this.sloMetrics?.recordDeliveryOutcome(false);
+    }
+
     if (status === OrderStatus.READY) {
       const storeCfg = this.appConfig ? await this.appConfig.getPublicConfig() : null;
-      const onlineRiders = await this.usersService.findOnlineRiders();
+      const rawRiders = await this.usersService.findOnlineRiders();
+      const riderIds = rawRiders.map((r: any) => r._id.toString());
+      const liveLocs =
+        this.redis && riderIds.length > 0 && typeof this.redis.getRiderLocations === 'function'
+          ? await this.redis.getRiderLocations(riderIds).catch(() => new Map())
+          : new Map();
+      const restLat = storeCfg?.restaurantLat ?? RESTAURANT_LAT;
+      const restLng = storeCfg?.restaurantLng ?? RESTAURANT_LNG;
+      const ranked = rankDispatchCandidates(
+        rawRiders.map((r: any) => {
+          const rid = r._id.toString();
+          const gps = liveLocs.get(rid);
+          return {
+            rider: r,
+            userId: rid,
+            lat: gps?.lat,
+            lng: gps?.lng,
+            activeOrderCount: r.activeOrderCount ?? 0,
+            lastOfferAt: r.lastOfferAt ?? null,
+            offersToday: r.offersToday ?? 0,
+            onShift: r.isOnline !== false,
+          };
+        }),
+        { lat: restLat, lng: restLng },
+        { smartDispatchEnabled: process.env.SMART_DISPATCH_ENABLED !== 'false' },
+      );
+      const onlineRiders = ranked.map((x) => x.rider);
       const riderFcmTokens: Record<string, string> = {};
       const offerExpiresAt = new Date(Date.now() + DISPATCH_OFFER_TTL_MS);
+
+      if (this.shiftService && riderIds.length > 0) {
+        await this.shiftService.recordOfferDispatched(riderIds);
+      }
 
       if (typeof this.orderModel.updateOne === 'function') {
         await this.orderModel

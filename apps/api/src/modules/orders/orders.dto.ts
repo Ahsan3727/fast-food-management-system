@@ -18,7 +18,7 @@ import {
   Length,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { MAX_LINE_QTY, OrderStatus } from '@fastfood/shared-types';
+import { MAX_LINE_QTY, OrderStatus, PaymentMethod } from '@fastfood/shared-types';
 import type { CashExceptionResolution } from './order-cash-exception.service';
 
 export class OrderItemDto {
@@ -61,7 +61,7 @@ export class DeliveryAddressDto {
 }
 
 export class PaymentDto {
-  @IsIn(['cod'])
+  @IsIn([PaymentMethod.COD, PaymentMethod.EASYPAISA, PaymentMethod.JAZZCASH])
   method: string;
 }
 

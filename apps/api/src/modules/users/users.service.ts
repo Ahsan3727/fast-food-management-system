@@ -202,7 +202,11 @@ export class UsersService {
       return updated.loyaltyPointsBalance ?? 0;
     }
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $inc: { loyaltyPointsBalance: deltaPoints } }, opts)
+      .findByIdAndUpdate(
+        userId,
+        { $inc: { loyaltyPointsBalance: deltaPoints, loyaltyLifetimeEarned: deltaPoints } },
+        opts,
+      )
       .exec();
     return updated?.loyaltyPointsBalance ?? 0;
   }

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { OrderStatus } from '@fastfood/shared-types';
 import { playOrderChime, unlockAudio, isAudioReady } from './lib/alerts';
-import { printKotReceipt } from './lib/printKot';
+import { printKotReceipt, tryPrintBridgeKot } from './lib/printKot';
 import { OrderDrawerCustomerCard } from './components/order-drawer/OrderDrawerCustomerCard';
 import { OrderDrawerItemsSection } from './components/order-drawer/OrderDrawerItemsSection';
 import {
@@ -12,6 +13,17 @@ import {
 } from './components/order-drawer/OrderDrawerLocationTimeline';
 import { DashboardTableView } from './components/dashboard/DashboardTableView';
 import { DashboardBoardView } from './components/dashboard/DashboardBoardView';
+import { FleetMapPanel } from './components/riders/FleetMapPanel';
+
+vi.mock('leaflet', () => ({
+  default: { divIcon: vi.fn(() => ({})) },
+}));
+vi.mock('react-leaflet', () => ({
+  MapContainer: ({ children }: any) => <div data-testid="fleet-map">{children}</div>,
+  TileLayer: () => null,
+  Marker: ({ children }: any) => <div>{children}</div>,
+  Popup: ({ children }: any) => <div>{children}</div>,
+}));
 
 describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
   afterEach(() => {
@@ -118,7 +130,7 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
     expect(screen.getByText(/Status Timeline/i)).toBeTruthy();
   });
 
-  it('renders DashboardTableView and DashboardBoardView with kanban stage actions', () => {
+  it('renders DashboardTableView and DashboardBoardView with kanban stage actions', async () => {
     const onAction = vi.fn();
     const onSelectOrder = vi.fn();
 
@@ -148,5 +160,51 @@ describe('Admin Kitchen, OrderDrawer, KOT Print & Audio Alerts (WP-12)', () => {
     const acceptButtons = screen.getAllByRole('button', { name: /Accept/i });
     fireEvent.click(acceptButtons[0]);
     expect(onAction).toHaveBeenCalledWith('ord-1', OrderStatus.ACCEPTED);
+    await expect(tryPrintBridgeKot(sampleOrder, 'kot')).resolves.toEqual({
+      printedViaAgent: false,
+      printerHealthy: false,
+    });
+    vi.stubEnv('VITE_PRINT_AGENT_URL', 'http://127.0.0.1:9109');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ printed: true, printerHealthy: true }),
+      } as any);
+    await expect(tryPrintBridgeKot(sampleOrder, 'kot')).resolves.toEqual({
+      printedViaAgent: true,
+      printerHealthy: true,
+      error: undefined,
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://127.0.0.1:9109/print',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    fetchSpy.mockRestore();
+    vi.unstubAllEnvs();
+
+    render(
+      <MemoryRouter>
+        <FleetMapPanel
+          appConfig={{ restaurantLat: 31.72, restaurantLng: 72.9789 }}
+          riderLocations={[]}
+          liveCoords={{}}
+          capacityReport={{
+            onlineRiders: 3,
+            activeShiftRiders: 2,
+            activeDeliveriesCount: 1,
+            estimatedHourlyCapacity: 9,
+            recommendedFleetSizeForTarget: 2,
+            utilizationPercent: 50,
+            estimatedFleetEtaMinutes: 22,
+          }}
+          onRefresh={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('22 min')).toBeTruthy();
+    expect(screen.getByText('9 ord/hr')).toBeTruthy();
+    expect(screen.getByText('50% (2 on shift)')).toBeTruthy();
   });
 });

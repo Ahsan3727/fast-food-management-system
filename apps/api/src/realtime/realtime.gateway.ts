@@ -21,6 +21,7 @@ import { RedisService } from '../redis/redis.service';
 import { Order, OrderDocument } from '../modules/orders/order.schema';
 import { isOriginAllowed, parseCorsOrigins, CorsConfig } from '../common/cors';
 import { UsersService } from '../modules/users/users.service';
+import { SloMetricsService } from '../common/metrics/slo-metrics.service';
 import type { JwtClaims } from '../modules/auth/types/authenticated-user';
 
 export interface AuthenticatedSocket extends Socket {
@@ -62,6 +63,7 @@ export class RealtimeGateway
     private redis: RedisService,
     @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
     @Optional() private readonly usersService?: UsersService,
+    @Optional() private readonly sloMetrics?: SloMetricsService,
   ) {}
 
   afterInit(server: Server) {
@@ -305,6 +307,7 @@ export class RealtimeGateway
     }
 
     this.lastLocationEmit.set(key, now);
+    this.sloMetrics?.recordTrackingFreshness(0);
 
     await this.redis.setRiderLocation(client.userId, data.lat, data.lng);
     if (typeof this.usersService?.touchLastSeen === 'function') {

@@ -8,7 +8,37 @@ function esc(str: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
+export async function tryPrintBridgeKot(
+  order: any,
+  kind: 'kot' | 'receipt' = 'kot',
+): Promise<{ printedViaAgent: boolean; printerHealthy: boolean; error?: string }> {
+  const agentUrl = (import.meta as any).env?.VITE_PRINT_AGENT_URL as string | undefined;
+  if (!agentUrl) {
+    return { printedViaAgent: false, printerHealthy: false };
+  }
+  try {
+    const res = await fetch(`${agentUrl.replace(/\/+$/, '')}/print`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order, kind }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      printedViaAgent: res.ok,
+      printerHealthy: Boolean(data?.printerHealthy ?? res.ok),
+      error: data?.lastError || (res.ok ? undefined : `HTTP ${res.status}`),
+    };
+  } catch (err: any) {
+    return {
+      printedViaAgent: false,
+      printerHealthy: false,
+      error: err?.message || 'Print bridge unreachable',
+    };
+  }
+}
+
 export function printKotReceipt(order: any, restaurantName = 'FastFood') {
+  void tryPrintBridgeKot(order, 'kot');
   const items = Array.isArray(order?.items) ? order.items : [];
   const win = window.open('', '_blank', 'width=360,height=640');
   if (!win) return;

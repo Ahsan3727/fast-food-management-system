@@ -81,3 +81,16 @@ Every screen row maps to named automated tests covering **Loading**, **Empty**, 
 | Rider settlement atomic `$gte` & QR HMAC | `apps/api/src/modules/riders/riders.module.spec.ts` | `deducts partial settlement atomically and records audit entry` |
 | Admin Store Settings & Promos | `apps/admin/src/admin-ui-and-drawer.spec.tsx` | `renders StoreAndPromosPage and submits settings update cleanly` |
 | Admin Live Board, Drawer & Pages | `apps/admin/src/admin-screens.spec.tsx` | `renders DashboardPage, OrdersPage, MenuPage, RidersPage, CustomersPage, AnalyticsPage, and LoginPage` |
+
+---
+
+## 5. Phase 3 Operational Scale Verification (`WP-21`–`WP-26`)
+
+| Work Package | Scope | Mapped Spec File | Exact Test Name |
+|---|---|---|---|
+| `WP-21` SLO & Prometheus metrics | Burn-rate budgets & error-budget freeze recommendations | `apps/api/src/common/metrics/slo-metrics.spec.ts` | `computes SLO summaries accurately for healthy and breached windows` |
+| `WP-22` Smart dispatch & rider shifts | GPS proximity/fairness scoring & rollback switch | `apps/api/src/modules/orders/smart-dispatch.spec.ts` | `scores closer, idle, on-shift, fair riders ahead of busy or over-offered riders` |
+| `WP-23` PaymentProvider abstraction | COD default when digital wallets flag disabled | `apps/api/src/modules/payments/payments.spec.ts` | `defaults strictly to COD when ONLINE_PAYMENTS_ENABLED is false and blocks digital intents` |
+| `WP-24` Rider offline tile cache | Bounded 40-tile/order corridor prefetch & LRU limit | `apps/rider/src/lib/tile-cache.spec.tsx` | `computes slippy tile X/Y coordinates and caps corridor tiles at 40` |
+| `WP-26` Customer loyalty & referrals (API) | Idempotent referral code binding & bonus credit | `apps/api/src/modules/users/loyalty-referrals.spec.ts` | `applies referral code idempotently and credits both accounts` |
+| `WP-23` & `WP-26` Customer Checkout & Profile UI | Wallet selector toggle, tier progress & favourite toggle | `apps/customer/src/customer-checkout-profile.spec.tsx` | `supports WP-23 wallet selector, WP-26 tier/referral claim, and favourite order toggle` |

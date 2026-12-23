@@ -1,10 +1,11 @@
-import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Optional, Param, Patch, Post, Request, UseGuards } from '@nestjs/common';
 import { Role } from '@fastfood/shared-types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UsersService } from '../users/users.service';
 import { RidersService } from './riders.service';
+import { RiderShiftService } from './rider-shift.service';
 import { SetFixedSalaryDto, SetRiderStatusDto, SettleRiderDto, SettlementQrDto } from './riders.dto';
 
 @UseGuards(JwtAuthGuard)
@@ -13,6 +14,7 @@ export class RidersController {
   constructor(
     private readonly ridersService: RidersService,
     private readonly usersService: UsersService,
+    @Optional() private readonly shiftService?: RiderShiftService,
   ) {}
 
   @Get('dashboard')
@@ -25,8 +27,47 @@ export class RidersController {
   @Post('status')
   @UseGuards(RolesGuard)
   @Roles(Role.RIDER)
-  setStatus(@Request() req: any, @Body() body: SetRiderStatusDto) {
-    return this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
+  async setStatus(@Request() req: any, @Body() body: SetRiderStatusDto) {
+    const res = await this.ridersService.setOnlineStatus(req.user.sub, body.isOnline);
+    if (this.shiftService) {
+      if (body.isOnline) await this.shiftService.startShift(req.user.sub).catch(() => {});
+      else await this.shiftService.endShift(req.user.sub).catch(() => {});
+    }
+    return res;
+  }
+
+  @Get('capacity')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  getCapacityReport() {
+    return (
+      this.shiftService?.getCapacityReport() ?? {
+        onlineRiders: 0,
+        activeShiftRiders: 0,
+        activeDeliveriesCount: 0,
+        roundTripMinutes: 15,
+        ordersPerRiderPerHour: 4,
+        estimatedHourlyCapacity: 0,
+        targetOrdersPerHour: 500,
+        recommendedFleetSizeForTarget: 125,
+        utilizationPercent: 0,
+        estimatedFleetEtaMinutes: 25,
+      }
+    );
+  }
+
+  @Get('shifts')
+  @UseGuards(RolesGuard)
+  @Roles(Role.RIDER)
+  getShiftHistory(@Request() req: any) {
+    return (
+      this.shiftService?.getShiftHistory(req.user.sub) ?? {
+        currentShiftStart: null,
+        offersToday: 0,
+        lastOfferAt: null,
+        shiftHistory: [],
+      }
+    );
   }
 
   @Get('locations')

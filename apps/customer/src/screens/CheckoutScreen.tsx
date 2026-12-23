@@ -32,6 +32,7 @@ import { computeCheckoutPricing, extractSavedAddresses } from '@/lib/checkout-pr
 import { submitCheckoutOrder, type CheckoutForm } from '@/lib/place-order';
 import { readCheckoutDraft } from '@/lib/checkout-draft';
 import { useCheckoutDraftSync } from '@/hooks/useCheckoutDraftSync';
+import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 
 interface PromoApplied {
   code: string;
@@ -61,6 +62,9 @@ export default function CheckoutScreen() {
     enabled: Boolean(accessToken),
     staleTime: 60_000,
   });
+
+  const { data: paymentMethodsData } = usePaymentMethods();
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'easypaisa' | 'jazzcash'>('cod');
 
   const restLat = appConfig?.restaurantLat ?? RESTAURANT_LAT;
   const restLng = appConfig?.restaurantLng ?? RESTAURANT_LNG;
@@ -219,6 +223,7 @@ export default function CheckoutScreen() {
             values,
             signedUser,
             items,
+            paymentMethod,
             appliedPromoCode: appliedPromo?.code,
             redeemPoints,
             maxRedeemPoints,
@@ -348,6 +353,11 @@ export default function CheckoutScreen() {
                       loyaltyDiscountPaisa={loyaltyDiscountPaisa}
                       deliveryPaisa={deliveryPaisa}
                       totalWithDelivery={totalWithDelivery}
+                      enabledMethods={
+                        paymentMethodsData?.onlinePaymentsEnabled ? paymentMethodsData.methods : ['cod']
+                      }
+                      selectedMethod={paymentMethod}
+                      onSelectMethod={setPaymentMethod}
                     />
                   </div>
 

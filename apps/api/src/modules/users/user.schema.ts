@@ -87,6 +87,21 @@ export class User {
   @Prop({ default: 0, min: 0 })
   loyaltyPointsBalance: number;
 
+  @Prop({ default: 0, min: 0 })
+  loyaltyLifetimeEarned: number;
+
+  @Prop({ unique: true, sparse: true, trim: true, uppercase: true })
+  referralCode?: string;
+
+  @Prop()
+  referredByUserId?: string;
+
+  @Prop({ default: false })
+  referralRewardGranted: boolean;
+
+  @Prop({ type: [String], default: [] })
+  favoriteOrderIds: string[];
+
   @Prop({ type: Object })
   savedAddress?: {
     lat: number;

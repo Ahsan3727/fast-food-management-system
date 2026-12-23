@@ -21,6 +21,7 @@ export async function submitCheckoutOrder(opts: {
   values: CheckoutForm;
   signedUser?: User;
   items: any[];
+  paymentMethod?: 'cod' | 'easypaisa' | 'jazzcash';
   appliedPromoCode?: string;
   redeemPoints: boolean;
   maxRedeemPoints: number;
@@ -39,6 +40,7 @@ export async function submitCheckoutOrder(opts: {
     values,
     signedUser,
     items,
+    paymentMethod = 'cod',
     appliedPromoCode,
     redeemPoints,
     maxRedeemPoints,
@@ -80,7 +82,7 @@ export async function submitCheckoutOrder(opts: {
       addressLine: cleanAddr,
       landmark: values.landmark?.trim() || undefined,
     },
-    payment: { method: 'cod' as const },
+    payment: { method: paymentMethod },
     contactName: cleanName,
     contactPhone: cleanPhone,
     notes: values.notes?.trim() || undefined,
@@ -102,6 +104,10 @@ export async function submitCheckoutOrder(opts: {
         headers: { 'idempotency-key': idempotencyRef.current.key },
       }),
     );
+
+    if (paymentMethod !== 'cod' && order?._id) {
+      await api.post('/payments/intent', { orderId: order._id, method: paymentMethod }).catch(() => {});
+    }
 
     if (saveAddress && effectiveLevel === 'verified') {
       try {

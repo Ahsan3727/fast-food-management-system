@@ -13,6 +13,24 @@ export class Rider {
   @Prop({ default: 0, min: 0, max: 5 }) ratingAvg: number;
   @Prop({ default: 0, min: 0 }) ratingCount: number;
   @Prop({ default: 0, min: 0 }) ratingSum: number;
+  @Prop() currentShiftStart?: Date;
+  @Prop({ default: 0, min: 0 }) offersToday?: number;
+  @Prop() lastOfferAt?: Date;
+  @Prop({
+    type: [
+      {
+        startedAt: Date,
+        endedAt: Date,
+        deliveries: Number,
+      },
+    ],
+    default: [],
+  })
+  shiftHistory: {
+    startedAt: Date;
+    endedAt?: Date;
+    deliveries: number;
+  }[];
   @Prop({
     type: [
       {

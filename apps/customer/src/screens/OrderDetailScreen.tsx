@@ -21,6 +21,7 @@ import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
 import { OrderDetailItemsSection } from '@/components/order-detail/OrderDetailItemsSection';
+import { OrderDetailFavoriteBtn } from '@/components/order-detail/OrderDetailFavoriteBtn';
 import styles from './OrderDetailScreen.module.css';
 
 const STATUS_STEPS = [
@@ -324,6 +325,11 @@ export default function OrderDetailScreen() {
         <button className={styles.reorderBtn} onClick={handleReorder}>
           🔁 Reorder
         </button>
+        <OrderDetailFavoriteBtn
+          orderId={id}
+          orderStatus={order.status}
+          className={styles.reorderBtn}
+        />
         {order.status === 'PLACED' ? (
           <button
             className={styles.cancelBtn}

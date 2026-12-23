@@ -32,6 +32,7 @@ import { RedisService } from '../../redis/redis.service';
 import { AbuseService } from '../../common/abuse/abuse.module';
 import { OrderQuoteService } from './order-quote.service';
 import { OrderOutboxService } from './outbox.service';
+import { SloMetricsService } from '../../common/metrics/slo-metrics.service';
 import { withTransaction } from '../../common/mongo-transaction';
 import {
   acquireCheckoutLock,
@@ -73,6 +74,7 @@ export class OrderCheckoutService {
     @Optional() @InjectModel(OrderIdempotency.name) private readonly idempotencyModel?: Model<OrderIdempotencyDocument>,
     @Optional() @InjectModel(CheckoutLock.name) private readonly checkoutLockModel?: Model<CheckoutLockDocument>,
     @Optional() @InjectConnection() private readonly connection?: Connection,
+    @Optional() private readonly sloMetrics?: SloMetricsService,
   ) {}
 
   private async getNextOrderNumber(session?: ClientSession): Promise<string> {
@@ -118,6 +120,11 @@ export class OrderCheckoutService {
     const idempotencyKey = body.idempotencyKey?.trim() || undefined;
     if (idempotencyKey && idempotencyKey.length > 128) {
       throw new BadRequestException('Idempotency key is too long (max 128 characters)');
+    }
+
+    const reqMethod = (body.payment?.method || PaymentMethod.COD) as PaymentMethod;
+    if (reqMethod !== PaymentMethod.COD && process.env.ONLINE_PAYMENTS_ENABLED !== 'true') {
+      throw new BadRequestException('Cash on delivery (COD) is currently the only enabled payment method');
     }
 
     await this.abuseService?.assertOrderingNotPaused();
@@ -354,8 +361,10 @@ export class OrderCheckoutService {
         });
       }
 
+      this.sloMetrics?.recordOrderCreate(true);
       return order;
     } catch (err) {
+      this.sloMetrics?.recordOrderCreate(false);
       if (idempotencyKey && this.idempotencyModel) {
         await this.idempotencyModel
           .updateOne({ ownerScope, idempotencyKey, leaseId, status: 'in_flight' }, { $set: { status: 'failed' } })

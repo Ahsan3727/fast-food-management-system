@@ -61,6 +61,13 @@ export default function RidersPage() {
   });
   const riderLocations: any[] = useMemo(() => unwrapList(riderLocationsRaw), [riderLocationsRaw]);
 
+  const { data: capacityReport } = useQuery({
+    queryKey: ['riders-capacity'],
+    queryFn: () => api.get('/riders/capacity').then((r) => r.data),
+    enabled: tab === 'map',
+    staleTime: 15_000,
+  });
+
   useEffect(() => {
     const onRiderLocation = (e: Event) => {
       const detail = (e as CustomEvent<any>).detail;
@@ -255,6 +262,7 @@ export default function RidersPage() {
           appConfig={appConfig}
           riderLocations={riderLocations}
           liveCoords={liveCoords}
+          capacityReport={capacityReport}
           onRefresh={() => void refetchLocations()}
         />
       ) : tab === 'team' ? (

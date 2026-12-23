@@ -25,12 +25,17 @@ export enum OrderStatus {
 
 export enum PaymentMethod {
   COD = 'cod',
+  EASYPAISA = 'easypaisa',
+  JAZZCASH = 'jazzcash',
 }
 
 export enum PaymentStatus {
   PENDING = 'pending',
+  AUTHORIZED = 'authorized',
   COLLECTED = 'collected',
   SETTLED = 'settled',
+  REFUNDED = 'refunded',
+  FAILED = 'failed',
 }
 
 export enum DiscountType {

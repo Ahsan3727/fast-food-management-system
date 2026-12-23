@@ -22,10 +22,25 @@ interface FleetMapPanelProps {
   appConfig: any;
   riderLocations: any[];
   liveCoords: Record<string, { lat: number; lng: number; orderId?: string; ts: number }>;
+  capacityReport?: {
+    onlineRiders: number;
+    activeShiftRiders: number;
+    activeDeliveriesCount: number;
+    estimatedHourlyCapacity: number;
+    recommendedFleetSizeForTarget: number;
+    utilizationPercent: number;
+    estimatedFleetEtaMinutes: number;
+  };
   onRefresh: () => void;
 }
 
-export function FleetMapPanel({ appConfig, riderLocations, liveCoords, onRefresh }: FleetMapPanelProps) {
+export function FleetMapPanel({
+  appConfig,
+  riderLocations,
+  liveCoords,
+  capacityReport,
+  onRefresh,
+}: FleetMapPanelProps) {
   const tileUrl = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   const restLat = appConfig?.restaurantLat ?? RESTAURANT_LAT;
   const restLng = appConfig?.restaurantLng ?? RESTAURANT_LNG;
@@ -44,6 +59,23 @@ export function FleetMapPanel({ appConfig, riderLocations, liveCoords, onRefresh
           <span>Refresh GPS</span>
         </button>
       </div>
+
+      {capacityReport && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, padding: 10, borderRadius: 'var(--r-md)', background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
+          <div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Fleet Est. ETA</div>
+            <div style={{ fontSize: 15, fontWeight: 800 }}>{capacityReport.estimatedFleetEtaMinutes} min</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Hourly Capacity</div>
+            <div style={{ fontSize: 15, fontWeight: 800 }}>{capacityReport.estimatedHourlyCapacity} ord/hr</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Shift Utilization</div>
+            <div style={{ fontSize: 15, fontWeight: 800 }}>{capacityReport.utilizationPercent}% ({capacityReport.activeShiftRiders} on shift)</div>
+          </div>
+        </div>
+      )}
 
       <div style={{ height: 380, borderRadius: 'var(--r-md)', overflow: 'hidden', border: '1px solid var(--border)' }}>
         <MapContainer center={[restLat, restLng]} zoom={13} style={{ height: '100%', width: '100%' }}>

@@ -13,6 +13,9 @@ import { Board } from '@/screens/menu/CatBlock';
 import { FocusMode } from '@/screens/menu/FocusMode';
 import CheckoutScreen from '@/screens/CheckoutScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
+import { CheckoutPaymentAndSummary } from '@/components/checkout/CheckoutPaymentAndSummary';
+import { ProfileLoyaltyReferralCard } from '@/components/profile/ProfileLoyaltyReferralCard';
+import { OrderDetailFavoriteBtn } from '@/components/order-detail/OrderDetailFavoriteBtn';
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -243,5 +246,69 @@ describe('Customer Checkout, Profile, CartPanel, BottomNav & Menu Views (WP-12)'
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy();
     expect(screen.getByText('Theme Appearance')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /dark/i }));
+  });
+
+  it('supports WP-23 wallet selector, WP-26 tier/referral claim, and favourite order toggle', async () => {
+    const onSelectMethod = vi.fn();
+    render(
+      wrap(
+        <CheckoutPaymentAndSummary
+          items={[{ menuItemId: 'm1', name: 'Zinger', unitPricePaisa: 50000, quantity: 1 }]}
+          promoDiscountPaisa={0}
+          loyaltyDiscountPaisa={0}
+          deliveryPaisa={0}
+          totalWithDelivery={50000}
+          enabledMethods={['cod', 'easypaisa', 'jazzcash']}
+          selectedMethod="cod"
+          onSelectMethod={onSelectMethod}
+        />,
+      ),
+    );
+    expect(screen.getByText('Cash on Delivery (COD)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /Easypaisa Wallet/i }));
+    expect(onSelectMethod).toHaveBeenCalledWith('easypaisa');
+    cleanup();
+
+    useAuthStore.setState({
+      accessToken: 'jwt-1',
+      isAuthenticated: true,
+      sessionLevel: 'verified',
+    });
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        pointsBalance: 300,
+        referralCode: 'FF-ABC123',
+        referredByUserId: null,
+        favoriteOrderIds: [],
+        tier: 'Silver',
+        lifetimeEarned: 300,
+        nextTier: 'Gold',
+        pointsToNextTier: 700,
+        earnMultiplier: 1.25,
+      },
+    } as any);
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: { applied: true, bonusPointsAwarded: 50, pointsBalance: 350 },
+    } as any);
+    const delSpy = vi.spyOn(api, 'delete').mockResolvedValueOnce({
+      data: { favoriteOrderIds: [] },
+    } as any);
+
+    render(wrap(<ProfileLoyaltyReferralCard isVerified loyaltyEnabled onOpenOrders={vi.fn()} />));
+    await waitFor(() => expect(screen.getByText(/Silver Member/)).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText(/Friend code/i), { target: { value: 'ff-pal999' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }));
+    await waitFor(() =>
+      expect(postSpy).toHaveBeenCalledWith('/users/me/referral/apply', { code: 'FF-PAL999' }),
+    );
+    cleanup();
+
+    render(wrap(<OrderDetailFavoriteBtn orderId="507f1f77bcf86cd799439011" orderStatus="DELIVERED" />));
+    const favBtn = await waitFor(() => screen.getByRole('button', { name: /Save Favourite/i }));
+    fireEvent.click(favBtn);
+    await waitFor(() =>
+      expect(postSpy).toHaveBeenCalledWith('/users/me/favorites/507f1f77bcf86cd799439011'),
+    );
+    expect(delSpy).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { openUrl, googleMapsDirectionsUrl } from '@/lib/platform';
 import { Icon } from '@/components/Icon';
 import { ResilientTileLayer } from '@/components/ResilientTileLayer';
+import { prefetchCorridorTiles } from '@/lib/tile-cache';
 
 function MapFitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
@@ -52,6 +53,12 @@ export function RiderOrderMap({
   isPickedUp,
   isTerminal,
 }: RiderOrderMapProps) {
+  useEffect(() => {
+    if (!isTerminal && Number.isFinite(dropLat) && Number.isFinite(dropLng)) {
+      void prefetchCorridorTiles({ restLat, restLng, dropLat, dropLng });
+    }
+  }, [restLat, restLng, dropLat, dropLng, isTerminal]);
+
   return (
     <div
       style={{

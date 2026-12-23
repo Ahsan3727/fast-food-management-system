@@ -18,6 +18,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.module';
 import { OrderOutboxService } from './outbox.service';
 import { OrderCashExceptionService, type CashExceptionResolution } from './order-cash-exception.service';
+import { SloMetricsService } from '../../common/metrics/slo-metrics.service';
 import { CustomerReceivable, CustomerReceivableDocument, RiderDebit, RiderDebitDocument } from './receivables.schema';
 import { withTransaction } from '../../common/mongo-transaction';
 import { emitOrderEvent, resolveOrderOwner } from './order-owner';
@@ -39,6 +40,7 @@ export class OrderDeliveryService {
     @Optional() @InjectModel(CustomerReceivable.name) private readonly receivableModel?: Model<CustomerReceivableDocument>,
     @Optional() @InjectModel(RiderDebit.name) private readonly debitModel?: Model<RiderDebitDocument>,
     @Optional() @InjectConnection() private readonly connection?: Connection,
+    @Optional() private readonly sloMetrics?: SloMetricsService,
   ) {}
 
   private getCashExceptions(): OrderCashExceptionService {
@@ -137,6 +139,7 @@ export class OrderDeliveryService {
     });
 
     setImmediate(() => void this.outbox?.flushPending().catch(() => {}));
+    this.sloMetrics?.recordDeliveryOutcome(true);
     return saved;
   }
 
@@ -189,6 +192,7 @@ export class OrderDeliveryService {
     });
 
     setImmediate(() => void this.outbox?.flushPending().catch(() => {}));
+    this.sloMetrics?.recordDeliveryOutcome(true);
     return saved;
   }
 
