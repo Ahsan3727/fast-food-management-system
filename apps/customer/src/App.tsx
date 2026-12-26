@@ -217,15 +217,21 @@ export default function App() {
 
 /* Burger menu animation — emulate the HTML prototype's .bg shake */
 (function () {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (prefersReducedMotion.matches) return;
-  const appRoot = document.getElementById('app-customer');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reducedMotion.matches) return;
+  const appRoot: HTMLElement | null = document.getElementById('app-customer');
   if (!appRoot) return;
-  appRoot.addEventListener('click', e => {
-    const burger = e.target.closest('.bg');
+  appRoot.addEventListener('click', (e: MouseEvent) => {
+    const burger: HTMLElement | null = e.target.closest('.bg');
     if (!burger) return;
-    [...burger.children].forEach((layer, i) => layer.animate(
-      [{ transform: 'none' }, { transform: `translateY(${(i - 2.5) * 9}px) rotate(${i % 2 ? 6 : -6}deg)` }, { transform: 'none' }],
-      { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+    // @ts-experimental-element-animate — Web Animations API
+    const layers: HTMLCollection = burger.children;
+    for (let i = 0; i < layers.length; i++) {
+      const layer: HTMLElement = layers.item(i);
+      // $FlowFixMe — Web Animations API
+      layer.animate(
+        [{ transform: 'none' }, { transform: `translateY(${(i - 2.5) * 9}px) rotate(${i % 2 ? 6 : -6}deg)` }, { transform: 'none' }],
+        { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    }
   });
 })();
