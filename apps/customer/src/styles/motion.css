@@ -69,3 +69,53 @@
   from { transform: translateY(-100%); }
   to   { transform: translateY(0); }
 }
+
+/* Lottie-style keyframes from FastFood prototype */
+@keyframes ff-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes ff-sheet {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes ff-modal {
+  from { transform: translateY(14px) scale(.95); opacity: 0; }
+  to   { transform: none;                opacity: 1; }
+}
+
+@keyframes ff-toast {
+  from { transform: translateY(-22px) scale(.92); opacity: 0; }
+  to   { transform: none;                opacity: 1; }
+}
+
+@keyframes ff-pulse {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%       { opacity: .35;            transform: scale(.98); }
+}
+
+@keyframes ff-row {
+  from { opacity: 0; transform: translateX(-14px); }
+}
+
+@keyframes ff-drop {
+  from { opacity: 0; transform: translateY(-70px); }
+}
+
+@keyframes ff-ride {
+  to { transform: translateY(-2px) rotate(-2deg); }
+}
+
+/* Burger menu animation */
+.burger-animate .bg > * {
+  animation: burger-pop .6s cubic-bezier(.3,1.5,.5,1) forwards;
+}
+
+@keyframes burger-pop {
+  from { transform: none; }
+  to { transform: translateY(${(var(--i, 0) - 2.5) * 9}px) rotate(var(--i, 0) % 6deg); }
+}
+
+/* Reduced motion: disable all animations */
