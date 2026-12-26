@@ -245,7 +245,7 @@ export default function CheckoutScreen() {
           });
           if (orderId) {
             setPendingValues(null);
-            navigate(`/orders/${orderId}/track`, { replace: true });
+            navigate(`/orders/${orderId}/track`, { replace: true, state: { justPlaced: true } });
           }
         } finally {
           setLoading(false);

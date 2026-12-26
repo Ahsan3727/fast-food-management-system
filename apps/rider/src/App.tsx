@@ -1,5 +1,5 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { lazy, Suspense, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
@@ -35,6 +35,30 @@ function Public({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, bootStatus } = useRiderAuthStore();
   if (bootStatus === 'booting') return <BootLoader />;
   return isAuthenticated ? <Navigate to="/" replace /> : <>{children}</>;
+}
+
+function RiderRouteStage({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  const prevPath = useRef(location.pathname);
+
+  useEffect(() => {
+    const el = ref.current;
+    const changed = prevPath.current !== location.pathname;
+    prevPath.current = location.pathname;
+    if (!el || !changed || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate(
+      [{ opacity: 0.72, transform: 'translateX(20px)' }, { opacity: 1, transform: 'translateX(0)' }],
+      { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }, [location.pathname]);
+
+  return (
+    <div ref={ref} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      {children}
+    </div>
+  );
 }
 
 export default function App() {
@@ -184,14 +208,16 @@ export default function App() {
 
   return (
     <Suspense fallback={<BootLoader />}>
-      <Routes>
-        <Route path="/login" element={<Public><LoginScreen /></Public>} />
-        <Route path="/" element={<Private><DashboardScreen /></Private>} />
-        <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
-        <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
-        <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <RiderRouteStage>
+        <Routes>
+          <Route path="/login" element={<Public><LoginScreen /></Public>} />
+          <Route path="/" element={<Private><DashboardScreen /></Private>} />
+          <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
+          <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
+          <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </RiderRouteStage>
     </Suspense>
   );
 }

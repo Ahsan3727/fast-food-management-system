@@ -23,6 +23,7 @@ export default function CartBar() {
     >
       <button
         type="button"
+        data-cart-target="true"
         onClick={() => navigate('/cart')}
         style={{
           width: '100%',

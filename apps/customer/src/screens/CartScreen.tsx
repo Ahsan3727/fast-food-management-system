@@ -40,15 +40,17 @@ export default function CartScreen() {
       >
         <ConnectionBanner />
         <div
+          className="ff-float"
           style={{
             width: 80,
             height: 80,
             borderRadius: '50%',
-            background: 'var(--bg-sunken)',
+            background: 'var(--tone-2-bg)',
             display: 'grid',
             placeItems: 'center',
             color: 'var(--action-bg)',
             marginBottom: 16,
+            boxShadow: 'var(--shadow-1)',
           }}
         >
           <Icon name="bag" size={36} />

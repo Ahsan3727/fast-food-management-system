@@ -7,26 +7,32 @@ interface HomeHeroBannerProps {
   onExplore: () => void;
 }
 
-/** Signature animated burger hero inspired by APP_PAGES_FEATURES design system. */
+/** Signature animated burger hero matching APP_PAGES_FEATURES & fastfood-apps-lottie prototype. */
 export function HomeHeroBanner({ restaurantName, onExplore }: HomeHeroBannerProps) {
-  const stackRef = useRef<HTMLDivElement>(null);
+  const layersHostRef = useRef<HTMLSpanElement>(null);
 
   const handleBounce = () => {
-    const el = stackRef.current;
-    if (!el || typeof el.animate !== 'function') return;
+    const host = layersHostRef.current;
+    if (!host) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    el.animate(
-      [
-        { transform: 'scale(1)' },
-        { transform: 'scale(1.09) rotate(-4deg)' },
-        { transform: 'scale(1)' },
-      ],
-      { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    );
+    const layers = Array.from(host.children) as HTMLElement[];
+    layers.forEach((layer, i) => {
+      if (typeof layer.animate !== 'function') return;
+      const dy = (i - 2.5) * 9;
+      const rot = i % 2 ? 6 : -6;
+      layer.animate(
+        [
+          { transform: 'translateX(-50%)' },
+          { transform: `translateX(-50%) translateY(${dy}px) rotate(${rot}deg)` },
+          { transform: 'translateX(-50%)' },
+        ],
+        { duration: 600, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' },
+      );
+    });
   };
 
   return (
-    <section className={styles.hero} aria-label="Featured highlight">
+    <section className={`ff-row ${styles.hero}`} aria-label="Featured highlight">
       <div className={styles.copy}>
         <span className={styles.eyebrow}>
           <Icon name="flame" size={12} />
@@ -52,8 +58,8 @@ export function HomeHeroBanner({ restaurantName, onExplore }: HomeHeroBannerProp
         onClick={handleBounce}
         aria-label="Animate signature burger"
       >
-        <div ref={stackRef} className={styles.burger} aria-hidden="true">
-          <span>
+        <div className={styles.burger} aria-hidden="true">
+          <span ref={layersHostRef}>
             <i className={`${styles.layer} ${styles.crown}`} />
             <i className={`${styles.layer} ${styles.tomato}`} />
             <i className={`${styles.layer} ${styles.cheese}`} />

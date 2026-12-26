@@ -213,7 +213,7 @@ export default function DashboardScreen() {
           {availableOrders.map((o) => (
             <div
               key={o._id}
-              className="ff-row"
+              className="ff-row ff-stagger"
               style={{
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--border)',

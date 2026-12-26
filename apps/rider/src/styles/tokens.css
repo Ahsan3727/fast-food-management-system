@@ -169,6 +169,11 @@
   --cta-dark-fg:  #FFFFFF;
   --bnav-bg:      rgba(255, 255, 255, 0.92);
   --glow-brand:   0 8px 24px rgba(194, 65, 12, 0.24);
+  --bnav-shell:   #141416;
+  --bnav-item-bg: #262629;
+  --bnav-item-fg: #E4E4E7;
+  --bnav-active-bg:#FFFFFF;
+  --bnav-active-fg:#141416;
 }
 
 /* ── Semantic Tokens: Dark Mode ──────────────────────────── */
@@ -240,6 +245,11 @@
   --cta-dark-fg:  var(--stone-950);
   --bnav-bg:      rgba(28, 25, 23, 0.92);
   --glow-brand:   0 8px 24px rgba(249, 115, 22, 0.28);
+  --bnav-shell:   #1C1917;
+  --bnav-item-bg: #292524;
+  --bnav-item-fg: #D6D3D1;
+  --bnav-active-bg: var(--flame);
+  --bnav-active-fg: #18181B;
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

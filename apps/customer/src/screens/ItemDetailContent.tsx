@@ -36,6 +36,7 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
   const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [imgFailed, setImgFailed] = useState(false);
+  const [dragY, setDragY] = useState(0);
   const touchStartY = useRef(0);
 
   const sizePrice = selectedSize
@@ -78,8 +79,14 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
   const onDragTouchStart = (e: TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
   };
+  const onDragTouchMove = (e: TouchEvent) => {
+    const dy = Math.max(0, e.touches[0].clientY - touchStartY.current);
+    setDragY(dy);
+  };
   const onDragTouchEnd = (e: TouchEvent) => {
-    if (e.changedTouches[0].clientY - touchStartY.current > 60) onClose?.();
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    setDragY(0);
+    if (dy > 60) onClose?.();
   };
 
   const showImg = !!item.image && !imgFailed;
@@ -90,7 +97,10 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
       : `Add to cart · ${formatMoneyCompact(unitPrice * shownQty)}`;
 
   return (
-    <div className={styles.sheet}>
+    <div
+      className={styles.sheet}
+      style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
+    >
       {onClose && variant === 'sheet' && (
         <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
           <Icon name="close" size={18} />
@@ -98,7 +108,13 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
       )}
 
       {variant === 'sheet' && (
-        <div className={styles.dragHandle} onTouchStart={onDragTouchStart} onTouchEnd={onDragTouchEnd} aria-hidden="true">
+        <div
+          className={styles.dragHandle}
+          onTouchStart={onDragTouchStart}
+          onTouchMove={onDragTouchMove}
+          onTouchEnd={onDragTouchEnd}
+          aria-hidden="true"
+        >
           <div className={styles.dragPill} />
         </div>
       )}
@@ -108,7 +124,7 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
           {showImg ? (
             <img src={item.image} alt="" className={styles.heroImg} onError={() => setImgFailed(true)} />
           ) : (
-            <span className={styles.heroEmoji} aria-hidden="true">{item.emoji || '🍔'}</span>
+            <span className={`ff-float ${styles.heroEmoji}`} aria-hidden="true">{item.emoji || '🍔'}</span>
           )}
         </div>
 

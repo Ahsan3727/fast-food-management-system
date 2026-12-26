@@ -82,6 +82,7 @@ export default function HomeScreen() {
 
           <button
             type="button"
+            data-cart-target="true"
             className={styles.cartBtn}
             onClick={() => navigate('/cart')}
             aria-label="View Cart"
@@ -155,7 +156,7 @@ export default function HomeScreen() {
               <button
                 key={cat._id}
                 type="button"
-                className={styles.catPill}
+                className={`ff-row ff-stagger ${styles.catPill}`}
                 onClick={() => navigate(`/menu?cat=${cat._id}`)}
               >
                 <span>{cat.icon || '🍽️'}</span>

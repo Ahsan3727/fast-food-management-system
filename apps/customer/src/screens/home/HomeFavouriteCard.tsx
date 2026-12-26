@@ -40,7 +40,7 @@ export function HomeFavouriteCard({
   const toneClass = TONE_CLASSES[toneIndex % TONE_CLASSES.length];
 
   return (
-    <article className={`pressable ff-row ${styles.favCard}`}>
+    <article className={`pressable ff-row ff-stagger ${styles.favCard}`}>
       <button
         type="button"
         onClick={() => onSelect(item as unknown as MenuItem)}

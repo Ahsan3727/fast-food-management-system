@@ -10,6 +10,8 @@ import { registerCustomerServiceWorker } from '@/lib/web-push';
 import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { SocketProvider } from '@/contexts/SocketContext';
+import { RouteStage } from '@/components/motion/RouteStage';
+import { CartFlyController } from '@/components/motion/CartFlyController';
 
 // Keep primary entry routes eager for instant launch; lazy-load secondary screens (`PF-02`)
 import HomeScreen from '@/screens/HomeScreen';
@@ -191,25 +193,28 @@ export default function App() {
             )}
           </div>
         )}
+        <CartFlyController />
         <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<HomeScreen />} />
-            <Route path="/menu" element={<MenuScreen />} />
-            <Route path="/menu/:id" element={<ProductDetailScreen />} />
-            <Route path="/search" element={<SearchScreen />} />
-            <Route path="/cart" element={<CartScreen />} />
-            <Route path="/checkout" element={<CheckoutScreen />} />
-            <Route path="/orders" element={<OrdersScreen />} />
-            <Route path="/orders/:id" element={<OrderDetailScreen />} />
-            <Route path="/orders/:id/track" element={<TrackOrderScreen />} />
-            <Route path="/profile" element={<ProfileScreen />} />
+          <RouteStage>
+            <Routes>
+              <Route path="/" element={<HomeScreen />} />
+              <Route path="/menu" element={<MenuScreen />} />
+              <Route path="/menu/:id" element={<ProductDetailScreen />} />
+              <Route path="/search" element={<SearchScreen />} />
+              <Route path="/cart" element={<CartScreen />} />
+              <Route path="/checkout" element={<CheckoutScreen />} />
+              <Route path="/orders" element={<OrdersScreen />} />
+              <Route path="/orders/:id" element={<OrderDetailScreen />} />
+              <Route path="/orders/:id/track" element={<TrackOrderScreen />} />
+              <Route path="/profile" element={<ProfileScreen />} />
 
-            <Route path="/auth/*" element={<Navigate to="/" replace />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
-            <Route path="/signup" element={<Navigate to="/" replace />} />
+              <Route path="/auth/*" element={<Navigate to="/" replace />} />
+              <Route path="/login" element={<Navigate to="/" replace />} />
+              <Route path="/signup" element={<Navigate to="/" replace />} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </RouteStage>
         </Suspense>
       </SocketProvider>
     );

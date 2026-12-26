@@ -306,15 +306,17 @@ export default function OrdersScreen() {
             }}
           >
             <div
+              className="ff-float"
               style={{
                 width: 72,
                 height: 72,
                 borderRadius: '50%',
-                background: 'var(--bg-sunken)',
+                background: 'var(--tone-0-bg)',
                 display: 'grid',
                 placeItems: 'center',
                 color: 'var(--action-bg)',
                 marginBottom: 14,
+                boxShadow: 'var(--shadow-1)',
               }}
             >
               <Icon name="receipt" size={32} />

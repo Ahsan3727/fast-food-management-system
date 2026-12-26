@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useAppConfig } from '@/hooks/useAppConfig';
@@ -13,11 +13,14 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { TrackOrderMapCard } from '@/components/track/TrackOrderMapCard';
 import { TrackStatusDetails } from '@/components/track/TrackStatusDetails';
 import { TrackCancelModal } from '@/components/track/TrackCancelModal';
+import { OrderPlacedCelebration } from '@/components/motion/OrderPlacedCelebration';
 import toast from 'react-hot-toast';
 
 export default function TrackOrderScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const justPlaced = Boolean((location.state as { justPlaced?: boolean } | null)?.justPlaced);
   const qc = useQueryClient();
   const { socket, connected: isSocketConnected } = useCustomerSocket();
   const { data: appConfig } = useAppConfig();
@@ -185,6 +188,7 @@ export default function TrackOrderScreen() {
     >
       {/* Network Connectivity Banner */}
       <ConnectionBanner />
+      {justPlaced && <OrderPlacedCelebration />}
 
       {/* Top Header */}
       <header

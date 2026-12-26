@@ -15,7 +15,7 @@ export function OrderListCard({ order, onOpenDetail, onTrack }: OrderListCardPro
   return (
     <div
       onClick={onOpenDetail}
-      className="pressable ff-row"
+      className="pressable ff-row ff-stagger"
       style={{
         background: 'var(--bg-surface)',
         border: isActive ? '1px solid var(--action-bg)' : '1px solid var(--border)',

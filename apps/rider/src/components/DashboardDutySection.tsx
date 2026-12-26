@@ -182,6 +182,7 @@ export function DashboardDutySection({
               }}
             />
             <div
+              className="ff-float"
               style={{
                 width: 52,
                 height: 52,
