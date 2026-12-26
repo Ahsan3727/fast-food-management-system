@@ -22,11 +22,12 @@ export function DashboardDutySection({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '18px 20px',
-          borderRadius: 16,
-          background: 'var(--bg-surface)',
+          borderRadius: 18,
+          background: isOnline ? 'var(--hero-grad)' : 'var(--bg-surface)',
           border: `2px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
           marginBottom: 16,
           boxShadow: 'var(--shadow-1)',
+          transition: 'background var(--dur-base), border-color var(--dur-base)',
         }}
       >
         <div>
@@ -241,13 +242,14 @@ export function DashboardDutySection({
           <button
             onClick={onToggleOnline}
             style={{
-              padding: '10px 24px',
-              borderRadius: 10,
-              background: 'var(--action-bg)',
-              color: 'var(--action-fg)',
-              fontSize: 13,
+              padding: '11px 26px',
+              borderRadius: 'var(--pill-radius, 999px)',
+              background: 'var(--cta-dark-bg)',
+              color: 'var(--cta-dark-fg)',
+              fontSize: 13.5,
               fontWeight: 700,
               border: 'none',
+              boxShadow: 'var(--shadow-1)',
               cursor: 'pointer',
             }}
           >

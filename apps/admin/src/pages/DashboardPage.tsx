@@ -154,7 +154,7 @@ export default function DashboardPage() {
             <div
               role="radiogroup"
               aria-label="View layout switcher"
-              style={{ display: 'inline-flex', background: 'var(--bg-sunken)', borderRadius: 'var(--r-md)', padding: 2, border: '1px solid var(--border)' }}
+              style={{ display: 'inline-flex', background: 'var(--bg-sunken)', borderRadius: 'var(--pill-radius, 999px)', padding: 3, border: '1px solid var(--border)' }}
             >
               {(['board', 'table'] as const).map((mode) => (
                 <button
@@ -167,11 +167,11 @@ export default function DashboardPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 'var(--r-sm)',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--pill-radius, 999px)',
                     border: 'none',
-                    background: viewMode === mode ? 'var(--bg-surface)' : 'transparent',
-                    color: viewMode === mode ? 'var(--text)' : 'var(--text-muted)',
+                    background: viewMode === mode ? 'var(--action-bg)' : 'transparent',
+                    color: viewMode === mode ? 'var(--action-fg)' : 'var(--text-muted)',
                     fontWeight: viewMode === mode ? 700 : 500,
                     fontSize: 13,
                     cursor: 'pointer',

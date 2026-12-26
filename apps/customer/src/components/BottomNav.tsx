@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Icon, IconName } from '@/components/Icon';
 import { useHasActiveOrders } from '@/hooks/useActiveOrders';
+import styles from './BottomNav.module.css';
 
 export interface NavProps {
   active: 'home' | 'menu' | 'orders' | 'profile';
@@ -28,93 +29,35 @@ export default function BottomNav({ active }: Props) {
   const hasActiveOrders = useHasActiveOrders();
 
   return (
-    <nav
-      aria-label="Main navigation"
-      style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        // 56px of buttons PLUS the safe-area inset (it used to be 56 in total, which
-        // squeezed the buttons on phones with a home indicator)
-        height: 'calc(var(--nav-h, 56px) + env(safe-area-inset-bottom, 0px))',
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        background: 'var(--bg-surface)',
-        borderTop: '1px solid var(--border)',
-        zIndex: 'var(--z-nav)',
-        boxShadow: 'var(--shadow-nav)',
-      }}
-    >
-      {NAV_ITEMS.map((item) => {
-        const isCurrent = active === item.key;
-        return (
-          <button
-            key={item.key}
-            onClick={() => navigate(item.path)}
-            aria-current={isCurrent ? 'page' : undefined}
-            aria-label={item.label}
-            style={{
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 3,
-              height: '100%',
-              background: 'none',
-              border: 'none',
-              fontSize: 12,
-              fontWeight: isCurrent ? 700 : 500,
-              color: isCurrent ? 'var(--action-bg)' : 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: 0,
-              transition: 'color var(--dur-fast)',
-            }}
-          >
-            {/* Active indicator bar */}
-            {isCurrent && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: '25%',
-                  right: '25%',
-                  height: 3,
-                  borderRadius: '0 0 3px 3px',
-                  background: 'var(--action-bg)',
-                }}
-              />
-            )}
-
-            <div style={{ position: 'relative' }}>
-              <Icon
-                name={item.icon}
-                size={20}
-                style={{ color: isCurrent ? 'var(--action-bg)' : 'var(--text-muted)' }}
-              />
-              {/* Active orders dot */}
-              {item.key === 'orders' && hasActiveOrders && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: -2,
-                    right: -4,
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    background: 'var(--action-bg)',
-                  }}
-                  aria-hidden="true"
+    <div className={styles.wrap}>
+      <nav aria-label="Main navigation" className={styles.nav}>
+        {NAV_ITEMS.map((item) => {
+          const isCurrent = active === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => navigate(item.path)}
+              aria-current={isCurrent ? 'page' : undefined}
+              aria-label={item.label}
+              className={`${styles.item} ${isCurrent ? styles.itemActive : ''}`}
+            >
+              <div className={styles.iconWrap}>
+                <Icon
+                  name={item.icon}
+                  size={19}
+                  style={{ color: isCurrent ? 'var(--action-bg)' : 'var(--text-muted)' }}
                 />
-              )}
-            </div>
+                {item.key === 'orders' && hasActiveOrders && (
+                  <span className={`ff-pulse ${styles.dot}`} aria-hidden="true" />
+                )}
+              </div>
 
-            <span style={{ fontSize: 12, lineHeight: 1 }}>{item.label}</span>
-          </button>
-        );
-      })}
-    </nav>
+              <span style={{ fontSize: 11.5, lineHeight: 1 }}>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

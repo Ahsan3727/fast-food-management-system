@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '@/components/Icon';
 import { OrderStatus } from '@fastfood/shared-types';
 import { formatMoneyCompact } from '@fastfood/utils';
+import styles from './TrackStatusDetails.module.css';
 
 const TRACKER_STEPS: { label: string; icon: IconName; stepNumber: number }[] = [
   { label: 'Placed', icon: 'clipboard', stepNumber: 1 },
@@ -23,6 +24,15 @@ interface TrackStatusDetailsProps {
   restaurantPhone: string;
 }
 
+function getRoadPct(status: string, step: number): number {
+  if (status === OrderStatus.DELIVERED) return 92;
+  if (status === OrderStatus.PICKED_UP) return 76;
+  if (status === OrderStatus.RIDER_ASSIGNED) return 60;
+  if (step >= 3) return 44;
+  if (step >= 2) return 28;
+  return 14;
+}
+
 export function TrackStatusDetails({
   orderId,
   order,
@@ -34,14 +44,21 @@ export function TrackStatusDetails({
   otpCode,
   restaurantPhone,
 }: TrackStatusDetailsProps) {
+  const safeStep = Math.max(1, Math.min(5, currentStep || 1));
+  const stepProgressPct = ((safeStep - 1) / (TRACKER_STEPS.length - 1)) * 100;
+  const roadPct = getRoadPct(order?.status, currentStep);
+  const isScooterMoving =
+    order?.status === OrderStatus.PICKED_UP || order?.status === OrderStatus.RIDER_ASSIGNED;
+
   return (
     <>
       {order.cashException && (
         <div
+          className="ff-row"
           style={{
             padding: 14,
-            borderRadius: 14,
-            marginBottom: 16,
+            borderRadius: 16,
+            marginBottom: 14,
             border: `1px solid ${order.cashException.status === 'open' ? 'var(--warn)' : 'var(--border)'}`,
             background: 'var(--bg-surface)',
           }}
@@ -58,12 +75,13 @@ export function TrackStatusDetails({
 
       {isDeliveryFailed && (
         <div
+          className="ff-row"
           style={{
             padding: 16,
             borderRadius: 16,
-            marginBottom: 16,
+            marginBottom: 14,
             border: '1px solid var(--warn)',
-            background: 'var(--warn-bg, rgba(245, 158, 11, 0.12))',
+            background: 'var(--warn-bg)',
           }}
         >
           <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--warn)', marginBottom: 4 }}>
@@ -92,10 +110,11 @@ export function TrackStatusDetails({
 
       {isTerminal ? (
         <div
+          className="ff-row"
           style={{
             padding: 16,
-            borderRadius: 16,
-            marginBottom: 16,
+            borderRadius: 18,
+            marginBottom: 14,
             border: `1px solid ${order.status === OrderStatus.DELIVERED ? 'var(--ok)' : 'var(--bad)'}`,
             background: order.status === OrderStatus.DELIVERED ? 'var(--ok-bg)' : 'var(--bad-bg)',
           }}
@@ -132,45 +151,57 @@ export function TrackStatusDetails({
             )}
           </div>
         </div>
-      ) : etaMinsRemaining ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-            borderRadius: 14,
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border)',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 }}>
-            <Icon name="clock" size={16} />
-            <span>Estimated Delivery</span>
-          </div>
-          <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--action-bg)' }}>
-            {etaMinsRemaining <= 5 ? 'Arriving soon' : `~${etaMinsRemaining} min`}
-          </span>
-        </div>
-      ) : null}
+      ) : (
+        <>
+          {etaMinsRemaining ? (
+            <div className={`ff-row ${styles.etaCard}`}>
+              <div className={styles.etaLeft}>
+                <span className={styles.etaIconWell} aria-hidden="true">
+                  <Icon name="clock" size={16} />
+                </span>
+                <span>Estimated Delivery</span>
+              </div>
+              <span className={styles.etaValue}>
+                {etaMinsRemaining <= 5 ? 'Arriving soon' : `~${etaMinsRemaining} min`}
+              </span>
+            </div>
+          ) : null}
+
+          {!isDeliveryFailed && (
+            <div className={styles.roadCard} aria-label="Delivery scooter progress">
+              <div className={styles.roadLabels}>
+                <span>Kitchen</span>
+                <span>{statusMeta?.label || 'In progress'}</span>
+                <span>Doorstep</span>
+              </div>
+              <div className={styles.roadTrack}>
+                <span className={styles.roadPinStart} aria-hidden="true">🏪</span>
+                <div className={styles.roadBar}>
+                  <div className={styles.roadFill} style={{ width: `${roadPct}%` }} />
+                </div>
+                <span
+                  className={styles.roadScooter}
+                  style={{ left: `${roadPct}%` }}
+                  aria-hidden="true"
+                >
+                  <span className={isScooterMoving ? styles.roadScooterMoving : styles.roadScooterIdle}>
+                    🛵
+                  </span>
+                </span>
+                <span className={styles.roadPinEnd} aria-hidden="true">🏠</span>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {otpCode &&
         (order?.status === OrderStatus.PICKED_UP ||
           order?.status === OrderStatus.RIDER_ASSIGNED ||
           order?.status === OrderStatus.READY ||
           order?.status === OrderStatus.PREPARING) && (
-          <div
-            style={{
-              textAlign: 'center',
-              border: '2px dashed var(--action-bg)',
-              borderRadius: 16,
-              padding: 20,
-              marginBottom: 16,
-              background: 'var(--bg-surface)',
-            }}
-          >
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--action-bg)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div className={`ff-modal ${styles.otpCard}`}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--action-bg)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Doorstep Delivery Code
             </div>
             <div
@@ -186,23 +217,25 @@ export function TrackStatusDetails({
             >
               {otpCode}
             </div>
-            <p style={{ fontSize: 12, color: 'var(--text-subtle)', margin: 0 }}>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
               Show this code to the rider at delivery. Don&apos;t share it with anyone else.
             </p>
           </div>
         )}
 
-      <div
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 20,
-          marginBottom: 16,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: 20 }}>
-          <div style={{ position: 'absolute', top: 17, left: '10%', right: '10%', height: 3, background: 'var(--border)', zIndex: 1 }} />
+      <div className={styles.stepperCard}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: 18 }}>
+          <div style={{ position: 'absolute', top: 17, left: '10%', right: '10%', height: 3, background: 'var(--border)', borderRadius: 3, zIndex: 1 }}>
+            <div
+              style={{
+                height: '100%',
+                width: `${stepProgressPct}%`,
+                background: 'var(--action-bg)',
+                borderRadius: 3,
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
 
           {TRACKER_STEPS.map((step) => {
             const isCompleted = step.stepNumber <= currentStep;
@@ -211,6 +244,7 @@ export function TrackStatusDetails({
             return (
               <div key={step.label} style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1 }}>
                 <div
+                  className={isCurrent && !isTerminal ? 'ff-pulse' : undefined}
                   style={{
                     width: 36,
                     height: 36,
@@ -234,7 +268,7 @@ export function TrackStatusDetails({
           })}
         </div>
 
-        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
+        <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
           <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>
             {statusMeta?.label}
           </div>
@@ -246,19 +280,21 @@ export function TrackStatusDetails({
 
       {order?.rider && (
         <div
+          className="ff-row"
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
-            borderRadius: 16,
+            borderRadius: 18,
             padding: 16,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 16,
+            marginBottom: 14,
+            boxShadow: 'var(--shadow-1)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--bg-sunken)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 16, color: 'var(--action-bg)' }}>
+            <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--tint-bg)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 16, color: 'var(--action-bg)' }}>
               {order.rider.name?.[0] || 'R'}
             </div>
             <div>
@@ -276,12 +312,11 @@ export function TrackStatusDetails({
               href={`tel:${order.rider.phone}`}
               style={{
                 padding: '8px 14px',
-                borderRadius: 10,
-                background: 'var(--bg-sunken)',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
+                borderRadius: 'var(--pill-radius, 999px)',
+                background: 'var(--cta-dark-bg)',
+                color: 'var(--cta-dark-fg)',
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,

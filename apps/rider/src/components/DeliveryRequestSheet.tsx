@@ -86,6 +86,7 @@ export function DeliveryRequestSheet({
 
   return (
     <div
+      className="ff-fade"
       role="dialog"
       aria-modal="true"
       aria-label={`New delivery request for order #${request.orderNumber}`}
@@ -106,6 +107,7 @@ export function DeliveryRequestSheet({
       </div>
 
       <div
+        className="ff-sheet"
         style={{
           width: '100%',
           maxWidth: 500,
@@ -121,7 +123,6 @@ export function DeliveryRequestSheet({
           display: 'flex',
           flexDirection: 'column',
           gap: 16,
-          animation: 'slideUp 240ms var(--ease-standard)',
         }}
       >
         {/* Grab Handle */}

@@ -3,10 +3,12 @@ import { formatMoneyCompact } from '@fastfood/utils';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
 import { Icon } from '@/components/Icon';
 import type { MenuItem } from '../MenuScreen';
+import styles from '../HomeScreen.module.css';
 
 interface HomeFavouriteCardProps {
   item: any;
   cartItems: any[];
+  toneIndex?: number;
   onSelect: (item: MenuItem) => void;
   onAdd: (payload: {
     menuItemId: string;
@@ -19,7 +21,15 @@ interface HomeFavouriteCardProps {
   }) => void;
 }
 
-export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavouriteCardProps) {
+const TONE_CLASSES = [styles.tone0, styles.tone1, styles.tone2, styles.tone3];
+
+export function HomeFavouriteCard({
+  item,
+  cartItems,
+  toneIndex = 0,
+  onSelect,
+  onAdd,
+}: HomeFavouriteCardProps) {
   const isOutOfStock = !item.isAvailable || item.stockCount === 0;
   const needsOptions = (item.sizes?.length ?? 0) > 0 || (item.addOns?.length ?? 0) > 0;
   const inCart = cartItems
@@ -27,21 +37,12 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
     .reduce((sum, c) => sum + c.quantity, 0);
   const maxAllowed =
     item.stockCount != null ? Math.min(MAX_LINE_QTY, item.stockCount) : MAX_LINE_QTY;
+  const toneClass = TONE_CLASSES[toneIndex % TONE_CLASSES.length];
 
   return (
-    <article
-      className="pressable"
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 14,
-        padding: 8,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-      }}
-    >
+    <article className={`pressable ff-row ${styles.favCard}`}>
       <button
+        type="button"
         onClick={() => onSelect(item as unknown as MenuItem)}
         style={{
           background: 'none',
@@ -52,19 +53,7 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
           width: '100%',
         }}
       >
-        <div
-          style={{
-            position: 'relative',
-            aspectRatio: '4/3',
-            borderRadius: 10,
-            background: 'var(--bg-sunken)',
-            display: 'grid',
-            placeItems: 'center',
-            fontSize: 40,
-            overflow: 'hidden',
-            marginBottom: 8,
-          }}
-        >
+        <div className={`${styles.favThumb} ${toneClass}`}>
           {item.image ? (
             <img
               src={item.image}
@@ -74,57 +63,13 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
           ) : (
             item.emoji || '🍔'
           )}
-          {isOutOfStock && (
-            <span
-              style={{
-                position: 'absolute',
-                top: 6,
-                left: 6,
-                fontSize: 10,
-                fontWeight: 700,
-                padding: '2px 6px',
-                borderRadius: 999,
-                background: 'var(--stone-900)',
-                color: 'var(--stone-0)',
-              }}
-            >
-              Sold out
-            </span>
-          )}
+          {isOutOfStock && <span className={styles.soldOutPill}>Sold out</span>}
           {(item.ratingCount ?? 0) > 0 && item.ratingAvg && (
-            <span
-              style={{
-                position: 'absolute',
-                bottom: 6,
-                right: 6,
-                fontSize: 10,
-                fontWeight: 700,
-                padding: '2px 6px',
-                borderRadius: 999,
-                background: 'var(--bg-surface)',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              ★ {Number(item.ratingAvg).toFixed(1)}
-            </span>
+            <span className={styles.ratingPill}>★ {Number(item.ratingAvg).toFixed(1)}</span>
           )}
         </div>
 
-        <h3
-          style={{
-            fontSize: 14,
-            fontWeight: 700,
-            color: 'var(--text)',
-            margin: '0 0 4px',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {item.name}
-        </h3>
+        <h3 className={styles.favTitle}>{item.name}</h3>
       </button>
 
       <div
@@ -133,9 +78,10 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
           alignItems: 'center',
           justifyContent: 'space-between',
           marginTop: 6,
+          paddingLeft: 2,
         }}
       >
-        <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--action-bg)' }}>
+        <span style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--action-bg)' }}>
           {needsOptions ? 'from ' : ''}
           {formatMoneyCompact(
             item.sizes?.length > 0
@@ -145,7 +91,9 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
         </span>
 
         <button
+          type="button"
           disabled={isOutOfStock}
+          className={styles.favAddBtn}
           onClick={(e) => {
             e.stopPropagation();
             if (isOutOfStock) return;
@@ -167,18 +115,6 @@ export function HomeFavouriteCard({ item, cartItems, onSelect, onAdd }: HomeFavo
               quantity: 1,
             });
             toast.success(`${item.name} added`);
-          }}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: '50%',
-            background: !isOutOfStock ? 'var(--action-bg)' : 'var(--bg-sunken)',
-            color: !isOutOfStock ? 'var(--action-fg)' : 'var(--text-subtle)',
-            border: 'none',
-            display: 'grid',
-            placeItems: 'center',
-            cursor: !isOutOfStock ? 'pointer' : 'not-allowed',
-            transition: 'transform var(--dur-press), background var(--dur-fast)',
           }}
           title={!isOutOfStock ? 'Add to cart' : 'Sold out'}
           aria-label={`Add ${item.name}`}

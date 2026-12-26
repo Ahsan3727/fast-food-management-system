@@ -172,6 +172,24 @@
   --row-max:      76px;   /* rows stop growing here */
   --n:            1;      /* rows in a card; set inline per card */
   --focus-cols:   2;      /* item columns in focus mode; set inline from chooseColumns */
+
+  /* ── Signature Ember Showcase Surfaces (from APP_PAGES_FEATURES design) ─── */
+  --pill-radius:  999px;
+  --hero-grad:    linear-gradient(125deg, #d6efb0 0%, #edf5a8 52%, #f4de7a 100%);
+  --hero-ink:     #18181B;
+  --hero-cta-bg:  #18181B;
+  --hero-cta-fg:  #FFFFFF;
+  --tone-0-bg:    linear-gradient(160deg, #e0f3cb 0%, #cbe8af 100%);
+  --tone-1-bg:    linear-gradient(160deg, #d5e6f7 0%, #b8d3ee 100%);
+  --tone-2-bg:    linear-gradient(160deg, #fce6cf 0%, #f5cfa7 100%);
+  --tone-3-bg:    linear-gradient(160deg, #e7e0f9 0%, #d1c5f0 100%);
+  --cta-dark-bg:  #18181B;
+  --cta-dark-fg:  #FFFFFF;
+  --road-bg:      #F4F4F5;
+  --bnav-bg:      rgba(255, 255, 255, 0.92);
+  --glow-brand:   0 8px 24px rgba(194, 65, 12, 0.24);
+  --badge-dark:   #18181B;
+  --badge-dark-fg:#FFFFFF;
 }
 
 /* ── Dark Theme Overrides ──────────────────────────────────── */
@@ -239,6 +257,23 @@
 
   /* Toggle inactive track — stone-600 in dark mode */
   --strong: var(--stone-600);
+
+  /* Dark Mode Showcase Surfaces */
+  --hero-grad:    linear-gradient(125deg, #243318 0%, #343417 52%, #3d2e14 100%);
+  --hero-ink:     var(--stone-50);
+  --hero-cta-bg:  var(--flame);
+  --hero-cta-fg:  var(--stone-950);
+  --tone-0-bg:    linear-gradient(160deg, #202d18 0%, #192313 100%);
+  --tone-1-bg:    linear-gradient(160deg, #192634 0%, #141e2b 100%);
+  --tone-2-bg:    linear-gradient(160deg, #322113 0%, #26180d 100%);
+  --tone-3-bg:    linear-gradient(160deg, #261f36 0%, #1d182a 100%);
+  --cta-dark-bg:  var(--stone-50);
+  --cta-dark-fg:  var(--stone-950);
+  --road-bg:      var(--stone-800);
+  --bnav-bg:      rgba(28, 25, 23, 0.92);
+  --glow-brand:   0 8px 24px rgba(249, 115, 22, 0.28);
+  --badge-dark:   var(--stone-700);
+  --badge-dark-fg:var(--stone-50);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

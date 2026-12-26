@@ -55,6 +55,15 @@
   animation: pulse 2s infinite ease-in-out;
 }
 
+@keyframes ff-row {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.ff-row {
+  animation: ff-row 240ms var(--ease-enter) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

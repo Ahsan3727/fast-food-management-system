@@ -144,9 +144,10 @@ kbd {
 .sidebar-brand-icon {
   width: 36px;
   height: 36px;
-  border-radius: var(--r-md);
-  background: var(--chip-bg);
-  color: var(--action-bg);
+  border-radius: 12px;
+  background: var(--action-bg);
+  color: var(--action-fg);
+  box-shadow: var(--glow-brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -253,9 +254,17 @@ kbd {
 .stat-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg, 14px);
   padding: var(--space-5);
   box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+    border-color: var(--border-strong);
+  }
 }
 .stat-label {
   font-size: 12px;
@@ -405,7 +414,8 @@ tr:hover td {
   width: 100%;
 }
 .input:focus {
-  border-color: var(--focus);
+  border-color: var(--action-bg);
+  box-shadow: 0 0 0 3px var(--action-tint);
 }
 .input:focus-visible {
   outline: 2px solid var(--focus);

@@ -16,7 +16,7 @@ export default function CartBar() {
       style={{
         padding: '0 16px 8px',
         position: 'sticky',
-        bottom: 'calc(var(--nav-h, 56px) + 8px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(var(--nav-h, 56px) + 12px + env(safe-area-inset-bottom, 0px))',
         zIndex: 15,
         animation: 'cartRise var(--dur-base, 240ms) var(--ease, cubic-bezier(0.2, 0, 0, 1))',
       }}
@@ -26,24 +26,39 @@ export default function CartBar() {
         onClick={() => navigate('/cart')}
         style={{
           width: '100%',
+          maxWidth: 460,
+          margin: '0 auto',
           minHeight: 52,
-          padding: '0 20px',
-          borderRadius: 'var(--radius-pill, 999px)',
-          background: 'var(--action-bg)',
-          color: 'var(--action-fg)',
+          padding: '0 18px',
+          borderRadius: 'var(--pill-radius, 999px)',
+          background: 'var(--cta-dark-bg)',
+          color: 'var(--cta-dark-fg)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           border: 'none',
-          boxShadow: 'var(--shadow-3, 0 8px 24px rgba(194,65,12,0.35))',
+          boxShadow: 'var(--shadow-3)',
           fontWeight: 700,
-          fontSize: 15,
+          fontSize: 14.5,
           cursor: 'pointer',
           transition: 'transform var(--dur-press, 100ms) ease',
         }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Icon name="bag" size={20} />
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <span
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              background: 'var(--action-bg)',
+              color: 'var(--action-fg)',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Icon name="bag" size={15} />
+          </span>
           <span>
             {count} {count === 1 ? 'item' : 'items'} · {formatMoneyCompact(total)}
           </span>

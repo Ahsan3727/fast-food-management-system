@@ -15,22 +15,36 @@ export function OrderListCard({ order, onOpenDetail, onTrack }: OrderListCardPro
   return (
     <div
       onClick={onOpenDetail}
-      className="pressable"
+      className="pressable ff-row"
       style={{
         background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
+        border: isActive ? '1px solid var(--action-bg)' : '1px solid var(--border)',
         borderLeft: isActive ? '4px solid var(--action-bg)' : '1px solid var(--border)',
-        borderRadius: 14,
+        borderRadius: 16,
         padding: 16,
         cursor: 'pointer',
+        boxShadow: isActive ? 'var(--shadow-2)' : 'var(--shadow-1)',
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {isActive && (
+            <span
+              className="ff-pulse"
+              aria-hidden="true"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: 'var(--success)',
+                flexShrink: 0,
+              }}
+            />
+          )}
           <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>
             #{order.orderNumber}
           </span>
-          <span style={{ fontSize: 12, color: 'var(--text-subtle)', marginLeft: 8 }}>
+          <span style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
             {timeAgo(order.createdAt)}
           </span>
         </div>
@@ -41,7 +55,7 @@ export function OrderListCard({ order, onOpenDetail, onTrack }: OrderListCardPro
         style={{
           fontSize: 13,
           color: 'var(--text-muted)',
-          margin: '0 0 10px',
+          margin: '0 0 12px',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -51,12 +65,13 @@ export function OrderListCard({ order, onOpenDetail, onTrack }: OrderListCardPro
       </p>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--text)' }}>
+        <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>
           {formatMoneyCompact(order.totalPaisa)}
         </span>
 
         {isActive && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onTrack();
@@ -65,17 +80,17 @@ export function OrderListCard({ order, onOpenDetail, onTrack }: OrderListCardPro
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '6px 14px',
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-sunken)',
-              color: 'var(--action-bg)',
+              padding: '7px 14px',
+              borderRadius: 'var(--pill-radius, 999px)',
+              border: 'none',
+              background: 'var(--cta-dark-bg)',
+              color: 'var(--cta-dark-fg)',
               fontWeight: 700,
               fontSize: 12,
               cursor: 'pointer',
             }}
           >
-            <Icon name="nav" size={14} />
+            <Icon name="nav" size={13} />
             Track
           </button>
         )}

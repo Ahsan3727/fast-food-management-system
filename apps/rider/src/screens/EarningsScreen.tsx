@@ -114,12 +114,14 @@ export default function EarningsScreen() {
       <div style={{ flex: 1, padding: 16, overflowY: 'auto', paddingBottom: 88 }}>
         {/* Unsettled Cash Ledger Card */}
         <div
+          className="ff-row"
           style={{
-            background: unsettledCash > 0 ? 'var(--bg-sunken)' : 'var(--bg-surface)',
+            background: unsettledCash > 0 ? 'var(--hero-grad)' : 'var(--bg-surface)',
             border: `2px solid ${unsettledCash > 0 ? 'var(--warn)' : 'var(--border)'}`,
-            borderRadius: 16,
+            borderRadius: 18,
             padding: 20,
             marginBottom: 16,
+            boxShadow: 'var(--shadow-1)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: unsettledCash > 0 ? 'var(--warn)' : 'var(--text-subtle)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -181,13 +183,13 @@ export default function EarningsScreen() {
                   type="button"
                   onClick={() => void copyToken()}
                   style={{
-                    padding: '6px 12px',
-                    borderRadius: 8,
+                    padding: '7px 14px',
+                    borderRadius: 'var(--pill-radius, 999px)',
                     border: '1px solid var(--border)',
-                    background: 'var(--bg-sunken)',
-                    color: 'var(--text)',
+                    background: 'var(--cta-dark-bg)',
+                    color: 'var(--cta-dark-fg)',
                     fontSize: 12,
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer',
                   }}
                 >

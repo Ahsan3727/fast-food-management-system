@@ -140,7 +140,7 @@ export default function OrdersScreen() {
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             padding: 4,
-            borderRadius: 12,
+            borderRadius: 'var(--pill-radius, 999px)',
             background: 'var(--bg-sunken)',
             marginBottom: 16,
             border: '1px solid var(--border)',
@@ -151,14 +151,15 @@ export default function OrdersScreen() {
             style={{
               padding: '10px 12px',
               minHeight: 40,
-              borderRadius: 8,
+              borderRadius: 'var(--pill-radius, 999px)',
               border: 'none',
-              background: segment === 'active' ? 'var(--bg-surface)' : 'transparent',
-              color: segment === 'active' ? 'var(--text)' : 'var(--text-muted)',
+              background: segment === 'active' ? 'var(--cta-dark-bg)' : 'transparent',
+              color: segment === 'active' ? 'var(--cta-dark-fg)' : 'var(--text-muted)',
               fontWeight: segment === 'active' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
               boxShadow: segment === 'active' ? 'var(--shadow-1)' : 'none',
+              transition: 'background var(--dur-fast), color var(--dur-fast)',
             }}
           >
             Active ({activeOrders.length})
@@ -168,14 +169,15 @@ export default function OrdersScreen() {
             style={{
               padding: '10px 12px',
               minHeight: 40,
-              borderRadius: 8,
+              borderRadius: 'var(--pill-radius, 999px)',
               border: 'none',
-              background: segment === 'past' ? 'var(--bg-surface)' : 'transparent',
-              color: segment === 'past' ? 'var(--text)' : 'var(--text-muted)',
+              background: segment === 'past' ? 'var(--cta-dark-bg)' : 'transparent',
+              color: segment === 'past' ? 'var(--cta-dark-fg)' : 'var(--text-muted)',
               fontWeight: segment === 'past' ? 700 : 500,
               fontSize: 13,
               cursor: 'pointer',
               boxShadow: segment === 'past' ? 'var(--shadow-1)' : 'none',
+              transition: 'background var(--dur-fast), color var(--dur-fast)',
             }}
           >
             Past ({pastOrders.length})

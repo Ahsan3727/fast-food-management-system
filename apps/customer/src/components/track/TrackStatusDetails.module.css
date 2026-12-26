@@ -1,0 +1,141 @@
+.etaCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px;
+  border-radius: 18px;
+  background: var(--tone-2-bg);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.etaLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.etaIconWell {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--action-bg);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-1);
+}
+
+.etaValue {
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--action-bg);
+  letter-spacing: -0.02em;
+}
+
+/* Signature animated delivery scooter road from APP_PAGES_FEATURES */
+.roadCard {
+  position: relative;
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.roadLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+}
+
+.roadTrack {
+  position: relative;
+  height: 36px;
+  border-radius: var(--pill-radius);
+  background: var(--road-bg);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.roadBar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.roadFill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--action-bg), var(--ember-400));
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roadPinStart,
+.roadPinEnd {
+  position: relative;
+  z-index: 2;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.roadPinEnd {
+  margin-left: auto;
+}
+
+.roadScooter {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -56%);
+  z-index: 3;
+  font-size: 22px;
+  line-height: 1;
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roadScooterIdle {
+  display: inline-block;
+}
+
+.roadScooterMoving {
+  display: inline-block;
+  animation: ff-ride 0.65s infinite alternate ease-in-out;
+}
+
+.otpCard {
+  text-align: center;
+  border: 2px dashed var(--action-bg);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  background: var(--tone-2-bg);
+  box-shadow: var(--shadow-1);
+}
+
+.stepperCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadScooterMoving { animation: none !important; }
+}

@@ -50,13 +50,14 @@ export function CartSummaryFooter({
 
         {deliveryPaisa > 0 && (
           <div style={{ marginTop: 8, marginBottom: 12 }}>
-            <div style={{ height: 6, borderRadius: 3, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
+            <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-sunken)', overflow: 'hidden' }}>
               <div
                 style={{
                   height: '100%',
                   width: `${deliveryProgress * 100}%`,
-                  background: 'var(--action-bg)',
-                  borderRadius: 3,
+                  background: 'linear-gradient(90deg, var(--action-bg), var(--ember-400))',
+                  borderRadius: 999,
+                  transition: 'width 0.35s ease',
                 }}
               />
             </div>
@@ -104,12 +105,13 @@ export function CartSummaryFooter({
             maxWidth: 688,
             margin: '0 auto',
             height: 52,
-            borderRadius: 12,
-            background: 'var(--action-bg)',
-            color: 'var(--action-fg)',
+            borderRadius: 'var(--pill-radius, 999px)',
+            background: 'var(--cta-dark-bg)',
+            color: 'var(--cta-dark-fg)',
             fontSize: 15,
             fontWeight: 700,
             border: 'none',
+            boxShadow: 'var(--shadow-2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

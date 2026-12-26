@@ -70,9 +70,11 @@ export function CheckoutPaymentAndSummary({
                   width: '100%',
                   textAlign: 'left',
                   padding: '14px 16px',
-                  borderRadius: 12,
+                  borderRadius: 14,
                   border: active ? '2px solid var(--action-bg)' : '1px solid var(--border)',
-                  background: active ? 'var(--bg-sunken)' : 'var(--bg-surface)',
+                  background: active ? 'var(--tint-bg)' : 'var(--bg-surface)',
+                  boxShadow: active ? 'var(--shadow-1)' : 'none',
+                  transition: 'border-color var(--dur-fast), background var(--dur-fast)',
                   cursor: methodList.length > 1 ? 'pointer' : 'default',
                 }}
               >

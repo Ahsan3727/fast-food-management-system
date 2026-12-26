@@ -1,0 +1,59 @@
+/* ============================================================
+   FastFood Rider — Motion & Micro-Interactions
+   ============================================================ */
+
+@keyframes ff-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes ff-sheet {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes ff-modal {
+  from { transform: translateY(14px) scale(0.95); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+@keyframes ff-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.96); }
+}
+
+@keyframes ff-row {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes dutyPulse {
+  0%   { transform: scale(1); opacity: 0.8; }
+  70%  { transform: scale(1.14); opacity: 0; }
+  100% { transform: scale(1.14); opacity: 0; }
+}
+
+@keyframes ping {
+  75%, 100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.ff-fade  { animation: ff-fade 180ms var(--ease, cubic-bezier(0.2, 0, 0, 1)) both; }
+.ff-sheet { animation: ff-sheet 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ff-modal { animation: ff-modal 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ff-row   { animation: ff-row 260ms var(--ease, cubic-bezier(0.2, 0, 0, 1)) both; }
+.ff-pulse { animation: ff-pulse 1.5s infinite ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

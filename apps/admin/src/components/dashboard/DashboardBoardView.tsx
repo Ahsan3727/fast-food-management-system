@@ -100,6 +100,17 @@ export function DashboardBoardView({
               background: 'var(--bg-sunken)',
               borderRadius: 'var(--r-lg)',
               border: col.dangerHighlight && col.orders.length > 0 ? '1px solid var(--danger)' : '1px solid var(--border)',
+              borderTop: `3px solid ${
+                col.key === 'new'
+                  ? 'var(--action-bg)'
+                  : col.key === 'kitchen'
+                    ? 'var(--info)'
+                    : col.key === 'ready'
+                      ? 'var(--success)'
+                      : col.key === 'transit'
+                        ? 'var(--ember-400)'
+                        : 'var(--danger)'
+              }`,
               padding: 'var(--space-4)',
               display: 'flex',
               flexDirection: 'column',
@@ -113,7 +124,7 @@ export function DashboardBoardView({
                   {col.title}
                 </h2>
                 {col.key === 'new' && col.orders.some((o) => (Date.now() - new Date(o.createdAt).getTime()) / 60000 >= 20) && (
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger-solid)' }} title="Contains order waiting over 20m" />
+                  <span className="animate-pulse" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger-solid)' }} title="Contains order waiting over 20m" />
                 )}
               </div>
               <span

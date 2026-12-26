@@ -9,7 +9,9 @@
   align-items: center;
   gap: 28px;
   padding: 0 24px;
-  background: var(--bg-surface);
+  background: var(--bnav-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -20,6 +22,7 @@
   border-radius: 12px;
   background: var(--action-bg);
   color: var(--action-fg);
+  box-shadow: var(--glow-brand);
   display: grid;
   place-items: center;
 }

@@ -29,6 +29,7 @@ describe('TrackStatusDetails Stage Matrix', () => {
     expect(screen.getByText('482910')).toBeTruthy();
     expect(screen.getByText(/Pending Restaurant Confirmation/i)).toBeTruthy();
     expect(screen.getByText(/~12 min/i)).toBeTruthy();
+    expect(screen.getByLabelText('Delivery scooter progress')).toBeTruthy();
   });
 
   it('renders non-terminal DELIVERY_FAILED banner with restaurant phone link', () => {

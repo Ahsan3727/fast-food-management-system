@@ -174,12 +174,17 @@ export default function CartScreen() {
             return (
               <div
                 key={key}
+                className="ff-row"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
-                  padding: '14px 0',
-                  borderBottom: '1px solid var(--border)',
+                  padding: '12px 14px',
+                  marginBottom: 8,
+                  borderRadius: 16,
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border)',
+                  boxShadow: 'var(--shadow-1)',
                   opacity: itemUnavailable ? 0.65 : 1,
                 }}
               >
@@ -187,8 +192,8 @@ export default function CartScreen() {
                   style={{
                     width: 56,
                     height: 56,
-                    borderRadius: 12,
-                    background: 'var(--bg-sunken)',
+                    borderRadius: 13,
+                    background: 'var(--tint-bg)',
                     display: 'grid',
                     placeItems: 'center',
                     fontSize: 26,

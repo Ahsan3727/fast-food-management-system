@@ -83,14 +83,15 @@
   min-height: 52px;
   border: none;
   border-radius: var(--r-pill);
-  background: var(--action-bg);
-  color: var(--action-fg);
+  background: var(--cta-dark-bg);
+  color: var(--cta-dark-fg);
   font-family: var(--font);
   font-size: 16px;
   font-weight: 700;
+  box-shadow: var(--shadow-2);
   cursor: pointer;
-  transition: background-color var(--dur-fast), transform var(--dur-press);
+  transition: background-color var(--dur-fast), transform var(--dur-press), opacity var(--dur-fast);
 }
-.checkout:hover:not(:disabled) { background: var(--action-bg-hover); }
+.checkout:hover:not(:disabled) { opacity: 0.92; }
 .checkout:active:not(:disabled) { transform: scale(0.98); }
 .checkout:disabled { opacity: 0.5; cursor: not-allowed; }

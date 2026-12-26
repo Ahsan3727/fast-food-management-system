@@ -1,0 +1,181 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 18px;
+  margin-bottom: 18px;
+  border-radius: 22px;
+  background: var(--hero-grad);
+  color: var(--hero-ink);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+
+.copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: var(--pill-radius);
+  background: var(--bg-surface);
+  color: var(--action-bg);
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-1);
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--hero-ink);
+}
+
+.subtitle {
+  margin: 6px 0 14px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--hero-ink);
+  opacity: 0.82;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--pill-radius);
+  background: var(--hero-cta-bg);
+  color: var(--hero-cta-fg);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--dur-press) ease, opacity var(--dur-fast);
+}
+
+.cta:hover { opacity: 0.92; }
+.cta:active { transform: scale(0.96); }
+
+/* ── Interactive 6-layer animated stacked burger ─────────────────────────── */
+.burgerBtn {
+  width: 116px;
+  height: 114px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.burger {
+  width: 110px;
+  height: 106px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.burger span {
+  position: relative;
+  width: 84px;
+  height: 82px;
+  display: block;
+}
+
+.layer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  font-style: normal;
+  animation: ff-drop 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) backwards;
+}
+
+.crown {
+  top: 4px;
+  width: 72px;
+  height: 22px;
+  border-radius: 38px 38px 10px 10px;
+  background: #f59e0b;
+  box-shadow: inset 0 -3px 0 #d97706;
+  animation-delay: 0.38s;
+}
+
+.tomato {
+  top: 26px;
+  width: 68px;
+  height: 8px;
+  border-radius: 6px;
+  background: #ef4444;
+  animation-delay: 0.30s;
+}
+
+.cheese {
+  top: 33px;
+  width: 76px;
+  height: 7px;
+  border-radius: 4px;
+  background: #fbbf24;
+  transform: translateX(-50%) rotate(-1.5deg);
+  animation-delay: 0.22s;
+}
+
+.lettuce {
+  top: 40px;
+  width: 78px;
+  height: 9px;
+  border-radius: 8px;
+  background: #22c55e;
+  animation-delay: 0.14s;
+}
+
+.patty {
+  top: 48px;
+  width: 72px;
+  height: 14px;
+  border-radius: 10px;
+  background: #7c2d12;
+  animation-delay: 0.06s;
+}
+
+.heel {
+  top: 63px;
+  width: 72px;
+  height: 14px;
+  border-radius: 8px 8px 20px 20px;
+  background: #f59e0b;
+  animation-delay: 0s;
+}
+
+@media (max-width: 360px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    padding: 16px 14px;
+  }
+  .title { font-size: 21px; }
+  .burgerBtn { width: 90px; height: 96px; }
+  .burger { transform: scale(0.84); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { animation: none !important; }
+}

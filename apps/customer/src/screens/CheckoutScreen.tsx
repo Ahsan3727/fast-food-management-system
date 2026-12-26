@@ -23,6 +23,7 @@ import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { GuestSignInModal } from '@/components/GuestSignInModal';
 import { CheckoutContactSection } from '@/components/checkout/CheckoutContactSection';
+import { CheckoutEtaBanner } from '@/components/checkout/CheckoutEtaBanner';
 import { CheckoutDeliverySection } from '@/components/checkout/CheckoutDeliverySection';
 import { CheckoutPromoLoyalty } from '@/components/checkout/CheckoutPromoLoyalty';
 import { CheckoutPaymentAndSummary } from '@/components/checkout/CheckoutPaymentAndSummary';
@@ -301,6 +302,7 @@ export default function CheckoutScreen() {
 
                   <form onSubmit={handleSubmit(onSubmit)} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                     <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>
+                      <CheckoutEtaBanner minutes={etaEstimate.totalMinutes} />
           < CheckoutContactSection
             storeClosed={storeClosed}
                         appConfig={appConfig}

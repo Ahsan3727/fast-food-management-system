@@ -8,6 +8,7 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/tokens.css';
 import './styles/globals.css';
+import './styles/motion.css';
 
 applyThemeChoice(readThemeChoice('ff-rider-theme', 'system'));
 

@@ -162,6 +162,13 @@
   --bad:          var(--danger);
   --bad-bg:       var(--danger-bg);
   --strong:       var(--stone-300);
+  --pill-radius:  999px;
+  --hero-grad:    linear-gradient(125deg, #fff7ed 0%, #ffedd5 55%, #fef3c7 100%);
+  --action-tint:  rgba(194, 65, 12, 0.12);
+  --cta-dark-bg:  #18181B;
+  --cta-dark-fg:  #FFFFFF;
+  --bnav-bg:      rgba(255, 255, 255, 0.92);
+  --glow-brand:   0 8px 24px rgba(194, 65, 12, 0.24);
 }
 
 /* ── Semantic Tokens: Dark Mode ──────────────────────────── */
@@ -227,6 +234,12 @@
   --tone-rose-fg:   #FDA4AF; --tone-rose-bg:   rgba(244, 63, 94, 0.16);
 
   --strong: var(--stone-600);
+  --hero-grad:    linear-gradient(125deg, #2b1a0e 0%, #382210 55%, #2c2414 100%);
+  --action-tint:  rgba(249, 115, 22, 0.16);
+  --cta-dark-bg:  var(--stone-50);
+  --cta-dark-fg:  var(--stone-950);
+  --bnav-bg:      rgba(28, 25, 23, 0.92);
+  --glow-brand:   0 8px 24px rgba(249, 115, 22, 0.28);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

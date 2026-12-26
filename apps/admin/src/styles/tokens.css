@@ -152,6 +152,9 @@
   --shadow-2: 0 4px 12px rgba(28, 25, 23, 0.08);
   --shadow-3: 0 12px 32px rgba(28, 25, 23, 0.16);
   --shadow-nav: 0 -2px 10px rgba(28, 25, 23, 0.06);
+  --action-tint: rgba(194, 65, 12, 0.12);
+  --glow-brand: 0 8px 24px rgba(194, 65, 12, 0.22);
+  --pill-radius: 999px;
 }
 
 /* ── Dark Theme Overrides (Admin Defaults to Dark or Light per data-theme) ─── */
@@ -214,6 +217,8 @@
   --shadow-2: 0 0 0 1px var(--stone-700);
   --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-nav: 0 -1px 0 var(--stone-700);
+  --action-tint: rgba(249, 115, 22, 0.16);
+  --glow-brand: 0 8px 24px rgba(249, 115, 22, 0.28);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

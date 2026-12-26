@@ -131,7 +131,7 @@ export function OrderTicket({
               onAction(order._id, nextStatus);
             }}
             className="btn btn-primary btn-sm"
-            style={{ fontWeight: 700, minHeight: 34, padding: '0 12px' }}
+            style={{ fontWeight: 700, minHeight: 34, padding: '0 14px', borderRadius: 'var(--pill-radius, 999px)' }}
           >
             {nextLabel}
           </button>

@@ -172,15 +172,17 @@ export default function DashboardScreen() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            padding: '4px 10px',
-            borderRadius: 999,
+            padding: '5px 12px',
+            borderRadius: 'var(--pill-radius, 999px)',
             background: isOnline ? 'var(--ok-bg)' : 'var(--bg-sunken)',
             color: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
+            border: `1px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
             fontSize: 12,
             fontWeight: 700,
           }}
         >
           <span
+            className={isOnline ? 'ff-pulse' : undefined}
             style={{
               width: 8,
               height: 8,
@@ -211,15 +213,17 @@ export default function DashboardScreen() {
           {availableOrders.map((o) => (
             <div
               key={o._id}
+              className="ff-row"
               style={{
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--border)',
-                borderRadius: 14,
+                borderRadius: 16,
                 padding: 14,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 12,
+                boxShadow: 'var(--shadow-1)',
               }}
             >
               <div style={{ minWidth: 0 }}>
@@ -236,11 +240,11 @@ export default function DashboardScreen() {
                 disabled={isAccepting}
                 onClick={() => void acceptOrder(o._id)}
                 style={{
-                  padding: '10px 14px',
-                  borderRadius: 10,
+                  padding: '10px 16px',
+                  borderRadius: 'var(--pill-radius, 999px)',
                   border: 'none',
-                  background: 'var(--action-bg)',
-                  color: 'var(--action-fg)',
+                  background: 'var(--cta-dark-bg)',
+                  color: 'var(--cta-dark-fg)',
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: isAccepting ? 'wait' : 'pointer',
@@ -277,20 +281,6 @@ export default function DashboardScreen() {
       )}
 
       <RiderBottomNav active="jobs" />
-
-      <style>{`
-        @keyframes dutyPulse {
-          0% { transform: scale(1); opacity: 0.8; }
-          70% { transform: scale(1.12); opacity: 0; }
-          100% { transform: scale(1.12); opacity: 0; }
-        }
-        @keyframes ping {
-          75%, 100% {
-            transform: scale(1.8);
-            opacity: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }
