@@ -30,7 +30,7 @@ export default function CartPanel() {
 
   return (
     <aside className={styles.panel} aria-label="Your cart">
-      <div className={styles.head} data-cart-target="true">
+      <div className={styles.head} data-cart-target="true" data-cart-bag="true">
         <h2 className={styles.title}>Your cart</h2>
         <span className={styles.count}>{count} {count === 1 ? 'item' : 'items'}</span>
       </div>

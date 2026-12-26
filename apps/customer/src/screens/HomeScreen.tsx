@@ -83,6 +83,7 @@ export default function HomeScreen() {
           <button
             type="button"
             data-cart-target="true"
+            data-cart-bag="true"
             className={styles.cartBtn}
             onClick={() => navigate('/cart')}
             aria-label="View Cart"

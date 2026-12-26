@@ -30,6 +30,7 @@ describe('Customer Motion & Lottie-Style Controllers', () => {
 
   afterEach(() => {
     cleanup();
+    document.querySelectorAll('.ff-fly-orb,.ff-fly-spark,.ff-bag-ripple,.ff-bag-plus').forEach((n) => n.remove());
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -48,28 +49,69 @@ describe('Customer Motion & Lottie-Style Controllers', () => {
     expect(screen.queryByRole('status', { name: 'Order placed' })).toBeNull();
   });
 
-  it('tracks cart item increments in CartFlyController without throwing', () => {
+  it('launches slow-motion parabolic fly-to-bag orb, spark trail, and bag catch on cart increment', () => {
+    const animateCalls: Array<{ cls: string; duration?: number }> = [];
+    let orbAnimObj: { onfinish: (() => void) | null } | null = null;
+
+    HTMLElement.prototype.animate = function (_kf: any, opts?: any) {
+      animateCalls.push({ cls: this.className, duration: opts?.duration });
+      const anim: any = { onfinish: null, oncancel: null };
+      if (this.className.includes('ff-fly-orb')) orbAnimObj = anim;
+      return anim;
+    };
+
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+
     render(
       <MemoryRouter initialEntries={['/menu']}>
         <CartFlyController />
-        <button type="button" data-cart-target="true">
-          Cart Target
+        <button type="button" data-cart-bag="true">
+          Cart Bag
         </button>
+        <button type="button">Add Item</button>
       </MemoryRouter>,
     );
 
+    const bagBtn = screen.getByRole('button', { name: 'Cart Bag' });
+    const addBtn = screen.getByRole('button', { name: 'Add Item' });
+    const mockRect = { left: 260, top: 24, right: 304, bottom: 68, width: 44, height: 44 };
+    const addRect = { left: 80, top: 420, right: 120, bottom: 460, width: 40, height: 40 };
+    bagBtn.getClientRects = () => [mockRect] as any;
+    bagBtn.getBoundingClientRect = () => mockRect as any;
+    addBtn.getBoundingClientRect = () => addRect as any;
+
+    fireEvent.pointerDown(addBtn);
     act(() => {
       useCartStore.getState().addItem({
         menuItemId: 'm1',
         name: 'Zinger',
         emoji: '🍔',
         unitPricePaisa: 50000,
-        quantity: 1,
+        quantity: 2,
         addOns: [],
       });
     });
 
-    expect(useCartStore.getState().totalItems()).toBe(1);
+    // Flush double rAF layout stabilization
+    act(() => {
+      while (rafQueue.length > 0) rafQueue.shift()?.(performance.now());
+    });
+
+    const orbCall = animateCalls.find((c) => c.cls === 'ff-fly-orb');
+    expect(orbCall?.duration).toBeGreaterThanOrEqual(1000);
+    expect(document.querySelectorAll('.ff-fly-spark').length).toBe(5);
+    expect(document.querySelector('.ff-fly-badge')?.textContent).toBe('+2');
+
+    // Finish orb flight -> bag ripple, +2 float, and bag catch wobble trigger
+    act(() => {
+      orbAnimObj?.onfinish?.();
+    });
+    expect(document.querySelector('.ff-bag-ripple')).toBeTruthy();
+    expect(document.querySelector('.ff-bag-plus')?.textContent).toBe('+2');
   });
 
   it('handles directional RouteStage transitions safely', () => {

@@ -47,6 +47,7 @@ export default function CartBar() {
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
           <span
+            data-cart-bag="true"
             style={{
               width: 28,
               height: 28,
