@@ -287,6 +287,29 @@ export function projectLatLngToStreetWorld(
   };
 }
 
+export function tileXToLng(tx: number, zoom: number): number {
+  return (tx / Math.pow(2, zoom)) * 360 - 180;
+}
+
+export function tileYToLat(ty: number, zoom: number): number {
+  const n = Math.PI - (2 * Math.PI * ty) / Math.pow(2, zoom);
+  return (180 / Math.PI) * Math.atan(Math.sinh(n));
+}
+
+/** Inverse of `projectLatLngToStreetWorld`: converts Three.js ground hit (x, z) back to (lat, lng). */
+export function streetWorldToLatLng(
+  worldX: number,
+  worldZ: number,
+  proj: StreetWorldProjection,
+): LatLng {
+  const tx = proj.centerTileX + worldX / proj.tileWorldSize;
+  const ty = proj.centerTileY + worldZ / proj.tileWorldSize;
+  return {
+    lat: Number(tileYToLat(ty, proj.zoom).toFixed(6)),
+    lng: Number(tileXToLng(tx, proj.zoom).toFixed(6)),
+  };
+}
+
 /** Compass bearing in degrees [0, 360) clockwise from North (0 = N, 90 = E). */
 export function computeBearingDegrees(from: LatLng, to: LatLng): number {
   const lat1 = (from.lat * Math.PI) / 180;

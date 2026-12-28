@@ -13,6 +13,9 @@ interface CheckoutDeliverySectionProps {
   outOfRadius: boolean;
   maxRadiusKm: number;
   distKm: number;
+  restLat?: number;
+  restLng?: number;
+  restaurantName?: string;
   register: UseFormRegister<any>;
   errors: FieldErrors<any>;
   saveAddress: boolean;
@@ -32,6 +35,9 @@ export function CheckoutDeliverySection({
   outOfRadius,
   maxRadiusKm,
   distKm,
+  restLat,
+  restLng,
+  restaurantName,
   register,
   errors,
   saveAddress,
@@ -56,6 +62,9 @@ export function CheckoutDeliverySection({
         outOfRadius={outOfRadius}
         maxRadiusKm={maxRadiusKm}
         distKm={distKm}
+        restLat={restLat}
+        restLng={restLng}
+        restaurantName={restaurantName}
       />
 
       <div style={{ marginTop: 14 }}>

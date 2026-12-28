@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
 import toast from 'react-hot-toast';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
@@ -7,8 +7,15 @@ import { useCartStore, lineKey } from '@/store/cart.store';
 import { getDealBadgeText } from '@/lib/deals';
 import { Icon } from '@/components/Icon';
 import { isNative } from '@/lib/platform';
+import { isWebglSupported, retainModalSheetForeground } from '@/lib/three-lifecycle';
 import type { MenuItem } from './menu/menu.types';
 import styles from './ItemDetailSheet.module.css';
+
+const LazyItemThreePlatterStage = lazy(() =>
+  import('@/components/menu/ItemThreePlatterStage').then((m) => ({
+    default: m.ItemThreePlatterStage,
+  })),
+);
 
 async function lightHaptic(): Promise<void> {
   if (!isNative()) return;
@@ -91,6 +98,19 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
   };
 
   const showImg = !!item.image && !imgFailed;
+  const [webglOk, setWebglOk] = useState(() => isWebglSupported());
+  const [prefer3d, setPrefer3d] = useState(false);
+
+  useEffect(() => {
+    return retainModalSheetForeground();
+  }, []);
+
+  const handlePlatterWebglUnavailable = useCallback(() => {
+    setWebglOk(false);
+    setPrefer3d(false);
+  }, []);
+
+  const show3dPlatter = webglOk && (prefer3d || !showImg);
   const baseSavings = computeDealSavings(unitPrice, item.originalPrice);
   const dealBadge = getDealBadgeText(item);
   const ctaLabel = !available
@@ -124,12 +144,53 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
 
       <div className={styles.body}>
         <div className={styles.hero}>
-          {showImg ? (
+          {show3dPlatter ? (
+            <Suspense
+              fallback={
+                <span className={styles.heroEmoji} aria-hidden="true" style={{ color: 'var(--text-subtle)', display: 'grid', placeItems: 'center' }}>
+                  <Icon name="utensils" size={44} />
+                </span>
+              }
+            >
+              <LazyItemThreePlatterStage
+                itemName={item.name}
+                isDeal={item.isDeal}
+                sizeLabel={selectedSize}
+                addOnsCount={selectedAddOns.length}
+                onWebglUnavailable={handlePlatterWebglUnavailable}
+              />
+            </Suspense>
+          ) : showImg ? (
             <img src={item.image} alt="" className={styles.heroImg} onError={() => setImgFailed(true)} />
           ) : (
             <span className={styles.heroEmoji} aria-hidden="true" style={{ color: 'var(--text-subtle)', display: 'grid', placeItems: 'center' }}>
               <Icon name="utensils" size={44} />
             </span>
+          )}
+
+          {showImg && webglOk && (
+            <button
+              type="button"
+              aria-pressed={prefer3d}
+              onClick={() => setPrefer3d((v) => !v)}
+              style={{
+                position: 'absolute',
+                left: 12,
+                bottom: 10,
+                zIndex: 3,
+                border: '1px solid var(--border)',
+                borderRadius: 999,
+                padding: '4px 10px',
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: prefer3d ? 'var(--action-bg)' : 'var(--bg-surface)',
+                color: prefer3d ? 'var(--action-fg)' : 'var(--text)',
+                boxShadow: 'var(--shadow-1)',
+              }}
+            >
+              {prefer3d ? 'Photo' : '3D Platter'}
+            </button>
           )}
         </div>
 

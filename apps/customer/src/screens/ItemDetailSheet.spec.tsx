@@ -49,7 +49,7 @@ describe('ItemDetailSheet', () => {
     rerender(<ItemDetailSheet item={null} onClose={onClose} onAdded={onAdded} />);
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    rerender(<ItemDetailSheet item={burger} onClose={onClose} onAdded={onAdded} />);
-    expect(screen.getByRole('dialog', { name: 'Classic Burger' })).toBeTruthy();
+    rerender(<ItemDetailSheet item={{ ...burger, isDeal: true, name: 'Family Combo Deal' }} onClose={onClose} onAdded={onAdded} />);
+    expect(screen.getByRole('dialog', { name: 'Family Combo Deal' })).toBeTruthy();
   });
 });

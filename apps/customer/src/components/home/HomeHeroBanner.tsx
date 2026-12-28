@@ -1,15 +1,32 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { isReducedMotionPreferred, isWebglSupported, scheduleIdleUpgrade } from '@/lib/three-lifecycle';
 import styles from './HomeHeroBanner.module.css';
+
+const LazyHomeThreeBurgerStage = lazy(() =>
+  import('./HomeThreeBurgerStage').then((m) => ({ default: m.HomeThreeBurgerStage })),
+);
 
 interface HomeHeroBannerProps {
   restaurantName?: string;
   onExplore: () => void;
 }
 
-/** Signature animated burger hero matching APP_PAGES_FEATURES & fastfood-apps-lottie prototype. */
+/** Signature animated burger hero with zero-LCP-cost idle upgrade to interactive Three.js 3D burger. */
 export function HomeHeroBanner({ restaurantName, onExplore }: HomeHeroBannerProps) {
   const layersHostRef = useRef<HTMLSpanElement>(null);
+  const [stage3dReady, setStage3dReady] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+
+  useEffect(() => {
+    if (isReducedMotionPreferred() || !isWebglSupported()) return;
+    return scheduleIdleUpgrade(() => setStage3dReady(true), 900);
+  }, []);
+
+  const handleWebglUnavailable = useCallback(() => {
+    setWebglFailed(true);
+    setStage3dReady(false);
+  }, []);
 
   const handleBounce = () => {
     const host = layersHostRef.current;
@@ -30,6 +47,26 @@ export function HomeHeroBanner({ restaurantName, onExplore }: HomeHeroBannerProp
       );
     });
   };
+
+  const cssBurgerButton = (
+    <button
+      type="button"
+      className={styles.burgerBtn}
+      onClick={handleBounce}
+      aria-label="Animate signature burger"
+    >
+      <div className={styles.burger} aria-hidden="true">
+        <span ref={layersHostRef}>
+          <i className={`${styles.layer} ${styles.crown}`} />
+          <i className={`${styles.layer} ${styles.tomato}`} />
+          <i className={`${styles.layer} ${styles.cheese}`} />
+          <i className={`${styles.layer} ${styles.lettuce}`} />
+          <i className={`${styles.layer} ${styles.patty}`} />
+          <i className={`${styles.layer} ${styles.heel}`} />
+        </span>
+      </div>
+    </button>
+  );
 
   return (
     <section className={`ff-row ${styles.hero}`} aria-label="Featured highlight">
@@ -52,23 +89,13 @@ export function HomeHeroBanner({ restaurantName, onExplore }: HomeHeroBannerProp
         </button>
       </div>
 
-      <button
-        type="button"
-        className={styles.burgerBtn}
-        onClick={handleBounce}
-        aria-label="Animate signature burger"
-      >
-        <div className={styles.burger} aria-hidden="true">
-          <span ref={layersHostRef}>
-            <i className={`${styles.layer} ${styles.crown}`} />
-            <i className={`${styles.layer} ${styles.tomato}`} />
-            <i className={`${styles.layer} ${styles.cheese}`} />
-            <i className={`${styles.layer} ${styles.lettuce}`} />
-            <i className={`${styles.layer} ${styles.patty}`} />
-            <i className={`${styles.layer} ${styles.heel}`} />
-          </span>
-        </div>
-      </button>
+      {stage3dReady && !webglFailed ? (
+        <Suspense fallback={cssBurgerButton}>
+          <LazyHomeThreeBurgerStage onWebglUnavailable={handleWebglUnavailable} />
+        </Suspense>
+      ) : (
+        cssBurgerButton
+      )}
     </section>
   );
 }

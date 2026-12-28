@@ -36,6 +36,8 @@ export default function OrderAssignedScreen() {
     expectedPaisa: number;
     offeredPaisa: number;
   } | null>(null);
+  const [riderPos, setRiderPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [firstRiderPos, setFirstRiderPos] = useState<{ lat: number; lng: number } | null>(null);
 
   const { data: appConfig } = useQuery<any>({
     queryKey: ['app-config'],
@@ -77,12 +79,32 @@ export default function OrderAssignedScreen() {
   }, [id]);
 
   useEffect(() => {
+    setRiderPos(null);
+    setFirstRiderPos(null);
+  }, [id]);
+
+  useEffect(() => {
     if (!id || !isOrderActive) {
       void stopLocationTracking();
       return;
     }
 
+    if (typeof navigator !== 'undefined' && navigator.geolocation?.getCurrentPosition) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const fix = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setRiderPos(fix);
+          setFirstRiderPos((prev) => prev ?? fix);
+        },
+        () => undefined,
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 10_000 },
+      );
+    }
+
     void startLocationTracking(id, (lat, lng) => {
+      const fix = { lat, lng };
+      setRiderPos(fix);
+      setFirstRiderPos((prev) => prev ?? fix);
       const now = Date.now();
       if (now - lastEmitRef.current < 4000) return;
       lastEmitRef.current = now;
@@ -275,6 +297,8 @@ export default function OrderAssignedScreen() {
           status={order.status}
           isPickedUp={isPickedUp}
           isTerminal={isTerminal}
+          riderPos={riderPos}
+          riderStartLocation={order.riderStartLocation ?? firstRiderPos}
         />
 
         <RiderOrderDetailsCard

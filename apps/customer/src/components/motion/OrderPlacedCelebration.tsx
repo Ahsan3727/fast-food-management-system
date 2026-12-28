@@ -1,12 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { isWebglSupported } from '@/lib/three-lifecycle';
+
+const LazyOrderPlacedThreeStage = lazy(() =>
+  import('./OrderPlacedThreeStage').then((m) => ({ default: m.OrderPlacedThreeStage })),
+);
 
 const CONFETTI_COLORS = ['#f4de7a', '#cde88e', '#fb7a3c', '#b8d3ee', '#d1c5f0'];
 
-/** Full-screen Lottie-style order placed SVG draw + confetti celebration overlay. */
+/** Full-screen order placed celebration overlay with 3D Takeout Bag & Metallic Confetti (plus SVG fallback). */
 export function OrderPlacedCelebration({ onDone }: { onDone?: () => void }) {
   const [visible, setVisible] = useState(true);
+  const [use3d, setUse3d] = useState(() => isWebglSupported());
   const rootRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+
+  const handleWebglUnavailable = useCallback(() => {
+    setUse3d(false);
+  }, []);
 
   useEffect(() => {
     const reduced =
@@ -25,14 +35,14 @@ export function OrderPlacedCelebration({ onDone }: { onDone?: () => void }) {
     const svg = svgRef.current;
     const particles: HTMLSpanElement[] = [];
 
-    if (svg && typeof svg.animate === 'function') {
+    if (!use3d && svg && typeof svg.animate === 'function') {
       svg.animate(
         [{ transform: 'scale(0.35)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
         { duration: 480, easing: 'cubic-bezier(0.22, 1.35, 0.36, 1)' },
       );
     }
 
-    if (root) {
+    if (!use3d && root) {
       for (let i = 0; i < 32; i++) {
         const piece = document.createElement('span');
         piece.className = 'ff-confetti';
@@ -74,16 +84,26 @@ export function OrderPlacedCelebration({ onDone }: { onDone?: () => void }) {
       clearTimeout(hideTimer);
       for (const p of particles) p.remove();
     };
-  }, [onDone]);
+  }, [onDone, use3d]);
 
   if (!visible) return null;
 
+  const fallbackSvg = (
+    <svg ref={svgRef} viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" pathLength="1" />
+      <path d="M30 52l14 14 27-30" pathLength="1" />
+    </svg>
+  );
+
   return (
     <div ref={rootRef} className="ff-done" role="status" aria-label="Order placed">
-      <svg ref={svgRef} viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="44" pathLength="1" />
-        <path d="M30 52l14 14 27-30" pathLength="1" />
-      </svg>
+      {use3d ? (
+        <Suspense fallback={fallbackSvg}>
+          <LazyOrderPlacedThreeStage onWebglUnavailable={handleWebglUnavailable} />
+        </Suspense>
+      ) : (
+        fallbackSvg
+      )}
       <span>Order placed</span>
     </div>
   );

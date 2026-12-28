@@ -324,6 +324,9 @@ export default function CheckoutScreen() {
                         outOfRadius={outOfRadius}
                         maxRadiusKm={maxRadiusKm}
                         distKm={distKm}
+                        restLat={restLat}
+                        restLng={restLng}
+                        restaurantName={appConfig?.restaurantName || 'FastFood Kitchen'}
                         register={register}
                         errors={errors}
                         saveAddress={saveAddress}

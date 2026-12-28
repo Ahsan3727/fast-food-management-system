@@ -16,6 +16,20 @@ export default defineConfig({
       '@fastfood/ui': resolve(__dirname, '../../packages/ui/src/index.ts'),
     },
   },
+  build: {
+    target: 'es2020',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom'],
+          query: ['@tanstack/react-query', 'axios', 'zustand'],
+          maps: ['leaflet', 'react-leaflet'],
+          'three-engine': ['three'],
+        },
+      },
+    },
+  },
   server: {
     port: 5174,
     proxy: { '/v1': { target: 'http://localhost:5000', changeOrigin: true } },

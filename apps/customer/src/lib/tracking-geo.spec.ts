@@ -14,6 +14,7 @@ import {
   lngToTileX,
   projectLatLngToStreetWorld,
   splitRouteAtProgress,
+  streetWorldToLatLng,
 } from './tracking-geo';
 
 afterEach(() => {
@@ -99,9 +100,12 @@ describe('tracking-geo helpers', () => {
     expect(eWorld.x).toBeGreaterThan(sWorld.x);
     expect(eWorld.z).toBeLessThan(sWorld.z);
 
-    // Exact tile center consistency check
+    // Exact tile center consistency check & inverse Mercator round-trip
     expect(lngToTileX(0, 2)).toBeCloseTo(2, 6);
     expect(latToTileY(0, 2)).toBeCloseTo(2, 6);
+    const roundTrip = streetWorldToLatLng(eWorld.x, eWorld.z, proj);
+    expect(roundTrip.lat).toBeCloseTo(end.lat, 4);
+    expect(roundTrip.lng).toBeCloseTo(end.lng, 4);
 
     // Compass bearing checks (0 = N, 90 = E, 180 = S, 270 = W)
     expect(computeBearingDegrees({ lat: 31.72, lng: 72.98 }, { lat: 31.73, lng: 72.98 })).toBeCloseTo(0, 1);

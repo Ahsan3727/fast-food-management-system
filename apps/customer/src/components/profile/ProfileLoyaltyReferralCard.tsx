@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
 import { Icon } from '@/components/Icon';
+import { isWebglSupported } from '@/lib/three-lifecycle';
+
+const LazyLoyaltyThreeMedallion = lazy(() =>
+  import('./LoyaltyThreeMedallion').then((m) => ({ default: m.LoyaltyThreeMedallion })),
+);
 
 interface LoyaltySummary {
   pointsBalance: number;
@@ -32,6 +37,8 @@ export function ProfileLoyaltyReferralCard({
   const qc = useQueryClient();
   const [friendCode, setFriendCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [webglOk, setWebglOk] = useState(() => isWebglSupported());
+  const handleMedallionFallback = useCallback(() => setWebglOk(false), []);
 
   const { data: summary } = useQuery<LoyaltySummary | null>({
     queryKey: QK.loyaltySummary,
@@ -91,13 +98,44 @@ export function ProfileLoyaltyReferralCard({
         gap: 12,
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
-            Loyalty Tier
-          </div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)' }}>
-            {summary.tier} Member · {summary.earnMultiplier}x Points
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          {webglOk ? (
+            <Suspense
+              fallback={
+                <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--tint-bg)', color: 'var(--action-bg)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <Icon name="star" size={22} style={{ fill: 'currentColor' }} />
+                </div>
+              }
+            >
+              <LazyLoyaltyThreeMedallion tier={summary.tier} onWebglUnavailable={handleMedallionFallback} />
+            </Suspense>
+          ) : (
+            <div
+              data-testid="loyalty-svg-medallion"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: '50%',
+                background: 'var(--tint-bg)',
+                border: '1px solid var(--border)',
+                color: 'var(--action-bg)',
+                display: 'grid',
+                placeItems: 'center',
+                flexShrink: 0,
+              }}
+              aria-hidden="true"
+            >
+              <Icon name="star" size={20} style={{ fill: 'currentColor' }} />
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-subtle)', textTransform: 'uppercase' }}>
+              Loyalty Tier
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)' }}>
+              {summary.tier} Member · {summary.earnMultiplier}x Points
+            </div>
           </div>
         </div>
         <button
