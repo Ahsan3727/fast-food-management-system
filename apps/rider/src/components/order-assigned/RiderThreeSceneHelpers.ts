@@ -129,8 +129,8 @@ export function buildStorefrontBeacon(accentColor: number): {
   group.add(floatingPin);
 
   const pulseRing = new Mesh(
-    new RingGeometry(0.84, 1.12, 32),
-    new MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.6, side: DoubleSide }),
+    new RingGeometry(0.76, 0.94, 32),
+    new MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.55, side: DoubleSide }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
   pulseRing.position.y = 0.04;
@@ -157,8 +157,8 @@ export function buildOriginPinBeacon(accentColor: number): { group: Group; pulse
   group.add(head);
 
   const pulseRing = new Mesh(
-    new RingGeometry(0.68, 0.95, 28),
-    new MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.58, side: DoubleSide }),
+    new RingGeometry(0.62, 0.8, 28),
+    new MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.52, side: DoubleSide }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
   pulseRing.position.y = 0.04;
@@ -218,8 +218,8 @@ export function buildHomeBeacon(palette: RiderThreePalette): {
   group.add(floatingPin);
 
   const pulseRing = new Mesh(
-    new RingGeometry(0.92, 1.24, 32),
-    new MeshBasicMaterial({ color: palette.homeBeacon, transparent: true, opacity: 0.68, side: DoubleSide }),
+    new RingGeometry(0.82, 1.02, 32),
+    new MeshBasicMaterial({ color: palette.homeBeacon, transparent: true, opacity: 0.58, side: DoubleSide }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
   pulseRing.position.y = 0.04;
@@ -292,16 +292,16 @@ export function buildCourierVehicle(palette: RiderThreePalette): { group: Group;
   group.add(headlamp);
 
   const beamCone = new Mesh(
-    new ConeGeometry(0.42, 1.45, 16, 1, true),
-    new MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.2, side: DoubleSide }),
+    new ConeGeometry(0.22, 0.65, 14, 1, true),
+    new MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16, side: DoubleSide }),
   );
   beamCone.rotation.x = -Math.PI / 2;
-  beamCone.position.set(0, 0.14, 1.18);
+  beamCone.position.set(0, 0.14, 0.8);
   group.add(beamCone);
 
   const radarRing = new Mesh(
-    new RingGeometry(0.68, 0.96, 32),
-    new MeshBasicMaterial({ color: palette.trackFilled, transparent: true, opacity: 0.65, side: DoubleSide }),
+    new RingGeometry(0.6, 0.8, 28),
+    new MeshBasicMaterial({ color: palette.trackFilled, transparent: true, opacity: 0.55, side: DoubleSide }),
   );
   radarRing.rotation.x = -Math.PI / 2;
   radarRing.position.y = 0.045;

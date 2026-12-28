@@ -15,7 +15,6 @@ import { buildStreetTileGround } from '@/components/track/TrackThreeStreetTiles'
 interface CheckoutThreePinCanvasProps {
   restLat: number;
   restLng: number;
-  restaurantName: string;
   markerPos: [number, number];
   maxRadiusKm: number;
   outOfRadius: boolean;
@@ -26,7 +25,6 @@ interface CheckoutThreePinCanvasProps {
 export function CheckoutThreePinCanvas({
   restLat,
   restLng,
-  restaurantName,
   markerPos,
   maxRadiusKm,
   outOfRadius,
@@ -42,10 +40,10 @@ export function CheckoutThreePinCanvas({
   const draggingPinRef = useRef(false);
   const livePinWorldRef = useRef<{ x: number; z: number } | null>(null);
   const orbitRef = useRef({
-    yaw: 0.1,
-    targetYaw: 0.1,
-    pitch: 0.88,
-    targetPitch: 0.88,
+    yaw: 0.08,
+    targetYaw: 0.08,
+    pitch: 0.9,
+    targetPitch: 0.9,
     zoom: 1,
     pointerDown: false,
     movedPx: 0,
@@ -57,16 +55,12 @@ export function CheckoutThreePinCanvas({
 
   const [isTopView, setIsTopView] = useState(false);
   const [themeVersion, setThemeVersion] = useState(0);
-  const [pinLabels, setPinLabels] = useState({
-    store: { x: 30, y: 60, visible: false },
-    home: { x: 65, y: 40, visible: false },
-  });
 
   useEffect(() => { markerRef.current = markerPos; bounceRef.current = 1; }, [markerPos[0], markerPos[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { outOfRadiusRef.current = outOfRadius; }, [outOfRadius]);
   useEffect(() => {
-    orbitRef.current.targetPitch = isTopView ? 1.46 : 0.88;
-    orbitRef.current.targetYaw = isTopView ? 0 : 0.1;
+    orbitRef.current.targetPitch = isTopView ? 1.46 : 0.9;
+    orbitRef.current.targetYaw = isTopView ? 0 : 0.08;
   }, [isTopView]);
 
   useEffect(() => {
@@ -94,7 +88,7 @@ export function CheckoutThreePinCanvas({
 
     const palette = getThreeThemePalette();
     const width = Math.max(280, host.clientWidth || 360);
-    const height = Math.max(200, host.clientHeight || 235);
+    const height = Math.max(240, host.clientHeight || 295);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
@@ -105,9 +99,9 @@ export function CheckoutThreePinCanvas({
 
     const scene = new Scene();
     scene.background = new Color(palette.bg);
-    scene.fog = new FogExp2(palette.bg, 0.011);
+    scene.fog = new FogExp2(palette.bg, 0.01);
 
-    const camera = new PerspectiveCamera(40, width / height, 0.4, 180);
+    const camera = new PerspectiveCamera(39, width / height, 0.4, 180);
     cameraRef.current = camera;
     scene.add(new AmbientLight(0xffffff, 1.08));
     const dirLight = new DirectionalLight(0xfffbeb, 1.05);
@@ -137,19 +131,18 @@ export function CheckoutThreePinCanvas({
     homeGroup.position.set(initPinXZ.x, 0, initPinXZ.z);
     scene.add(homeGroup);
 
-    // 3D Delivery Service Zone Perimeter Ring around Kitchen
     const oneKmNorthXZ = projectLatLngToStreetWorld({ lat: restLat + 1 / 110.574, lng: restLng }, proj);
     const worldPerKm = Math.max(0.5, Math.abs(oneKmNorthXZ.z - kitchenXZ.z));
     const zoneRadius = Math.min(48, Math.max(2.6, maxRadiusKm * worldPerKm));
     const zoneMat = new MeshBasicMaterial({
       color: outOfRadiusRef.current ? 0xdc2626 : 0x16a34a,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.48,
       side: DoubleSide,
     });
-    const zoneRing = new Mesh(new RingGeometry(zoneRadius - 0.16, zoneRadius + 0.16, 64), zoneMat);
+    const zoneRing = new Mesh(new RingGeometry(zoneRadius - 0.05, zoneRadius + 0.05, 64), zoneMat);
     zoneRing.rotation.x = -Math.PI / 2;
-    zoneRing.position.set(kitchenXZ.x, 0.045, kitchenXZ.z);
+    zoneRing.position.set(kitchenXZ.x, 0.035, kitchenXZ.z);
     scene.add(zoneRing);
 
     let previewArc: Mesh | null = null;
@@ -168,15 +161,15 @@ export function CheckoutThreePinCanvas({
       if (dist < 0.25) return;
       const midX = (kitchenXZ.x + px) / 2;
       const midZ = (kitchenXZ.z + pz) / 2;
-      const archH = Math.min(1.4, 0.25 + dist * 0.08);
+      const archH = Math.min(0.6, 0.12 + dist * 0.045);
       const curve = new CatmullRomCurve3([
-        new Vector3(kitchenXZ.x, 0.12, kitchenXZ.z),
+        new Vector3(kitchenXZ.x, 0.06, kitchenXZ.z),
         new Vector3(midX, archH, midZ),
-        new Vector3(px, 0.12, pz),
+        new Vector3(px, 0.06, pz),
       ]);
       const col = isOut ? 0xdc2626 : palette.trackFilled;
       previewArc = new Mesh(
-        new TubeGeometry(curve, 24, 0.13, 8, false),
+        new TubeGeometry(curve, 24, 0.055, 8, false),
         new MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3, roughness: 0.25 }),
       );
       scene.add(previewArc);
@@ -185,16 +178,8 @@ export function CheckoutThreePinCanvas({
     const reducedMotion = isReducedMotionPreferred();
     let isActive = true;
     let frameId = 0;
-    let frameCount = 0;
     const startTs = performance.now();
     let curPinXZ = { ...initPinXZ };
-
-    const projectScreen = (wx: number, wy: number, wz: number) => {
-      const v = new Vector3(wx, wy, wz).project(camera);
-      const x = ((v.x + 1) / 2) * 100;
-      const y = ((-v.y + 1) / 2) * 100;
-      return { x, y, visible: v.z < 1 && x >= -4 && x <= 104 && y >= 8 && y <= 96 };
-    };
 
     const animate = (now: number) => {
       if (!isActive) return;
@@ -210,8 +195,13 @@ export function CheckoutThreePinCanvas({
         z: curPinXZ.z + (targetPinXZ.z - curPinXZ.z) * lerp,
       };
 
+      const camDist = 20.5 * orbitRef.current.zoom;
+      const symScale = Math.max(0.24, Math.min(0.45, camDist * 0.019));
+      storeGroup.scale.setScalar(symScale);
+      homeGroup.scale.setScalar(symScale);
+
       bounceRef.current = Math.max(0, bounceRef.current - (reducedMotion ? 1 : 0.045));
-      const dropY = Math.sin(bounceRef.current * Math.PI) * 0.75;
+      const dropY = Math.sin(bounceRef.current * Math.PI) * 0.42;
       homeGroup.position.set(curPinXZ.x, dropY, curPinXZ.z);
 
       const isOut = outOfRadiusRef.current;
@@ -220,19 +210,18 @@ export function CheckoutThreePinCanvas({
 
       if (!reducedMotion) {
         const t1 = (elapsed * 0.85) % 1;
-        storeRing.scale.set(1 + 0.35 * t1, 1 + 0.35 * t1, 1);
-        (storeRing.material as MeshBasicMaterial).opacity = 0.55 * (1 - t1);
+        storeRing.scale.set(1 + 0.28 * t1, 1 + 0.28 * t1, 1);
+        (storeRing.material as MeshBasicMaterial).opacity = 0.52 * (1 - t1);
 
         const t2 = (elapsed * 1.05) % 1;
-        homeRing.scale.set(1 + 0.45 * t2, 1 + 0.45 * t2, 1);
-        (homeRing.material as MeshBasicMaterial).opacity = 0.68 * (1 - t2);
+        homeRing.scale.set(1 + 0.35 * t2, 1 + 0.35 * t2, 1);
+        (homeRing.material as MeshBasicMaterial).opacity = 0.58 * (1 - t2);
         floatingPin.position.y = 1.42 + Math.sin(elapsed * 3.1) * 0.1;
       }
 
       orbitRef.current.yaw += (orbitRef.current.targetYaw - orbitRef.current.yaw) * 0.14;
       orbitRef.current.pitch += (orbitRef.current.targetPitch - orbitRef.current.pitch) * 0.14;
 
-      const camDist = 20.5 * orbitRef.current.zoom;
       const horiz = Math.cos(orbitRef.current.pitch) * camDist;
       const camY = Math.sin(orbitRef.current.pitch) * camDist;
       const focusX = (kitchenXZ.x + curPinXZ.x) * 0.35;
@@ -243,16 +232,8 @@ export function CheckoutThreePinCanvas({
         camY,
         focusZ + Math.cos(orbitRef.current.yaw) * horiz,
       );
-      camera.lookAt(focusX, 0.18, focusZ);
+      camera.lookAt(focusX, 0.1, focusZ);
       renderer.render(scene, camera);
-
-      if (frameCount % 5 === 0) {
-        setPinLabels({
-          store: projectScreen(kitchenXZ.x, 1.7, kitchenXZ.z),
-          home: projectScreen(curPinXZ.x, 2.0 + dropY, curPinXZ.z),
-        });
-      }
-      frameCount += 1;
     };
 
     const stopActivity = observeCanvasActivity(host, (active) => {
@@ -297,8 +278,7 @@ export function CheckoutThreePinCanvas({
     const raycaster = new Raycaster();
     raycaster.setFromCamera(ndc, cam);
     const hit = new Vector3();
-    const groundPlane = new Plane(new Vector3(0, 1, 0), 0);
-    return raycaster.ray.intersectPlane(groundPlane, hit) ? { x: hit.x, z: hit.z } : null;
+    return raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), hit) ? { x: hit.x, z: hit.z } : null;
   };
 
   return (
@@ -317,7 +297,7 @@ export function CheckoutThreePinCanvas({
         const proj = projRef.current;
         if (hit && proj) {
           const curPin = projectLatLngToStreetWorld({ lat: markerRef.current[0], lng: markerRef.current[1] }, proj);
-          if (Math.hypot(hit.x - curPin.x, hit.z - curPin.z) < 1.8) {
+          if (Math.hypot(hit.x - curPin.x, hit.z - curPin.z) < 1.3) {
             draggingPinRef.current = true;
             livePinWorldRef.current = hit;
           }
@@ -365,24 +345,15 @@ export function CheckoutThreePinCanvas({
     >
       <div ref={hostRef} style={{ width: '100%', height: '100%' }} />
 
-      {pinLabels.store.visible && (
-        <div style={{ position: 'absolute', left: `${pinLabels.store.x}%`, top: `${pinLabels.store.y}%`, transform: 'translate(-50%, -100%)', pointerEvents: 'none', background: 'var(--bg-surface)', color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 999, padding: '2px 8px', fontSize: 10, fontWeight: 800, whiteSpace: 'nowrap', boxShadow: 'var(--shadow-1)' }}>
-          {restaurantName}
-        </div>
-      )}
-      {pinLabels.home.visible && (
-        <div style={{ position: 'absolute', left: `${pinLabels.home.x}%`, top: `${pinLabels.home.y}%`, transform: 'translate(-50%, -100%)', pointerEvents: 'none', background: outOfRadius ? 'var(--danger-bg)' : 'var(--success-bg)', color: outOfRadius ? 'var(--danger)' : 'var(--success)', border: `1px solid ${outOfRadius ? 'var(--danger)' : 'var(--success)'}`, borderRadius: 999, padding: '2px 8px', fontSize: 10, fontWeight: 800, whiteSpace: 'nowrap', boxShadow: 'var(--shadow-1)' }}>
-          Drop Pin
-        </div>
-      )}
-
       <button
         type="button"
+        aria-label={isTopView ? 'Switch to 3D tilt view' : 'Switch to 2D top view'}
+        title={isTopView ? 'Switch to 3D tilt view' : 'Switch to 2D top view'}
         aria-pressed={isTopView}
         onClick={() => { setIsTopView((v) => !v); orbitRef.current.zoom = 1; }}
-        style={{ position: 'absolute', right: 8, bottom: 8, zIndex: 5, border: '1px solid var(--border)', borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer', background: 'var(--bg-surface)', color: 'var(--text)', boxShadow: 'var(--shadow-1)' }}
+        style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 5, width: 32, height: 32, borderRadius: '50%', border: '1px solid var(--border)', display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 800, cursor: 'pointer', background: 'var(--bg-surface)', color: 'var(--text)', boxShadow: 'var(--shadow-2)', padding: 0 }}
       >
-        {isTopView ? '3D Tilt' : 'Top View'}
+        {isTopView ? '3D' : '2D'}
       </button>
     </div>
   );

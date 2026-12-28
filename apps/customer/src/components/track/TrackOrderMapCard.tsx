@@ -126,7 +126,67 @@ export function TrackOrderMapCard({
         boxShadow: 'var(--shadow-1)',
       }}
     >
-      <div style={{ position: 'relative', height: 285, background: 'var(--bg-sunken)' }}>
+      {/* Slim Header Bar OUTSIDE the map canvas so status & km pills never block streets */}
+      <div
+        style={{
+          padding: '8px 12px',
+          borderBottom: '1px solid var(--border)',
+          background: 'var(--bg-surface)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 11.5,
+            fontWeight: 700,
+            color: 'var(--text)',
+            minWidth: 0,
+          }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              flexShrink: 0,
+              background: riderPos ? 'var(--success)' : 'var(--warning)',
+            }}
+          />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {riderPos
+              ? isSyncStale
+                ? 'Location updating...'
+                : 'Live Rider GPS'
+              : 'Waiting for rider GPS'}
+          </span>
+        </div>
+
+        <div
+          data-testid="remaining-km-pill"
+          style={{
+            background: 'var(--action-bg)',
+            color: 'var(--action-fg)',
+            fontSize: 11.5,
+            fontWeight: 800,
+            padding: '4px 10px',
+            borderRadius: 999,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          {metrics.distanceLabel}
+          {etaMinsRemaining != null ? ` · ~${etaMinsRemaining}m` : ''}
+        </div>
+      </div>
+
+      {/* Unobstructed 340px 3D Street Map Viewport */}
+      <div style={{ position: 'relative', height: 340, background: 'var(--bg-sunken)' }}>
         {webglAvailable ? (
           <Suspense
             fallback={
@@ -148,11 +208,8 @@ export function TrackOrderMapCard({
             <LazyTrackThreeMapCanvas
               start={startLatLng}
               end={endLatLng}
-              riderPos={riderPos}
               roadCoords={roadCoords}
               progressRatio={metrics.progressRatio}
-              distanceLabel={metrics.distanceLabel}
-              startLabel={startLabel}
               onWebglUnavailable={handleWebglUnavailable}
             />
           </Suspense>
@@ -173,76 +230,13 @@ export function TrackOrderMapCard({
             remainingPath={routeSplit.remainingPath}
           />
         )}
-
-        <div
-          style={{
-            position: 'absolute',
-            top: 10,
-            left: 10,
-            right: 10,
-            zIndex: 450,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            flexWrap: 'wrap',
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            style={{
-              background: 'var(--toast-bg)',
-              color: 'var(--toast-fg)',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '5px 10px',
-              borderRadius: 999,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              boxShadow: 'var(--shadow-2)',
-            }}
-          >
-            <span
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                background: riderPos ? 'var(--success)' : 'var(--warning)',
-              }}
-            />
-            <span>
-              {riderPos
-                ? isSyncStale
-                  ? 'Location updating...'
-                  : 'Live Rider GPS'
-                : 'Waiting for rider GPS'}
-            </span>
-          </div>
-
-          <div
-            data-testid="remaining-km-pill"
-            style={{
-              background: 'var(--action-bg)',
-              color: 'var(--action-fg)',
-              fontSize: 12,
-              fontWeight: 800,
-              padding: '5px 12px',
-              borderRadius: 999,
-              boxShadow: 'var(--shadow-2)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {metrics.distanceLabel}
-            {etaMinsRemaining != null ? ` · ~${etaMinsRemaining}m` : ''}
-          </div>
-        </div>
       </div>
 
+      {/* Compact Footer Progress Bar OUTSIDE the map canvas */}
       <div
         data-testid="route-progress-strip"
         style={{
-          padding: '10px 14px 12px',
+          padding: '8px 12px 10px',
           borderTop: '1px solid var(--border)',
           background: 'var(--bg-surface)',
         }}
@@ -255,15 +249,17 @@ export function TrackOrderMapCard({
             fontSize: 11,
             fontWeight: 700,
             color: 'var(--text-muted)',
-            marginBottom: 6,
+            marginBottom: 5,
             gap: 8,
           }}
         >
-          <span style={{ color: 'var(--info)' }}>Start: {startLabel}</span>
-          <span data-testid="route-progress-percent" style={{ color: 'var(--text)' }}>
-            {metrics.progressPercent}% of {metrics.totalLabel} covered
+          <span style={{ color: 'var(--info)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            Start: {startLabel}
           </span>
-          <span style={{ color: 'var(--success)' }}>Customer Home</span>
+          <span data-testid="route-progress-percent" style={{ color: 'var(--text)', whiteSpace: 'nowrap' }}>
+            {metrics.progressPercent}% of {metrics.totalLabel}
+          </span>
+          <span style={{ color: 'var(--success)', whiteSpace: 'nowrap' }}>Customer Home</span>
         </div>
 
         <div
@@ -274,7 +270,7 @@ export function TrackOrderMapCard({
           aria-valuenow={metrics.progressPercent}
           style={{
             position: 'relative',
-            height: 8,
+            height: 6,
             borderRadius: 999,
             background: 'var(--bg-sunken)',
             overflow: 'hidden',

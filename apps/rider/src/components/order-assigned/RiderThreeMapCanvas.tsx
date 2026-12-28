@@ -10,7 +10,6 @@ import {
   PerspectiveCamera,
   Scene,
   SphereGeometry,
-  Vector3,
   WebGLRenderer,
 } from 'three';
 import {
@@ -30,18 +29,14 @@ import {
   getRiderThreePalette,
 } from './RiderThreeSceneHelpers';
 import { buildStreetTileGround } from './RiderThreeStreetTiles';
-import { RiderThreeStreetOverlay, type PinScreenPos } from './RiderThreeStreetOverlay';
+import { RiderThreeStreetOverlay } from './RiderThreeStreetOverlay';
 
 interface RiderThreeMapCanvasProps {
   start: LatLng;
   end: LatLng;
   endKind: 'store' | 'home';
-  riderPos: LatLng | null;
   roadCoords: [number, number][] | null;
   progressRatio: number;
-  distanceLabel: string;
-  startLabel: string;
-  endLabel: string;
   onWebglUnavailable: () => void;
 }
 
@@ -49,12 +44,8 @@ export function RiderThreeMapCanvas({
   start,
   end,
   endKind,
-  riderPos,
   roadCoords,
   progressRatio,
-  distanceLabel,
-  startLabel,
-  endLabel,
   onWebglUnavailable,
 }: RiderThreeMapCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -62,10 +53,10 @@ export function RiderThreeMapCanvas({
   const routeWaypointsRef = useRef<[number, number][]>([]);
   const followRiderRef = useRef(false);
   const orbitRef = useRef({
-    yaw: 0.12,
-    targetYaw: 0.12,
-    pitch: 0.8,
-    targetPitch: 0.8,
+    yaw: 0.1,
+    targetYaw: 0.1,
+    pitch: 0.84,
+    targetPitch: 0.84,
     zoom: 1,
     dragging: false,
     lastX: 0,
@@ -75,19 +66,14 @@ export function RiderThreeMapCanvas({
   const [followRider, setFollowRider] = useState(false);
   const [isTopView, setIsTopView] = useState(false);
   const [themeVersion, setThemeVersion] = useState(0);
-  const [pins, setPins] = useState({
-    start: { x: 20, y: 70, visible: false },
-    end: { x: 80, y: 30, visible: false },
-    rider: { x: 50, y: 50, visible: false },
-  });
 
   useEffect(() => { targetRatioRef.current = progressRatio; }, [progressRatio]);
   useEffect(() => { followRiderRef.current = followRider; }, [followRider]);
 
   useEffect(() => {
-    orbitRef.current.targetPitch = isTopView ? 1.45 : 0.8;
+    orbitRef.current.targetPitch = isTopView ? 1.46 : 0.84;
     if (isTopView) orbitRef.current.targetYaw = 0;
-    else if (Math.abs(orbitRef.current.targetYaw) < 0.02) orbitRef.current.targetYaw = 0.12;
+    else if (Math.abs(orbitRef.current.targetYaw) < 0.02) orbitRef.current.targetYaw = 0.1;
   }, [isTopView]);
 
   useEffect(() => {
@@ -115,7 +101,7 @@ export function RiderThreeMapCanvas({
 
     const palette = getRiderThreePalette();
     const width = Math.max(280, host.clientWidth || 360);
-    const height = Math.max(230, host.clientHeight || 265);
+    const height = Math.max(250, host.clientHeight || 325);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
@@ -126,10 +112,10 @@ export function RiderThreeMapCanvas({
 
     const scene = new Scene();
     scene.background = new Color(palette.bg);
-    scene.fog = new FogExp2(palette.bg, 0.011);
+    scene.fog = new FogExp2(palette.bg, 0.01);
 
-    const camera = new PerspectiveCamera(40, width / height, 0.4, 180);
-    scene.add(new AmbientLight(0xffffff, 1.05));
+    const camera = new PerspectiveCamera(39, width / height, 0.4, 180);
+    scene.add(new AmbientLight(0xffffff, 1.08));
     const dirLight = new DirectionalLight(0xfffbeb, 1.05);
     dirLight.position.set(12, 26, 16);
     scene.add(dirLight);
@@ -163,19 +149,19 @@ export function RiderThreeMapCanvas({
     scene.add(courier);
 
     const pulseGroup = new Group();
-    pulseGroup.add(new Mesh(new SphereGeometry(0.17, 12, 12), new MeshBasicMaterial({ color: 0xfef08a })));
+    pulseGroup.add(new Mesh(new SphereGeometry(0.08, 12, 12), new MeshBasicMaterial({ color: 0xfef08a })));
     pulseGroup.add(
       new Mesh(
-        new SphereGeometry(0.28, 12, 12),
+        new SphereGeometry(0.135, 12, 12),
         new MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.42 }),
       ),
     );
     scene.add(pulseGroup);
 
     const baseXZ = waypoints.map(([lat, lng]) => projectLatLngToStreetWorld({ lat, lng }, proj));
-    const shadowTube = buildRouteTubeMesh(baseXZ, palette.trackShadow, 0.28, 0.27, 0.035);
+    const shadowTube = buildRouteTubeMesh(baseXZ, palette.trackShadow, 0.22, 0.09, 0.02);
     if (shadowTube) scene.add(shadowTube);
-    const baseTube = buildRouteTubeMesh(baseXZ, palette.trackBase, 0.78, 0.14, 0.11);
+    const baseTube = buildRouteTubeMesh(baseXZ, palette.trackBase, 0.78, 0.048, 0.052);
     if (baseTube) scene.add(baseTube);
 
     let filledTube: Mesh | null = null;
@@ -192,7 +178,7 @@ export function RiderThreeMapCanvas({
         filledTube = null;
       }
       if (completedXZ.length >= 2 && ratio > 0.005) {
-        filledTube = buildRouteTubeMesh(completedXZ, palette.trackFilled, 1, 0.21, 0.16);
+        filledTube = buildRouteTubeMesh(completedXZ, palette.trackFilled, 1, 0.072, 0.075);
         if (filledTube) scene.add(filledTube);
       }
       return split;
@@ -216,16 +202,7 @@ export function RiderThreeMapCanvas({
 
     let frameId = 0;
     const startTs = performance.now();
-    let frameCount = 0;
     const baseFloatingY = endKind === 'store' ? 0.92 : 1.42;
-
-    const projectPin = (wx: number, wy: number, wz: number): PinScreenPos => {
-      const v = new Vector3(wx, wy, wz).project(camera);
-      const px = ((v.x + 1) / 2) * 100;
-      const py = ((-v.y + 1) / 2) * 100;
-      const visible = v.z < 1 && px >= -6 && px <= 106 && py >= 6 && py <= 98;
-      return { x: px, y: py, visible };
-    };
 
     const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
@@ -265,32 +242,6 @@ export function RiderThreeMapCanvas({
         courier.rotation.z = reducedMotion ? 0 : Math.max(-0.2, Math.min(0.2, -yawDiff * 0.4));
       }
 
-      if (!reducedMotion) {
-        const t1 = (elapsed * 0.8) % 1;
-        startObj.pulseRing.scale.set(1 + 0.35 * t1, 1 + 0.35 * t1, 1);
-        (startObj.pulseRing.material as MeshBasicMaterial).opacity = 0.6 * (1 - t1);
-
-        const t2 = (elapsed * 0.85 + 0.35) % 1;
-        endObj.pulseRing.scale.set(1 + 0.4 * t2, 1 + 0.4 * t2, 1);
-        (endObj.pulseRing.material as MeshBasicMaterial).opacity = 0.68 * (1 - t2);
-        endObj.floatingPin.position.y = baseFloatingY + Math.sin(elapsed * 2.8) * 0.09;
-
-        const t3 = (elapsed * 1.15) % 1;
-        radarRing.scale.set(1 + 0.45 * t3, 1 + 0.45 * t3, 1);
-        (radarRing.material as MeshBasicMaterial).opacity = 0.65 * (1 - t3);
-
-        const flowRatio = displayRatio > 0.025 ? ((elapsed * 0.52) % 1) * displayRatio : 0;
-        const beadSplit = splitRouteAtProgress(routeWaypointsRef.current, flowRatio);
-        const beadXZ = projectLatLngToStreetWorld(
-          { lat: beadSplit.riderPoint[0], lng: beadSplit.riderPoint[1] },
-          proj,
-        );
-        pulseGroup.position.set(beadXZ.x, 0.22, beadXZ.z);
-        pulseGroup.visible = displayRatio > 0.025;
-      } else {
-        pulseGroup.visible = false;
-      }
-
       orbitRef.current.yaw += (orbitRef.current.targetYaw - orbitRef.current.yaw) * lerpFactor;
       orbitRef.current.pitch += (orbitRef.current.targetPitch - orbitRef.current.pitch) * lerpFactor;
 
@@ -299,7 +250,38 @@ export function RiderThreeMapCanvas({
       camFocusX += (wantFocusX - camFocusX) * lerpFactor;
       camFocusZ += (wantFocusZ - camFocusZ) * lerpFactor;
 
-      const camDist = (followRiderRef.current ? 14.5 : 22.5) * orbitRef.current.zoom;
+      const camDist = (followRiderRef.current ? 13.5 : 21.5) * orbitRef.current.zoom;
+      const symScale = Math.max(0.24, Math.min(0.46, camDist * 0.019));
+      startObj.group.scale.setScalar(symScale);
+      endObj.group.scale.setScalar(symScale);
+      courier.scale.setScalar(symScale);
+
+      if (!reducedMotion) {
+        const t1 = (elapsed * 0.8) % 1;
+        startObj.pulseRing.scale.set(1 + 0.28 * t1, 1 + 0.28 * t1, 1);
+        (startObj.pulseRing.material as MeshBasicMaterial).opacity = 0.55 * (1 - t1);
+
+        const t2 = (elapsed * 0.85 + 0.35) % 1;
+        endObj.pulseRing.scale.set(1 + 0.32 * t2, 1 + 0.32 * t2, 1);
+        (endObj.pulseRing.material as MeshBasicMaterial).opacity = 0.58 * (1 - t2);
+        endObj.floatingPin.position.y = baseFloatingY + Math.sin(elapsed * 2.8) * 0.09;
+
+        const t3 = (elapsed * 1.15) % 1;
+        radarRing.scale.set(1 + 0.35 * t3, 1 + 0.35 * t3, 1);
+        (radarRing.material as MeshBasicMaterial).opacity = 0.55 * (1 - t3);
+
+        const flowRatio = displayRatio > 0.025 ? ((elapsed * 0.52) % 1) * displayRatio : 0;
+        const beadSplit = splitRouteAtProgress(routeWaypointsRef.current, flowRatio);
+        const beadXZ = projectLatLngToStreetWorld(
+          { lat: beadSplit.riderPoint[0], lng: beadSplit.riderPoint[1] },
+          proj,
+        );
+        pulseGroup.position.set(beadXZ.x, 0.095, beadXZ.z);
+        pulseGroup.visible = displayRatio > 0.025;
+      } else {
+        pulseGroup.visible = false;
+      }
+
       const horiz = Math.cos(orbitRef.current.pitch) * camDist;
       const camY = Math.sin(orbitRef.current.pitch) * camDist;
 
@@ -308,18 +290,8 @@ export function RiderThreeMapCanvas({
         camY,
         camFocusZ + Math.cos(orbitRef.current.yaw) * horiz,
       );
-      camera.lookAt(camFocusX, 0.22, camFocusZ);
-
+      camera.lookAt(camFocusX, 0.12, camFocusZ);
       renderer.render(scene, camera);
-
-      if (frameCount % 5 === 0) {
-        setPins({
-          start: projectPin(startXZ.x, 1.65, startXZ.z),
-          end: projectPin(endXZ.x, 1.95, endXZ.z),
-          rider: projectPin(curXZ.x, 1.55, curXZ.z),
-        });
-      }
-      frameCount += 1;
     };
 
     frameId = requestAnimationFrame(animate);
@@ -344,7 +316,7 @@ export function RiderThreeMapCanvas({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [start.lat, start.lng, end.lat, end.lng, endKind, roadCoords, themeVersion, onWebglUnavailable]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [start.lat, start.lng, end.lat, end.lng, endKind, roadCoords, themeVersion, onWebglUnavailable]);
 
   return (
     <div
@@ -370,11 +342,6 @@ export function RiderThreeMapCanvas({
     >
       <div ref={hostRef} style={{ width: '100%', height: '100%' }} />
       <RiderThreeStreetOverlay
-        pins={pins}
-        startLabel={startLabel}
-        endLabel={endLabel}
-        hasRiderPos={Boolean(riderPos)}
-        distanceLabel={distanceLabel}
         followRider={followRider}
         isTopView={isTopView}
         onToggleFollow={() => { setFollowRider((f) => !f); orbitRef.current.zoom = 1; }}
