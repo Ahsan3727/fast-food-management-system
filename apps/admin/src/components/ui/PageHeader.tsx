@@ -19,7 +19,7 @@ export function PageHeader({ title, subtitle, updatedAt, actions }: PageHeaderPr
         marginBottom: 'var(--space-2)',
       }}
     >
-      <div>
+      <div style={{ minWidth: 0, flex: '1 1 240px' }}>
         <h1
           style={{
             fontSize: 24,
@@ -36,7 +36,8 @@ export function PageHeader({ title, subtitle, updatedAt, actions }: PageHeaderPr
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
+              flexWrap: 'wrap',
+              gap: '4px 10px',
               marginTop: 4,
               fontSize: 13,
               color: 'var(--text-muted)',
@@ -53,7 +54,11 @@ export function PageHeader({ title, subtitle, updatedAt, actions }: PageHeaderPr
         )}
       </div>
 
-      {actions && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{actions}</div>}
+      {actions && (
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, maxWidth: '100%' }}>
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

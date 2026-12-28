@@ -80,8 +80,7 @@ export function useAdminSocket({
       qc.invalidateQueries({ queryKey: queryKeys.orders.all });
       qc.invalidateQueries({ queryKey: queryKeys.orders.placedCount });
       qc.invalidateQueries({ queryKey: ['today-summary'] });
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-      qc.invalidateQueries({ queryKey: ['stats'] });
+      qc.invalidateQueries({ queryKey: queryKeys.stats.overview() });
     });
 
     socket.on(SocketEvents.ORDER_NO_RIDER, (payload: { orderNumber?: string; message?: string }) => {
@@ -99,8 +98,7 @@ export function useAdminSocket({
       qc.invalidateQueries({ queryKey: queryKeys.orders.placedCount });
       qc.invalidateQueries({ queryKey: queryKeys.riders.all });
       qc.invalidateQueries({ queryKey: ['today-summary'] });
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-      qc.invalidateQueries({ queryKey: ['stats'] });
+      qc.invalidateQueries({ queryKey: queryKeys.stats.overview() });
     });
 
     socket.on(SocketEvents.RIDER_STATUS_CHANGED, () => {

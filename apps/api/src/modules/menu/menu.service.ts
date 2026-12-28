@@ -134,6 +134,18 @@ export class MenuService {
     }
     const payload: Record<string, unknown> = { ...dto };
     if (typeof dto.image === 'string') payload.image = dto.image.trim() || undefined;
+    if (typeof dto.dealBadge === 'string') {
+      const badge = dto.dealBadge.trim();
+      if (badge) payload.dealBadge = badge;
+      else delete payload.dealBadge;
+    } else if (dto.dealBadge === null) {
+      delete payload.dealBadge;
+    }
+    if (dto.originalPrice !== undefined && dto.originalPrice !== null) {
+      if (dto.originalPrice <= dto.basePrice) {
+        throw new BadRequestException('Original price must be greater than deal price');
+      }
+    }
     const saved = await new this.menuItemModel(payload).save();
     await this.getInventory().invalidateCache();
     return saved;
@@ -145,14 +157,38 @@ export class MenuService {
       const cat = await this.categoryModel.findById(dto.categoryId).lean();
       if (!cat) throw new BadRequestException('Selected category does not exist');
     }
-    const { image, ...rest } = dto;
+
+    const { image, dealBadge, originalPrice, ...rest } = dto;
     const set: Record<string, unknown> = { ...rest };
     const unset: Record<string, 1> = {};
+
+    if ((originalPrice !== undefined || dto.basePrice !== undefined) && typeof this.menuItemModel.findById === 'function') {
+      const existing = await this.menuItemModel.findById(id).lean();
+      if (!existing) throw new NotFoundException('Menu item not found');
+      const nextBase = dto.basePrice !== undefined ? dto.basePrice : existing.basePrice;
+      const nextOrig = originalPrice !== undefined ? originalPrice : existing.originalPrice;
+      if (nextOrig !== undefined && nextOrig !== null && nextOrig <= nextBase) {
+        throw new BadRequestException('Original price must be greater than deal price');
+      }
+    } else if (originalPrice !== undefined && originalPrice !== null && dto.basePrice !== undefined && originalPrice <= dto.basePrice) {
+      throw new BadRequestException('Original price must be greater than deal price');
+    }
 
     if (image !== undefined) {
       const trimmed = typeof image === 'string' ? image.trim() : '';
       if (trimmed) set.image = trimmed;
       else unset.image = 1;
+    }
+
+    if (dealBadge !== undefined) {
+      const trimmedBadge = typeof dealBadge === 'string' ? dealBadge.trim() : '';
+      if (trimmedBadge) set.dealBadge = trimmedBadge;
+      else unset.dealBadge = 1;
+    }
+
+    if (originalPrice !== undefined) {
+      if (originalPrice === null) unset.originalPrice = 1;
+      else set.originalPrice = originalPrice;
     }
 
     const updateDoc: Record<string, unknown> = {};

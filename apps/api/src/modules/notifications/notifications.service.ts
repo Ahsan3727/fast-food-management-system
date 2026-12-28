@@ -85,7 +85,7 @@ export class NotificationsService implements OnModuleInit {
   ): Promise<void> {
     await this.sendToToken(
       fcmToken,
-      '🏍️ New Delivery Request',
+      'New Delivery Request',
       `Order #${orderNumber} is ready for pickup`,
       { type: 'DELIVERY_REQUEST', orderId },
     );
@@ -99,7 +99,7 @@ export class NotificationsService implements OnModuleInit {
   ): Promise<void> {
     await this.sendToToken(
       fcmToken,
-      '❌ Delivery Cancelled',
+      'Delivery Cancelled',
       `Order #${orderNumber} was cancelled`,
       { type: 'ORDER_CANCELLED', orderId },
     );
@@ -113,15 +113,15 @@ export class NotificationsService implements OnModuleInit {
     orderId: string,
   ): Promise<void> {
     const messages: Record<string, string> = {
-      ACCEPTED:        '✅ Your order has been accepted!',
-      PREPARING:       '👨‍🍳 Your order is being prepared',
-      READY:           '🔔 Your order is ready for pickup',
-      RIDER_ASSIGNED:  '🏍️ A rider is on their way',
-      PICKED_UP:       '📦 Your order is on the way!',
-      DELIVERED:       '🎉 Your order has been delivered!',
-      CANCELLED:       '❌ Your order was cancelled',
-      REJECTED:        '❌ Your order was rejected',
-      DELIVERY_FAILED: '⚠️ Delivery could not be completed. Please contact support.',
+      ACCEPTED:        'Your order has been accepted!',
+      PREPARING:       'Your order is being prepared',
+      READY:           'Your order is ready for pickup',
+      RIDER_ASSIGNED:  'A rider is on their way',
+      PICKED_UP:       'Your order is on the way!',
+      DELIVERED:       'Your order has been delivered!',
+      CANCELLED:       'Your order was cancelled',
+      REJECTED:        'Your order was rejected',
+      DELIVERY_FAILED: 'Delivery could not be completed. Please contact support.',
     };
     const body = messages[status] ?? `Order status: ${status}`;
     await this.sendToToken(fcmToken, `Order #${orderNumber}`, body, { type: 'ORDER_STATUS', orderId, status });

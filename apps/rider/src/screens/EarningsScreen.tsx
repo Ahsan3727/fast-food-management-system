@@ -105,8 +105,9 @@ export default function EarningsScreen() {
           </div>
         </div>
         {ratingCount > 0 && ratingAvg && (
-          <div style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--bg-sunken)', border: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--warn)' }}>
-            ★ {Number(ratingAvg).toFixed(1)} ({ratingCount})
+          <div style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--bg-sunken)', border: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--warn)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Icon name="star" size={12} />
+            <span>{Number(ratingAvg).toFixed(1)} ({ratingCount})</span>
           </div>
         )}
       </header>

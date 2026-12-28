@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import AppNav from '@/components/AppNav';
 import CartBar from '@/components/CartBar';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -168,7 +168,9 @@ export default function SearchScreen() {
         {/* First-visit empty state */}
         {showPrompt && (
           <div className={styles.emptyState}>
-            <span className={styles.emptyIcon}>🔍</span>
+            <span className={styles.emptyIcon} aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+              <Icon name="search" size={36} />
+            </span>
             <p className={styles.emptyTitle}>Search the menu</p>
             <p className={styles.emptyText}>
               Type at least 2 characters to find items
@@ -192,8 +194,8 @@ export default function SearchScreen() {
                   {item.image ? (
                     <img src={item.image} alt={item.name} className={styles.resultImg} />
                   ) : (
-                    <span className={styles.resultEmoji} aria-hidden="true">
-                      {item.emoji || '🍔'}
+                    <span className={styles.resultEmoji} aria-hidden="true" style={{ display: 'grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+                      <Icon name="utensils" size={20} />
                     </span>
                   )}
                 </div>
@@ -208,14 +210,27 @@ export default function SearchScreen() {
                   )}
                 </div>
 
-                <span className={styles.resultPrice}>
-                  {item.sizes?.length > 0 ? 'from ' : ''}
-                  {formatMoneyCompact(
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                  <span className={styles.resultPrice}>
+                    {item.sizes?.length > 0 ? 'from ' : ''}
+                    {formatMoneyCompact(
+                      item.sizes?.length > 0
+                        ? Math.min(item.basePrice, ...item.sizes.map((s) => s.price))
+                        : item.basePrice,
+                    )}
+                  </span>
+                  {computeDealSavings(
                     item.sizes?.length > 0
                       ? Math.min(item.basePrice, ...item.sizes.map((s) => s.price))
                       : item.basePrice,
-                  )}
-                </span>
+                    item.originalPrice,
+                  ) &&
+                    item.originalPrice != null && (
+                      <s style={{ fontSize: 11.5, color: 'var(--deal-strike-fg)' }}>
+                        {formatMoneyCompact(item.originalPrice)}
+                      </s>
+                    )}
+                </div>
               </button>
             ))}
           </div>
@@ -224,7 +239,9 @@ export default function SearchScreen() {
         {/* No results */}
         {showEmpty && (
           <div className={styles.emptyState}>
-            <span className={styles.emptyIcon}>😕</span>
+            <span className={styles.emptyIcon} aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+              <Icon name="search" size={36} />
+            </span>
             <p className={styles.emptyTitle}>Nothing found</p>
             <p className={styles.emptyText}>
               No items match &ldquo;{debounced}&rdquo;

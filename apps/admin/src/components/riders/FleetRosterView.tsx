@@ -29,7 +29,7 @@ export function FleetRosterView({
 
   return (
     <>
-      <div className="table-wrap desktop-riders-table">
+      <div className="table-wrap responsive-table-desktop">
         <table>
           <thead>
             <tr>
@@ -82,12 +82,12 @@ export function FleetRosterView({
                     </span>
                   </td>
                   <td>
-                    <span style={{ fontWeight: 700, fontSize: 13, color: (r.fixedSalaryPaisa || 0) > 0 ? 'var(--text)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: (r.fixedSalaryPaisa || 0) > 0 ? 'var(--text)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                       {(r.fixedSalaryPaisa || 0) > 0 ? formatMoneyCompact(r.fixedSalaryPaisa) : '—'}
                     </span>
                   </td>
                   <td>
-                    <span style={{ fontWeight: 800, color: hasCash ? 'var(--warning)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontWeight: 800, color: hasCash ? 'var(--warning)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       {hasCash && <Icon name="cash" size={15} />}
                       <span>{formatMoneyCompact(r.unsettledCashPaisa || 0)}</span>
                     </span>
@@ -123,7 +123,7 @@ export function FleetRosterView({
         </table>
       </div>
 
-      <div className="mobile-riders-cards" style={{ display: 'none', flexDirection: 'column', gap: 12 }}>
+      <div className="responsive-cards-mobile" style={{ gap: 12 }}>
         {riders.map((r) => {
           const hasCash = (r.unsettledCashPaisa || 0) > 0;
           return (
@@ -178,12 +178,6 @@ export function FleetRosterView({
         })}
       </div>
 
-      <style>{`
-        @media (max-width: 767px) {
-          .desktop-riders-table { display: none !important; }
-          .mobile-riders-cards { display: flex !important; }
-        }
-      `}</style>
     </>
   );
 }

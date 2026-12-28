@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { OrderStatus } from '@fastfood/shared-types';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { StatusBadge } from './StatusBadge';
@@ -13,7 +13,12 @@ interface OrderTicketProps {
   loading?: boolean;
 }
 
-export function OrderTicket({
+function getOrderAgeMinutes(dateStr: string) {
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  return Math.max(0, Math.floor(diffMs / 60000));
+}
+
+export const OrderTicket = memo(function OrderTicket({
   order,
   onOpen,
   nextStatus,
@@ -21,11 +26,6 @@ export function OrderTicket({
   onAction,
   loading = false,
 }: OrderTicketProps) {
-  const getOrderAgeMinutes = (dateStr: string) => {
-    const diffMs = Date.now() - new Date(dateStr).getTime();
-    return Math.max(0, Math.floor(diffMs / 60000));
-  };
-
   const ageMins = getOrderAgeMinutes(order.createdAt);
   const isRed = ageMins >= 20;
   const isAmber = ageMins >= 10 && ageMins < 20;
@@ -55,18 +55,26 @@ export function OrderTicket({
       onClick={() => onOpen(order)}
       className="card order-ticket animate-ticket-in"
       style={{
-        padding: 'var(--space-4)',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-        position: 'relative',
-        transition: 'transform var(--dur-press), box-shadow var(--dur-fast), border-color var(--dur-fast)',
-        borderLeft: isRed ? '3px solid var(--danger)' : isAmber ? '3px solid var(--warning)' : '1px solid var(--border)',
+        borderLeft: isRed
+          ? '3px solid var(--danger)'
+          : isAmber
+            ? '3px solid var(--warning)'
+            : '1px solid var(--border)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <b style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <b
+          style={{
+            fontSize: 15,
+            fontWeight: 800,
+            color: 'var(--text)',
+            fontVariantNumeric: 'tabular-nums',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
+          }}
+        >
           #{order.orderNumber}
         </b>
         <span
@@ -74,28 +82,44 @@ export function OrderTicket({
             fontSize: 12,
             fontWeight: 700,
             color: ageColor,
+            background: isRed ? 'var(--danger-bg)' : isAmber ? 'var(--warning-bg)' : 'transparent',
+            padding: isRed || isAmber ? '2px 7px' : 0,
+            borderRadius: 'var(--r-pill)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
             fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
         >
-          <Icon name="clock" size={13} />
+          <Icon name="clock" size={12} />
           <span>{ageMins}m</span>
         </span>
       </div>
 
-      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-        <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: 14 }}>
+      <div style={{ fontSize: 13, color: 'var(--text-muted)', minWidth: 0 }}>
+        <div
+          title={order.customerName || 'Walk-in Customer'}
+          style={{
+            fontWeight: 700,
+            color: 'var(--text)',
+            fontSize: 14,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
           {order.customerName || 'Walk-in Customer'}
         </div>
-        <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.3, color: 'var(--text-subtle)' }}>
+        <div style={{ marginTop: 3, fontSize: 12, lineHeight: 1.35, color: 'var(--text-subtle)', wordBreak: 'break-word' }}>
           {itemsSummary}
         </div>
         {order.notes && (
           <div
+            title={`Note: ${order.notes}`}
             style={{
-              marginTop: 4,
+              marginTop: 5,
               fontSize: 11,
               fontWeight: 600,
               color: 'var(--warning)',
@@ -114,10 +138,37 @@ export function OrderTicket({
         )}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <StatusBadge status={order.status} />
-          <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          paddingTop: 8,
+          borderTop: '1px solid var(--border)',
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+            minWidth: 0,
+          }}
+        >
+          <StatusBadge status={order.status} size="sm" />
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 800,
+              color: 'var(--text)',
+              fontVariantNumeric: 'tabular-nums',
+              whiteSpace: 'nowrap',
+              marginLeft: 'auto',
+            }}
+          >
             {formatMoneyCompact(order.totalPaisa)}
           </span>
         </div>
@@ -131,7 +182,16 @@ export function OrderTicket({
               onAction(order._id, nextStatus);
             }}
             className="btn btn-primary btn-sm"
-            style={{ fontWeight: 700, minHeight: 34, padding: '0 14px', borderRadius: 'var(--pill-radius, 999px)' }}
+            style={{
+              width: '100%',
+              fontWeight: 700,
+              minHeight: 36,
+              padding: '0 12px',
+              borderRadius: 'var(--r-md)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
           >
             {nextLabel}
           </button>
@@ -139,4 +199,4 @@ export function OrderTicket({
       </div>
     </article>
   );
-}
+});

@@ -1,12 +1,12 @@
-import { useState, type RefObject } from 'react';
+import { memo, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@/components/Icon';
 import type { ThemeChoice } from '@fastfood/ui';
 
 interface AdminHeaderProps {
   title: string;
-  searchQuery: string;
-  onSearchChange: (value: string) => void;
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
   searchInputRef: RefObject<HTMLInputElement>;
   storeConfig: any;
   connectionState: 'live' | 'connecting' | 'offline';
@@ -19,7 +19,7 @@ interface AdminHeaderProps {
   onSignOut: () => void;
 }
 
-export function AdminHeader({
+export const AdminHeader = memo(function AdminHeader({
   title,
   searchQuery,
   onSearchChange,
@@ -36,31 +36,28 @@ export function AdminHeader({
 }: AdminHeaderProps) {
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [internalSearch, setInternalSearch] = useState('');
+
+  const queryValue = searchQuery !== undefined ? searchQuery : internalSearch;
+  const setQueryValue = (val: string) => {
+    if (onSearchChange) onSearchChange(val);
+    else setInternalSearch(val);
+  };
 
   return (
     <header className="admin-header">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <h1
-          style={{
-            fontSize: 18,
-            fontWeight: 700,
-            color: 'var(--text)',
-            margin: 0,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {title}
-        </h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <h1 className="admin-header-title">{title}</h1>
       </div>
 
       <form
+        className="admin-header-search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (searchQuery.trim()) {
-            navigate(`/orders?search=${encodeURIComponent(searchQuery.trim())}`);
+          if (queryValue.trim()) {
+            navigate(`/orders?search=${encodeURIComponent(queryValue.trim())}`);
           }
         }}
-        style={{ position: 'relative', flex: 1, maxWidth: 320, margin: '0 auto 0 16px' }}
       >
         <span
           style={{
@@ -79,13 +76,13 @@ export function AdminHeader({
         <input
           ref={searchInputRef}
           type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          value={queryValue}
+          onChange={(e) => setQueryValue(e.target.value)}
           placeholder="Search... (Press /)"
           style={{
             width: '100%',
-            height: 40,
-            padding: '0 36px 0 34px',
+            height: 38,
+            padding: '0 32px 0 34px',
             borderRadius: 'var(--r-md)',
             border: '1px solid var(--border)',
             background: 'var(--bg-sunken)',
@@ -94,6 +91,7 @@ export function AdminHeader({
           }}
         />
         <span
+          className="admin-header-kbd"
           style={{
             position: 'absolute',
             right: 8,
@@ -106,16 +104,17 @@ export function AdminHeader({
         </span>
       </form>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+      <div className="admin-header-actions">
         {storeConfig && (
           <button
             type="button"
             onClick={() => navigate('/settings')}
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm admin-header-store-pill"
             style={{
               borderRadius: 'var(--r-pill)',
               fontSize: 11,
               fontWeight: 700,
+              whiteSpace: 'nowrap',
               background:
                 storeConfig.acceptingOrders === false
                   ? 'var(--danger-bg)'
@@ -157,30 +156,31 @@ export function AdminHeader({
                   ? 'var(--warning)'
                   : 'var(--danger)',
             border: '1px solid currentColor',
-            padding: '4px 10px',
+            padding: '4px 9px',
             fontSize: 11,
             fontWeight: 700,
             letterSpacing: '0.4px',
             borderRadius: 'var(--r-pill)',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 6,
+            gap: 5,
+            whiteSpace: 'nowrap',
           }}
           role="status"
           aria-label={`Connection status: ${connectionState}`}
         >
           <span
             className={connectionState === 'live' ? 'animate-pulse' : ''}
-            style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }}
+            style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', flexShrink: 0 }}
           />
-          <span>{connectionState.toUpperCase()}</span>
+          <span className="admin-header-status-label">{connectionState.toUpperCase()}</span>
         </div>
 
         <button
           type="button"
           onClick={() => navigate('/orders')}
           className="btn btn-ghost"
-          style={{ width: 40, height: 40, padding: 0, position: 'relative' }}
+          style={{ width: 38, height: 38, padding: 0, position: 'relative', flexShrink: 0 }}
           title={`${placedCount} orders pending`}
           aria-label="Order notifications"
         >
@@ -189,8 +189,8 @@ export function AdminHeader({
             <span
               style={{
                 position: 'absolute',
-                top: 6,
-                right: 6,
+                top: 5,
+                right: 5,
                 minWidth: 16,
                 height: 16,
                 borderRadius: 'var(--r-pill)',
@@ -212,14 +212,14 @@ export function AdminHeader({
           type="button"
           onClick={onToggleSound}
           className="btn btn-ghost"
-          style={{ width: 40, height: 40, padding: 0 }}
+          style={{ width: 38, height: 38, padding: 0, flexShrink: 0 }}
           title={soundEnabled ? 'Alert chime active (click to mute)' : 'Alert chime muted'}
           aria-label="Toggle alert chime"
         >
           <Icon name={soundEnabled ? 'volume-2' : 'volume-x'} size={18} />
         </button>
 
-        <div style={{ position: 'relative' }}>
+        <div style={{ position: 'relative', flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => setShowUserMenu(!showUserMenu)}
@@ -227,7 +227,7 @@ export function AdminHeader({
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              padding: '4px 10px',
+              padding: '4px 8px',
               background: 'var(--bg-sunken)',
               borderRadius: 'var(--r-pill)',
               border: '1px solid var(--border)',
@@ -248,11 +248,12 @@ export function AdminHeader({
                 placeItems: 'center',
                 fontWeight: 700,
                 fontSize: 12,
+                flexShrink: 0,
               }}
             >
               {user?.name?.charAt(0) || 'A'}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1, textAlign: 'left' }}>
+            <div className="admin-header-user-meta" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1, textAlign: 'left' }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
                 {user?.name?.split(' ')[0] || 'Admin'}
               </span>
@@ -367,4 +368,4 @@ export function AdminHeader({
       </div>
     </header>
   );
-}
+});

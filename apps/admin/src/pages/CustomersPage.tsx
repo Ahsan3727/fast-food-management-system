@@ -45,6 +45,7 @@ export default function CustomersPage() {
       return { items, total };
     },
     staleTime: 30_000,
+    placeholderData: (prev) => prev,
   });
 
   const { data: blockedRaw } = useQuery({
@@ -134,7 +135,7 @@ export default function CustomersPage() {
             </div>
 
             {tab === 'customers' && (
-              <div style={{ position: 'relative', width: 260 }}>
+              <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 260, minWidth: 160 }}>
                 <input
                   type="search"
                   value={search}

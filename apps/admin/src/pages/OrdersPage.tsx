@@ -78,6 +78,7 @@ export default function OrdersPage() {
       return { items, total };
     },
     staleTime: 15_000,
+    placeholderData: (prev) => prev,
   });
 
   const orders: any[] = useMemo(() => orderPage?.items ?? [], [orderPage]);
@@ -122,7 +123,7 @@ export default function OrdersPage() {
         subtitle={`Showing ${filteredOrders.length} of ${totalOrders} total orders (Page ${page} of ${totalPages})`}
         updatedAt="live"
         actions={
-          <div style={{ position: 'relative', width: 260 }}>
+          <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 260, minWidth: 160 }}>
             <input
               type="search"
               value={search}
@@ -141,15 +142,7 @@ export default function OrdersPage() {
       />
 
       {/* Filter Chips Bar */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 8,
-          overflowX: 'auto',
-          paddingBottom: 6,
-          scrollbarWidth: 'thin',
-        }}
-      >
+      <div className="filter-strip">
         {ALL_STATUSES.map(({ key, label }) => {
           const isSelected = filter === key;
 
@@ -213,7 +206,7 @@ export default function OrdersPage() {
       ) : (
         <>
           {/* Desktop Table View (>= 768px) */}
-          <div className="table-wrap desktop-orders-table">
+          <div className="table-wrap responsive-table-desktop">
             <table>
               <thead>
                 <tr>
@@ -233,7 +226,7 @@ export default function OrdersPage() {
                     onClick={() => setSelectedOrderId(order._id)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
                         #{order.orderNumber}
                       </span>
@@ -242,20 +235,20 @@ export default function OrdersPage() {
                       <div style={{ fontWeight: 600 }}>{order.customerName || 'Walk-in'}</div>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{order.customerPhone || '—'}</div>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                         {order.items?.length || 0} items
                       </span>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 700, color: 'var(--action-bg)', fontVariantNumeric: 'tabular-nums' }}>
                         {formatMoneyCompact(order.totalPaisa)}
                       </span>
                     </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <StatusBadge status={order.status} />
                     </td>
-                    <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    <td style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                       {formatDateTime(order.createdAt)}
                     </td>
                     <td style={{ textAlign: 'right' }}>
@@ -277,7 +270,7 @@ export default function OrdersPage() {
           </div>
 
           {/* Mobile Card View (< 768px) */}
-          <div className="mobile-orders-cards" style={{ display: 'none', flexDirection: 'column', gap: 10 }}>
+          <div className="responsive-cards-mobile">
             {filteredOrders.map((order) => (
               <div
                 key={order._id}
@@ -285,34 +278,23 @@ export default function OrdersPage() {
                 className="card"
                 style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer' }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <b style={{ fontSize: 16, fontWeight: 800 }}>#{order.orderNumber}</b>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} size="sm" />
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                   <span style={{ fontWeight: 700, color: 'var(--text)' }}>{order.customerName || 'Walk-in'}</span> • {order.items?.length || 0} items
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
                   <span style={{ fontSize: 12, color: 'var(--text-subtle)' }}>{formatDateTime(order.createdAt)}</span>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--action-bg)' }}>{formatMoneyCompact(order.totalPaisa)}</span>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--action-bg)', whiteSpace: 'nowrap' }}>{formatMoneyCompact(order.totalPaisa)}</span>
                 </div>
               </div>
             ))}
           </div>
 
-          <style>{`
-            @media (max-width: 767px) {
-              .desktop-orders-table {
-                display: none !important;
-              }
-              .mobile-orders-cards {
-                display: flex !important;
-              }
-            }
-          `}</style>
-
           {totalPages > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 8 }}>
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 Page {page} of {totalPages} ({totalOrders} orders)
               </span>

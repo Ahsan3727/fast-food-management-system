@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -6,9 +6,13 @@ import { queryKeys } from '@/api/queryKeys';
 import { formatMoneyCompact } from '@fastfood/utils';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon } from '@/components/Icon';
-import { AnalyticsCharts } from '@/components/AnalyticsCharts';
 import { ReconciliationPanel } from '@/components/ReconciliationPanel';
+
+const AnalyticsCharts = lazy(() =>
+  import('@/components/AnalyticsCharts').then((m) => ({ default: m.AnalyticsCharts })),
+);
 
 export default function AnalyticsPage() {
   const [rangeDays, setRangeDays] = useState<number>(30);
@@ -156,27 +160,29 @@ export default function AnalyticsPage() {
         <div className="stat-card">
           <div className="stat-label">Customer Rating</div>
           <div className="stat-value" style={{ color: 'var(--warning)' }}>
-            {ratingInfo?.ratedOrdersCount ? `★ ${ratingInfo.avgFoodRating}` : '—'}
+            {ratingInfo?.ratedOrdersCount ? `${ratingInfo.avgFoodRating} / 5` : '—'}
           </div>
           <div className="stat-delta">
             {ratingInfo?.ratedOrdersCount
-              ? `Rider ★ ${ratingInfo.avgRiderRating ?? '—'} · ${ratingInfo.ratedOrdersCount} reviews`
+              ? `Rider ${ratingInfo.avgRiderRating ?? '—'} / 5 · ${ratingInfo.ratedOrdersCount} reviews`
               : 'No ratings yet'}
           </div>
         </div>
       </div>
 
-      <AnalyticsCharts
-        rangeDays={rangeDays}
-        revenueTrend={revenueTrend}
-        hourlyData={hourlyData}
-        viewAsTable={viewAsTable}
-        toggleTable={toggleTable}
-      />
+      <Suspense fallback={<Skeleton height="260px" borderRadius="var(--r-lg)" />}>
+        <AnalyticsCharts
+          rangeDays={rangeDays}
+          revenueTrend={revenueTrend}
+          hourlyData={hourlyData}
+          viewAsTable={viewAsTable}
+          toggleTable={toggleTable}
+        />
+      </Suspense>
 
       <ReconciliationPanel />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-4)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 'var(--space-4)' }}>
         <div className="card" style={{ padding: 'var(--space-5)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Top Selling Items</h2>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>Highest grossing items by order volume</p>
@@ -190,7 +196,7 @@ export default function AnalyticsPage() {
                     <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--chip-bg)', color: 'var(--action-bg)', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{idx + 1}</span>
                     <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{item.name}</span>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
+                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--action-bg)' }}>{formatMoneyCompact(item.revenuePaisa)}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.qty} sold</div>
                   </div>

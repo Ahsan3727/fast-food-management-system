@@ -1,3 +1,4 @@
+import { Icon } from '@/components/Icon';
 import styles from '@/screens/OrderDetailScreen.module.css';
 
 interface OrderDetailModalsProps {
@@ -58,6 +59,7 @@ export function OrderDetailModals({
                   <button
                     key={star}
                     type="button"
+                    aria-label={`${star} food star${star > 1 ? 's' : ''}`}
                     onClick={() => onChangeFoodRating(star)}
                     style={{
                       width: 40,
@@ -66,11 +68,12 @@ export function OrderDetailModals({
                       border: `1.5px solid ${star <= foodRating ? 'var(--action-bg)' : 'var(--border)'}`,
                       background: star <= foodRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
                       color: star <= foodRating ? 'var(--action-bg)' : 'var(--text-subtle)',
-                      fontSize: 18,
+                      display: 'grid',
+                      placeItems: 'center',
                       cursor: 'pointer',
                     }}
                   >
-                    ★
+                    <Icon name="star" size={18} style={{ fill: star <= foodRating ? 'currentColor' : 'none' }} />
                   </button>
                 ))}
               </div>
@@ -84,6 +87,7 @@ export function OrderDetailModals({
                     <button
                       key={star}
                       type="button"
+                      aria-label={`${star} rider star${star > 1 ? 's' : ''}`}
                       onClick={() => onChangeRiderRating(star)}
                       style={{
                         width: 40,
@@ -92,11 +96,12 @@ export function OrderDetailModals({
                         border: `1.5px solid ${star <= riderRating ? 'var(--action-bg)' : 'var(--border)'}`,
                         background: star <= riderRating ? 'var(--tint-bg)' : 'var(--bg-surface)',
                         color: star <= riderRating ? 'var(--action-bg)' : 'var(--text-subtle)',
-                        fontSize: 18,
+                        display: 'grid',
+                        placeItems: 'center',
                         cursor: 'pointer',
                       }}
                     >
-                      ★
+                      <Icon name="star" size={18} style={{ fill: star <= riderRating ? 'currentColor' : 'none' }} />
                     </button>
                   ))}
                 </div>

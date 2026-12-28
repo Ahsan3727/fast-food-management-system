@@ -271,7 +271,7 @@ export default function ProfileScreen() {
                     }}
                   >
                     <Icon
-                      name={choice === 'dark' ? 'moon' : choice === 'light' ? 'sun' : 'sparkle'}
+                      name={choice === 'dark' ? 'moon' : choice === 'light' ? 'sun' : 'device'}
                       size={14}
                     />
                     <span>{choice}</span>

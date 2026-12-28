@@ -210,7 +210,7 @@ export default function CartScreen() {
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : (
-                    item.emoji || '🍔'
+                    <Icon name="utensils" size={20} style={{ color: 'var(--text-subtle)' }} />
                   )}
                 </div>
 

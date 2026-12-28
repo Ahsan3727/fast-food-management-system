@@ -55,7 +55,7 @@ export class RiderDispatchProcessor extends WorkerHost implements OnModuleInit {
       return;
     }
 
-    this.logger.warn(`⚠️ Order ${orderNumber} has no rider after 45s — alerting admin`);
+    this.logger.warn(`Order ${orderNumber} has no rider after 45s — alerting admin`);
     this.gateway.server?.to('restaurant:main').emit(SocketEvents.ORDER_NO_RIDER, {
       orderId,
       orderNumber,
@@ -73,7 +73,7 @@ export class RiderDispatchProcessor extends WorkerHost implements OnModuleInit {
 
     await this.notifications.sendToTokens(
       tokens,
-      '🚨 Urgent — Delivery Needed',
+      'Urgent — Delivery Needed',
       `Order #${orderNumber} still needs a rider — please accept!`,
       { type: 'DELIVERY_REQUEST_URGENT', orderId },
     );

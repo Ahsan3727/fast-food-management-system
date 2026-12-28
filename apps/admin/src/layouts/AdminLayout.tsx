@@ -1,10 +1,12 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 import { useAdminStore } from '@/store/admin.store';
 import api from '@/lib/api';
+import { queryKeys } from '@/api/queryKeys';
 import { isAudioReady, unlockAudio, playOrderChime } from '@/lib/alerts';
+import { scheduleIdleRoutePrefetch } from '@/lib/routePrefetch';
 import { Icon } from '@/components/Icon';
 import Sidebar from '@/components/Sidebar';
 import MobileNav from '@/components/MobileNav';
@@ -28,9 +30,9 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const liveRegionRef = useRef<HTMLDivElement | null>(null);
 
   const [connectionState, setConnectionState] = useState<'live' | 'connecting' | 'offline'>('connecting');
-  const [announcement, setAnnouncement] = useState<string>('');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(
     () => localStorage.getItem('ember_admin_sound') !== 'false',
   );
@@ -42,7 +44,17 @@ export default function AdminLayout() {
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(
     () => readThemeChoice('ff-admin-theme', 'dark'),
   );
-  const [searchQuery, setSearchQuery] = useState('');
+
+  const announce = useCallback((msg: string) => {
+    if (liveRegionRef.current) {
+      liveRegionRef.current.textContent = msg;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    return scheduleIdleRoutePrefetch();
+  }, [accessToken]);
 
   const { data: storeConfig } = useQuery<any>({
     queryKey: ['app-config'],
@@ -66,7 +78,7 @@ export default function AdminLayout() {
   }, []);
 
   const { data: placedCount = 0 } = useQuery<number>({
-    queryKey: ['orders-placed-count'],
+    queryKey: queryKeys.orders.placedCount,
     queryFn: async () => {
       try {
         const res = await api.get('/orders?status=PLACED&limit=1');
@@ -121,10 +133,10 @@ export default function AdminLayout() {
     accessToken,
     soundEnabled,
     onConnectionStateChange: setConnectionState,
-    onAnnouncement: setAnnouncement,
+    onAnnouncement: announce,
   });
 
-  const toggleSound = async () => {
+  const toggleSound = useCallback(async () => {
     const ok = await unlockAudio();
     if (ok) setAudioUnlocked(true);
     setSoundEnabled((prev) => {
@@ -133,9 +145,9 @@ export default function AdminLayout() {
       if (next) playOrderChime();
       return next;
     });
-  };
+  }, []);
 
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     try {
       socketRef.current?.disconnect();
       await api.post('/auth/logout');
@@ -146,7 +158,7 @@ export default function AdminLayout() {
       logout();
       navigate('/login');
     }
-  };
+  }, [qc, logout, navigate, socketRef]);
 
   return (
     <div className="admin-layout">
@@ -154,17 +166,16 @@ export default function AdminLayout() {
         Skip to main content
       </a>
 
-      <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {announcement}
-      </div>
+      <div ref={liveRegionRef} aria-live="polite" aria-atomic="true" className="sr-only" />
 
       <Sidebar />
 
       <div className="admin-main">
         <AdminHeader
-          title={PAGE_TITLES[location.pathname] || 'Admin Panel'}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          title={
+            PAGE_TITLES[location.pathname] ||
+            (location.pathname.startsWith('/orders/') ? 'Order Management' : 'Admin Panel')
+          }
           searchInputRef={searchInputRef}
           storeConfig={storeConfig}
           connectionState={connectionState}

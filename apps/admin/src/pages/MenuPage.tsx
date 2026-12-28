@@ -70,7 +70,12 @@ export default function MenuPage() {
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      const matchesCat = selectedCategory === 'ALL' || item.categoryId === selectedCategory;
+      const matchesCat =
+        selectedCategory === 'ALL'
+          ? true
+          : selectedCategory === 'DEALS'
+            ? Boolean(item.isDeal)
+            : item.categoryId === selectedCategory;
       const matchesQuery =
         !searchQuery.trim() ||
         item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -101,7 +106,7 @@ export default function MenuPage() {
         title="Menu & Inventory"
         subtitle="Manage food catalog, availability toggle, and pricing"
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div style={{ display: 'inline-flex', background: 'var(--bg-sunken)', padding: 3, borderRadius: 'var(--r-md)', border: '1px solid var(--border)' }}>
               <button
                 type="button"

@@ -225,13 +225,14 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order, onClose, onTran
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 10,
             padding: 'var(--space-5) var(--space-6)',
             borderBottom: '1px solid var(--border)',
             background: 'var(--bg-surface)',
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <h2 id="order-drawer-title" style={{ fontSize: 20, fontWeight: 800, margin: 0, color: 'var(--text)' }}>
                 #{order.orderNumber}
               </h2>

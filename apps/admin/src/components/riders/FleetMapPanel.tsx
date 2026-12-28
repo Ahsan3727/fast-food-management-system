@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 
 const storePinIcon = L.divIcon({
-  html: '<div style="width:32px;height:32px;border-radius:50%;background:#c2410c;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:16px;">🏪</div>',
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
+  html: '<div style="width:30px;height:30px;border-radius:50%;background:#c2410c;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:10px;font-weight:800;letter-spacing:0.03em;">HQ</div>',
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
   className: '',
 });
 
 const riderPinIcon = L.divIcon({
-  html: '<div style="width:32px;height:32px;border-radius:50%;background:#15803d;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:16px;">🏍️</div>',
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
+  html: '<div style="width:28px;height:28px;border-radius:50%;background:#15803d;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-size:10px;font-weight:800;">R</div>',
+  iconSize: [28, 28],
+  iconAnchor: [14, 14],
   className: '',
 });
 

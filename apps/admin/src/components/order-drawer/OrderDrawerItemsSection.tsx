@@ -34,7 +34,7 @@ export function OrderDrawerItemsSection({
                 paddingBottom: idx < items.length - 1 ? 10 : 0,
               }}
             >
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontWeight: 800, color: 'var(--action-bg)', fontSize: 13, minWidth: 20 }}>
                     {it.quantity}×
@@ -54,7 +54,7 @@ export function OrderDrawerItemsSection({
                   </div>
                 )}
               </div>
-              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0, marginLeft: 12 }}>
                 {formatMoneyCompact(lineTotal)}
               </div>
             </div>

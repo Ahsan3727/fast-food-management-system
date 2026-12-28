@@ -1,14 +1,17 @@
 import toast from 'react-hot-toast';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
 import { Icon } from '@/components/Icon';
+import { getDealBadgeText } from '@/lib/deals';
+import { minDisplayPrice } from '../menu/menu.utils';
 import type { MenuItem } from '../MenuScreen';
 import styles from '../HomeScreen.module.css';
 
-interface HomeFavouriteCardProps {
-  item: any;
+interface HomeDealCardProps {
+  item: MenuItem;
   cartItems: any[];
   toneIndex?: number;
+  dealsCategoryId?: string;
   onSelect: (item: MenuItem) => void;
   onAdd: (payload: {
     menuItemId: string;
@@ -23,13 +26,14 @@ interface HomeFavouriteCardProps {
 
 const TONE_CLASSES = [styles.tone0, styles.tone1, styles.tone2, styles.tone3];
 
-export function HomeFavouriteCard({
+export function HomeDealCard({
   item,
   cartItems,
   toneIndex = 0,
+  dealsCategoryId,
   onSelect,
   onAdd,
-}: HomeFavouriteCardProps) {
+}: HomeDealCardProps) {
   const isOutOfStock = !item.isAvailable || item.stockCount === 0;
   const needsOptions = (item.sizes?.length ?? 0) > 0 || (item.addOns?.length ?? 0) > 0;
   const inCart = cartItems
@@ -38,12 +42,15 @@ export function HomeFavouriteCard({
   const maxAllowed =
     item.stockCount != null ? Math.min(MAX_LINE_QTY, item.stockCount) : MAX_LINE_QTY;
   const toneClass = TONE_CLASSES[toneIndex % TONE_CLASSES.length];
+  const displayPrice = minDisplayPrice(item);
+  const savings = computeDealSavings(displayPrice, item.originalPrice);
+  const badgeText = getDealBadgeText(item, dealsCategoryId);
 
   return (
     <article className={`pressable ff-row ff-stagger ${styles.favCard}`}>
       <button
         type="button"
-        onClick={() => onSelect(item as unknown as MenuItem)}
+        onClick={() => onSelect(item)}
         style={{
           background: 'none',
           border: 'none',
@@ -61,15 +68,27 @@ export function HomeFavouriteCard({
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (
-            item.emoji || '🍔'
+            <Icon name="utensils" size={26} style={{ color: 'var(--text-subtle)' }} />
           )}
-          {isOutOfStock && <span className={styles.soldOutPill}>Sold out</span>}
+          {isOutOfStock ? (
+            <span className={styles.soldOutPill}>Sold out</span>
+          ) : (
+            badgeText && (
+              <span className={styles.dealBadgePill}>
+                {badgeText}
+              </span>
+            )
+          )}
           {(item.ratingCount ?? 0) > 0 && item.ratingAvg && (
-            <span className={styles.ratingPill}>★ {Number(item.ratingAvg).toFixed(1)}</span>
+            <span className={styles.ratingPill} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+              <Icon name="star" size={10} />
+              <span>{Number(item.ratingAvg).toFixed(1)}</span>
+            </span>
           )}
         </div>
 
         <h3 className={styles.favTitle}>{item.name}</h3>
+        {item.description && <p className={styles.dealDesc}>{item.description}</p>}
       </button>
 
       <div
@@ -77,18 +96,25 @@ export function HomeFavouriteCard({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 6,
           marginTop: 6,
           paddingLeft: 2,
         }}
       >
-        <span style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--action-bg)' }}>
-          {needsOptions ? 'from ' : ''}
-          {formatMoneyCompact(
-            item.sizes?.length > 0
-              ? Math.min(item.basePrice, ...item.sizes.map((s: any) => s.price))
-              : item.basePrice,
+        <div className={styles.dealPriceRow}>
+          <span className={styles.dealPriceNow}>
+            {needsOptions && (item.sizes?.length ?? 0) > 0 ? 'from ' : ''}
+            {formatMoneyCompact(displayPrice)}
+          </span>
+          {savings && item.originalPrice != null && (
+            <s
+              className={styles.dealPriceStrike}
+              aria-label={`Was ${formatMoneyCompact(item.originalPrice)}`}
+            >
+              {formatMoneyCompact(item.originalPrice)}
+            </s>
           )}
-        </span>
+        </div>
 
         <button
           type="button"
@@ -98,7 +124,7 @@ export function HomeFavouriteCard({
             e.stopPropagation();
             if (isOutOfStock) return;
             if (needsOptions) {
-              onSelect(item as unknown as MenuItem);
+              onSelect(item);
               return;
             }
             if (inCart >= maxAllowed) {

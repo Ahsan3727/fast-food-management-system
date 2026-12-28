@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -66,8 +66,8 @@ export function MenuItemsListView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', minWidth: 0 }}>
+        <div className="filter-strip" style={{ flex: '1 1 320px' }}>
           <button
             type="button"
             onClick={() => onSelectCategory('ALL')}
@@ -85,6 +85,24 @@ export function MenuItemsListView({
             }}
           >
             All Items ({items.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectCategory('DEALS')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 'var(--r-pill)',
+              fontSize: 12,
+              fontWeight: 700,
+              border: '1px solid',
+              borderColor: selectedCategory === 'DEALS' ? 'var(--action-bg)' : 'var(--border)',
+              background: selectedCategory === 'DEALS' ? 'var(--chip-bg)' : 'var(--bg-surface)',
+              color: selectedCategory === 'DEALS' ? 'var(--chip-fg)' : 'var(--text)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Deals ({items.filter((it) => it.isDeal).length})
           </button>
           {categories.map((cat) => (
             <button
@@ -104,12 +122,12 @@ export function MenuItemsListView({
                 whiteSpace: 'nowrap',
               }}
             >
-              {cat.icon || '🍔'} {cat.name}
+              {cat.name}
             </button>
           ))}
         </div>
 
-        <div style={{ position: 'relative', width: 240 }}>
+        <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 260, minWidth: 160 }}>
           <input
             type="search"
             value={searchQuery}
@@ -132,7 +150,7 @@ export function MenuItemsListView({
         />
       ) : (
         <>
-          <div className="table-wrap desktop-menu-table">
+          <div className="table-wrap responsive-table-desktop">
             <table>
               <thead>
                 <tr>
@@ -154,11 +172,27 @@ export function MenuItemsListView({
                             {item.image ? (
                               <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : (
-                              <span>{item.emoji || '🍔'}</span>
+                              <Icon name="utensils" size={18} style={{ color: 'var(--text-subtle)' }} />
                             )}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 700, fontSize: 14 }}>{item.name}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700, fontSize: 14 }}>{item.name}</span>
+                              {item.isDeal && (
+                                <span
+                                  style={{
+                                    padding: '2px 7px',
+                                    borderRadius: 'var(--r-pill)',
+                                    background: 'var(--chip-bg)',
+                                    color: 'var(--chip-fg)',
+                                    fontSize: 10,
+                                    fontWeight: 800,
+                                  }}
+                                >
+                                  {item.dealBadge || 'DEAL'}
+                                </span>
+                              )}
+                            </div>
                             <div style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 280, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                               {item.description || '—'}
                             </div>
@@ -166,7 +200,7 @@ export function MenuItemsListView({
                               <div style={{ fontSize: 11, color: 'var(--text-subtle)', marginTop: 2 }}>
                                 {item.stockCount != null ? `Stock: ${item.stockCount}` : ''}
                                 {item.stockCount != null && (item.ratingCount ?? 0) > 0 ? ' · ' : ''}
-                                {(item.ratingCount ?? 0) > 0 && item.ratingAvg ? `★ ${Number(item.ratingAvg).toFixed(1)} (${item.ratingCount})` : ''}
+                                {(item.ratingCount ?? 0) > 0 && item.ratingAvg ? `${Number(item.ratingAvg).toFixed(1)} rating (${item.ratingCount})` : ''}
                               </div>
                             )}
                           </div>
@@ -174,9 +208,16 @@ export function MenuItemsListView({
                       </td>
                       <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{category?.name || 'General'}</td>
                       <td>
-                        <span style={{ fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatMoneyCompact(item.basePrice)}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                            {formatMoneyCompact(item.basePrice)}
+                          </span>
+                          {computeDealSavings(item.basePrice, item.originalPrice) && (
+                            <s style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+                              {formatMoneyCompact(item.originalPrice!)}
+                            </s>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <button
@@ -190,6 +231,7 @@ export function MenuItemsListView({
                             borderRadius: 'var(--r-pill)',
                             fontSize: 12,
                             fontWeight: 700,
+                            whiteSpace: 'nowrap',
                             cursor: 'pointer',
                             border: '1px solid',
                             background: item.isAvailable ? 'var(--success-bg)' : 'var(--danger-bg)',
@@ -222,7 +264,7 @@ export function MenuItemsListView({
             </table>
           </div>
 
-          <div className="mobile-menu-cards" style={{ display: 'none', flexDirection: 'column', gap: 12 }}>
+          <div className="responsive-cards-mobile" style={{ gap: 12 }}>
             {filteredItems.map((item) => (
               <div key={item._id} className="card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -231,13 +273,27 @@ export function MenuItemsListView({
                       {item.image ? (
                         <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
-                        <span>{item.emoji || '🍔'}</span>
+                        <Icon name="utensils" size={20} style={{ color: 'var(--text-subtle)' }} />
                       )}
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: 15 }}>{item.name}</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--action-bg)' }}>
-                        {formatMoneyCompact(item.basePrice)}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: 15 }}>{item.name}</span>
+                        {item.isDeal && (
+                          <span style={{ padding: '1px 6px', borderRadius: 'var(--r-pill)', background: 'var(--chip-bg)', color: 'var(--chip-fg)', fontSize: 10, fontWeight: 800 }}>
+                            {item.dealBadge || 'DEAL'}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--action-bg)' }}>
+                          {formatMoneyCompact(item.basePrice)}
+                        </span>
+                        {computeDealSavings(item.basePrice, item.originalPrice) && (
+                          <s style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+                            {formatMoneyCompact(item.originalPrice!)}
+                          </s>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -284,12 +340,6 @@ export function MenuItemsListView({
             ))}
           </div>
 
-          <style>{`
-            @media (max-width: 767px) {
-              .desktop-menu-table { display: none !important; }
-              .mobile-menu-cards { display: flex !important; }
-            }
-          `}</style>
         </>
       )}
     </div>

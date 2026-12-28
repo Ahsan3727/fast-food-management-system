@@ -22,26 +22,57 @@ export function useOrderTransition(options?: {
       return res.data;
     },
     onMutate: async ({ orderId, status }) => {
-      // Cancel outgoing queries
       await qc.cancelQueries({ queryKey: queryKeys.orders.all });
 
-      // Snapshot previous values
-      const prevData = qc.getQueryData<any>(queryKeys.orders.detail(orderId));
+      const prevDetail = qc.getQueryData<any>(queryKeys.orders.detail(orderId));
+      const prevPlacedCount = qc.getQueryData<number>(queryKeys.orders.placedCount);
+      const prevLists = qc.getQueriesData<any>({ queryKey: ['orders', 'list'] });
+      let leftPlacedState = false;
 
-      // Optimistically update order detail if cached
-      if (prevData) {
+      if (prevDetail) {
+        if (prevDetail.status === OrderStatus.PLACED && status !== OrderStatus.PLACED) {
+          leftPlacedState = true;
+        }
         qc.setQueryData(queryKeys.orders.detail(orderId), {
-          ...prevData,
+          ...prevDetail,
           status,
           updatedAt: new Date().toISOString(),
         });
       }
 
-      return { prevData, orderId };
+      const patchOrder = (o: any) => {
+        if (!o || o._id !== orderId) return o;
+        if (o.status === OrderStatus.PLACED && status !== OrderStatus.PLACED) {
+          leftPlacedState = true;
+        }
+        return { ...o, status, updatedAt: new Date().toISOString() };
+      };
+
+      for (const [key, data] of prevLists) {
+        if (Array.isArray(data)) {
+          qc.setQueryData(key, data.map(patchOrder));
+        } else if (data && Array.isArray(data.items)) {
+          qc.setQueryData(key, { ...data, items: data.items.map(patchOrder) });
+        }
+      }
+
+      if (leftPlacedState && typeof prevPlacedCount === 'number' && prevPlacedCount > 0) {
+        qc.setQueryData(queryKeys.orders.placedCount, prevPlacedCount - 1);
+      }
+
+      return { prevDetail, prevLists, prevPlacedCount, orderId };
     },
     onError: (err: any, variables, context) => {
-      if (context?.prevData && context?.orderId) {
-        qc.setQueryData(queryKeys.orders.detail(context.orderId), context.prevData);
+      if (context?.prevDetail && context?.orderId) {
+        qc.setQueryData(queryKeys.orders.detail(context.orderId), context.prevDetail);
+      }
+      if (context?.prevLists) {
+        for (const [key, data] of context.prevLists) {
+          qc.setQueryData(key, data);
+        }
+      }
+      if (typeof context?.prevPlacedCount === 'number') {
+        qc.setQueryData(queryKeys.orders.placedCount, context.prevPlacedCount);
       }
       const message =
         err?.response?.data?.message || err?.message || 'Failed to update order status';

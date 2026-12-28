@@ -23,3 +23,23 @@ export const formatMoneyCompact = (paisa: number): string =>
 /** Validate that a value is an integer paisa amount */
 export const isValidPaisa = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+export interface DealSavings {
+  savingsPaisa: number;
+  discountPercent: number;
+}
+
+/**
+ * Compute integer savings and rounded discount % for a deal item.
+ * Returns null unless `originalPricePaisa` is strictly higher than `dealPricePaisa`.
+ */
+export function computeDealSavings(
+  dealPricePaisa: number,
+  originalPricePaisa?: number | null,
+): DealSavings | null {
+  if (!isValidPaisa(dealPricePaisa) || !isValidPaisa(originalPricePaisa)) return null;
+  if (originalPricePaisa <= dealPricePaisa) return null;
+  const savingsPaisa = originalPricePaisa - dealPricePaisa;
+  const discountPercent = Math.round((savingsPaisa / originalPricePaisa) * 100);
+  return { savingsPaisa, discountPercent };
+}

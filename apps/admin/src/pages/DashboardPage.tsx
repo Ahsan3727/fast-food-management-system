@@ -96,35 +96,32 @@ export default function DashboardPage() {
     );
   }, [orders, search]);
 
-  const placedOrders = useMemo(
-    () => filteredOrders.filter((o) => o.status === OrderStatus.PLACED),
-    [filteredOrders],
-  );
-  const kitchenOrders = useMemo(
-    () =>
-      filteredOrders.filter((o) =>
-        [OrderStatus.ACCEPTED, OrderStatus.PREPARING].includes(o.status),
-      ),
-    [filteredOrders],
-  );
-  const readyOrders = useMemo(
-    () => filteredOrders.filter((o) => o.status === OrderStatus.READY),
-    [filteredOrders],
-  );
-  const transitOrders = useMemo(
-    () =>
-      filteredOrders.filter((o) =>
-        [OrderStatus.RIDER_ASSIGNED, OrderStatus.PICKED_UP].includes(o.status),
-      ),
-    [filteredOrders],
-  );
-  const exceptionOrders = useMemo(
-    () =>
-      filteredOrders.filter(
-        (o) => o.status === OrderStatus.DELIVERY_FAILED || o.cashException?.status === 'open',
-      ),
-    [filteredOrders],
-  );
+  const { placedOrders, kitchenOrders, readyOrders, transitOrders, exceptionOrders } = useMemo(() => {
+    const placed: any[] = [];
+    const kitchen: any[] = [];
+    const ready: any[] = [];
+    const transit: any[] = [];
+    const exceptions: any[] = [];
+
+    for (const o of filteredOrders) {
+      if (o.status === OrderStatus.PLACED) placed.push(o);
+      else if (o.status === OrderStatus.ACCEPTED || o.status === OrderStatus.PREPARING) kitchen.push(o);
+      else if (o.status === OrderStatus.READY) ready.push(o);
+      else if (o.status === OrderStatus.RIDER_ASSIGNED || o.status === OrderStatus.PICKED_UP) transit.push(o);
+
+      if (o.status === OrderStatus.DELIVERY_FAILED || o.cashException?.status === 'open') {
+        exceptions.push(o);
+      }
+    }
+
+    return {
+      placedOrders: placed,
+      kitchenOrders: kitchen,
+      readyOrders: ready,
+      transitOrders: transit,
+      exceptionOrders: exceptions,
+    };
+  }, [filteredOrders]);
 
   const handleAction = async (orderId: string, status: OrderStatus, note?: string) => {
     await transitionMutation.mutateAsync({ orderId, status, note });
@@ -185,7 +182,7 @@ export default function DashboardPage() {
               ))}
             </div>
 
-            <div style={{ position: 'relative', width: 220 }}>
+            <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 260, minWidth: 160 }}>
               <input
                 type="search"
                 value={search}

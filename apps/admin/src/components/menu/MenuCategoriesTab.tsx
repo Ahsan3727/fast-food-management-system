@@ -26,17 +26,14 @@ export function MenuCategoriesTab({
 }: MenuCategoriesTabProps) {
   const qc = useQueryClient();
   const [catName, setCatName] = useState('');
-  const [catIcon, setCatIcon] = useState('🍔');
   const [categoryToDelete, setCategoryToDelete] = useState<AdminCategory | null>(null);
 
   useEffect(() => {
     if (!categoryModal) return;
     if (categoryModal.mode === 'edit' && categoryModal.category) {
       setCatName(categoryModal.category.name);
-      setCatIcon(categoryModal.category.icon || '🍔');
     } else {
       setCatName('');
-      setCatIcon('🍔');
     }
   }, [categoryModal]);
 
@@ -60,7 +57,7 @@ export function MenuCategoriesTab({
 
   const saveCategory = useMutation({
     mutationFn: async () => {
-      const payload = { name: catName.trim(), icon: catIcon.trim() || '🍔' };
+      const payload = { name: catName.trim() };
       if (categoryModal?.mode === 'edit' && categoryModal.category) {
         return api.patch(`/menu/categories/${categoryModal.category._id}`, payload);
       }
@@ -105,7 +102,6 @@ export function MenuCategoriesTab({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Icon name="grip" size={18} style={{ color: 'var(--text-subtle)' }} />
-                <span style={{ fontSize: 20 }}>{cat.icon || '🍔'}</span>
                 <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{cat.name}</span>
               </div>
 
@@ -196,16 +192,6 @@ export function MenuCategoriesTab({
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="e.g. Combos"
                   required
-                />
-              </div>
-              <div className="input-group">
-                <label className="label" htmlFor="cat-icon">Emoji Icon</label>
-                <input
-                  id="cat-icon"
-                  className="input"
-                  value={catIcon}
-                  onChange={(e) => setCatIcon(e.target.value)}
-                  placeholder="🍔"
                 />
               </div>
               <div style={{ display: 'flex', gap: 10 }}>

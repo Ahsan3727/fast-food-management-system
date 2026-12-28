@@ -195,6 +195,9 @@
   --bnav-item-fg: #E4E4E7;
   --bnav-active-bg:#FFFFFF;
   --bnav-active-fg:#141416;
+  --deal-badge-bg:#18181B;
+  --deal-badge-fg:#FDE68A;
+  --deal-strike-fg:var(--text-subtle);
 }
 
 /* ── Dark Theme Overrides ──────────────────────────────────── */
@@ -284,6 +287,9 @@
   --bnav-item-fg: #D6D3D1;
   --bnav-active-bg: var(--flame);
   --bnav-active-fg: #18181B;
+  --deal-badge-bg: var(--flame);
+  --deal-badge-fg: #18181B;
+  --deal-strike-fg: var(--text-subtle);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

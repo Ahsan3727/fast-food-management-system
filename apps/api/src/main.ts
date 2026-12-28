@@ -42,7 +42,7 @@ async function bootstrap() {
     'http://localhost:5173,http://localhost:5174,http://localhost:5175';
   const cors = parseCorsOrigins(rawCors, isProduction);
   if (cors.wildcardIgnored) {
-    console.warn('⚠️  CORS_ORIGINS contains "*", which is ignored in production. List exact origins instead.');
+    console.warn('CORS_ORIGINS contains "*", which is ignored in production. List exact origins instead.');
   }
   console.log(`CORS allowed origins: ${cors.allowAll ? '* (non-production)' : [...cors.origins].join(', ')}`);
 

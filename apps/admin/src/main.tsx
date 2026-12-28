@@ -10,7 +10,6 @@ import './styles/tokens.css';
 import './styles/motion.css';
 import './styles/layout.css';
 import './styles/globals.css';
-import 'leaflet/dist/leaflet.css';
 
 applyThemeChoice(readThemeChoice('ff-admin-theme', 'dark'));
 

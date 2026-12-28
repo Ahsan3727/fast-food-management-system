@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { MenuService } from './menu.service';
 
 function buildService(rows: any[] = []) {
@@ -96,6 +96,52 @@ describe('MenuService.getMenu', () => {
     expect(menuItemModel.bulkWrite).toHaveBeenCalledWith(
       [{ updateOne: { filter: { _id: id, stockCount: { $ne: null } }, update: { $inc: { stockCount: 2 }, $set: { isAvailable: true, autoSoldOut: false } } } }],
       undefined,
+    );
+  });
+
+  it('rejects originalPrice <= basePrice on create/update and supports clearing deal fields', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const catId = '507f1f77bcf86cd799439012';
+    const savedDocs: any[] = [];
+    const MenuItemCtor: any = jest.fn().mockImplementation((payload: any) => ({
+      ...payload,
+      save: jest.fn().mockImplementation(async () => {
+        savedDocs.push(payload);
+        return { _id: id, ...payload };
+      }),
+    }));
+    MenuItemCtor.find = jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }) });
+    MenuItemCtor.findById = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: id, basePrice: 50000, originalPrice: 70000 }) });
+    MenuItemCtor.findByIdAndUpdate = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: id, isDeal: false }) });
+
+    const catModel: any = {
+      find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }) }),
+      findById: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: catId, name: 'Deals' }) }),
+    };
+
+    const svc = new MenuService(catModel, MenuItemCtor);
+
+    await expect(
+      svc.createMenuItem({ name: 'Bad Deal', categoryId: catId, basePrice: 50000, originalPrice: 40000, isDeal: true } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const created = await svc.createMenuItem({
+      name: 'Zinger Box Deal',
+      categoryId: catId,
+      basePrice: 65000,
+      originalPrice: 82000,
+      isDeal: true,
+      dealBadge: ' Best Value ',
+    } as any);
+    expect(created).toMatchObject({ name: 'Zinger Box Deal', isDeal: true, originalPrice: 82000, dealBadge: 'Best Value' });
+
+    await expect(svc.updateMenuItem(id, { originalPrice: 45000 } as any)).rejects.toBeInstanceOf(BadRequestException);
+
+    await svc.updateMenuItem(id, { isDeal: false, originalPrice: null, dealBadge: '' } as any);
+    expect(MenuItemCtor.findByIdAndUpdate).toHaveBeenLastCalledWith(
+      id,
+      { $set: { isDeal: false }, $unset: { dealBadge: 1, originalPrice: 1 } },
+      { new: true, runValidators: true },
     );
   });
 });

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
+import { Icon } from '@/components/Icon';
 import { useAuthStore } from '@/store/auth.store';
 
 interface OrderDetailFavoriteBtnProps {
@@ -60,8 +61,10 @@ export function OrderDetailFavoriteBtn({
       disabled={busy}
       aria-pressed={isFavorite}
       onClick={() => void handleToggle()}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
     >
-      {isFavorite ? '★ Saved Favourite' : '☆ Save Favourite'}
+      <Icon name="star" size={16} style={{ fill: isFavorite ? 'currentColor' : 'none' }} />
+      <span>{isFavorite ? 'Saved Favourite' : 'Save Favourite'}</span>
     </button>
   );
 }

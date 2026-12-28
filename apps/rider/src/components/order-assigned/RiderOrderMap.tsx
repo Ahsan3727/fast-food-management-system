@@ -19,16 +19,16 @@ function MapFitBounds({ points }: { points: [number, number][] }) {
 }
 
 const restaurantIcon = L.divIcon({
-  html: '<div class="ff-map-marker ff-map-marker--store" aria-hidden="true">🏪</div>',
+  html: '<div class="ff-map-marker ff-map-marker--store" aria-hidden="true"><span>HQ</span></div>',
   iconSize: [34, 34],
   iconAnchor: [17, 17],
   className: '',
 });
 
 const dropIcon = L.divIcon({
-  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>🏠</span></div>',
-  iconSize: [34, 34],
-  iconAnchor: [17, 34],
+  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>DROP</span></div>',
+  iconSize: [38, 38],
+  iconAnchor: [19, 38],
   className: '',
 });
 

@@ -32,8 +32,8 @@ export function PageSkeleton() {
     <div className="page" style={{ padding: 'var(--space-2)' }}>
       {/* Title & subtitle shimmer */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-        <Skeleton width="220px" height="32px" borderRadius="var(--r-md)" />
-        <Skeleton width="340px" height="18px" />
+        <Skeleton width="min(220px, 65%)" height="32px" borderRadius="var(--r-md)" />
+        <Skeleton width="min(340px, 95%)" height="18px" />
       </div>
 
       {/* KPI shimmer */}

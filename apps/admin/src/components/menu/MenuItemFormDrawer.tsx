@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
 import { Icon } from '@/components/Icon';
+import { MenuItemDealFields } from './MenuItemDealFields';
 
 export interface AdminMenuItem {
   _id: string;
@@ -12,6 +13,9 @@ export interface AdminMenuItem {
   description: string;
   categoryId: string;
   basePrice: number;
+  originalPrice?: number | null;
+  isDeal?: boolean;
+  dealBadge?: string;
   emoji?: string;
   isAvailable: boolean;
   image?: string;
@@ -63,7 +67,10 @@ export function MenuItemFormDrawer({
         description: editItem.description,
         categoryId: editItem.categoryId,
         basePrice: editItem.basePrice / 100,
-        emoji: editItem.emoji || '🍔',
+        originalPrice: editItem.originalPrice != null ? editItem.originalPrice / 100 : '',
+        isDeal: Boolean(editItem.isDeal),
+        dealBadge: editItem.dealBadge || '',
+        emoji: editItem.emoji || '',
         image: editItem.image || '',
         isAvailable: editItem.isAvailable,
         stockCount: editItem.stockCount ?? '',
@@ -74,8 +81,11 @@ export function MenuItemFormDrawer({
     } else {
       reset({
         isAvailable: true,
-        emoji: '🍔',
+        emoji: '',
         basePrice: '',
+        originalPrice: '',
+        isDeal: false,
+        dealBadge: '',
         categoryId: categories[0]?._id ?? '',
         image: '',
         stockCount: '',
@@ -93,12 +103,23 @@ export function MenuItemFormDrawer({
           ? null
           : Math.max(0, parseInt(data.stockCount, 10));
       const prepRaw = data.prepTimeMinutes ? Math.max(1, parseInt(data.prepTimeMinutes, 10)) : 15;
+      const basePaisa = Math.round(parseFloat(data.basePrice) * 100);
+      const origRaw =
+        data.originalPrice === '' || data.originalPrice === undefined || data.originalPrice === null
+          ? null
+          : Math.round(parseFloat(data.originalPrice) * 100);
+      if (origRaw !== null && origRaw > 0 && origRaw <= basePaisa) {
+        throw new Error('Original price must be greater than deal price');
+      }
       const payload: any = {
         name: data.name,
         description: data.description,
         categoryId: data.categoryId,
-        basePrice: Math.round(parseFloat(data.basePrice) * 100),
-        emoji: data.emoji,
+        basePrice: basePaisa,
+        isDeal: Boolean(data.isDeal),
+        originalPrice: origRaw && origRaw > 0 ? origRaw : null,
+        dealBadge: data.dealBadge?.trim() || (editItem ? '' : undefined),
+        emoji: data.emoji?.trim() || undefined,
         image: imageCleared ? null : data.image?.trim() || (editItem ? null : undefined),
         isAvailable: Boolean(data.isAvailable),
         stockCount: stockRaw,
@@ -226,6 +247,8 @@ export function MenuItemFormDrawer({
             <input id="item-price" type="number" step="0.01" className="input" placeholder="e.g. 650" {...register('basePrice', { required: true })} />
           </div>
 
+          <MenuItemDealFields register={register} watch={watch} />
+
           <div className="input-group">
             <label className="label" htmlFor="item-desc">Description</label>
             <textarea id="item-desc" rows={3} className="input" placeholder="Crispy fried chicken fillet with spicy mayo..." {...register('description')} style={{ resize: 'none' }} />
@@ -240,11 +263,6 @@ export function MenuItemFormDrawer({
               <label className="label" htmlFor="item-prep">Prep Time (min)</label>
               <input id="item-prep" type="number" min="1" max="180" className="input" placeholder="15" {...register('prepTimeMinutes')} />
             </div>
-          </div>
-
-          <div className="input-group">
-            <label className="label" htmlFor="item-emoji">Emoji Icon</label>
-            <input id="item-emoji" className="input" placeholder="🍔" {...register('emoji')} />
           </div>
 
           <div className="input-group">

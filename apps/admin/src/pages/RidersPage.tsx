@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -11,10 +11,14 @@ import { SettleDialog } from '@/components/ui/SettleDialog';
 import { ScanSettlementDialog } from '@/components/ui/ScanSettlementDialog';
 import { SuspendDialog } from '@/components/ui/SuspendDialog';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { FleetMapPanel } from '@/components/riders/FleetMapPanel';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { FleetRosterView } from '@/components/riders/FleetRosterView';
 import { AddStaffModal, RiderSalaryModal } from '@/components/riders/RiderModals';
 import toast from 'react-hot-toast';
+
+const FleetMapPanel = lazy(() =>
+  import('@/components/riders/FleetMapPanel').then((m) => ({ default: m.FleetMapPanel })),
+);
 
 export default function RidersPage() {
   const qc = useQueryClient();
@@ -184,7 +188,7 @@ export default function RidersPage() {
       />
 
       {/* KPI Strip */}
-      <div className="stat-grid">
+      <div className="stat-grid stat-grid--3">
         <div className="stat-card">
           <div className="stat-label">Online Fleet</div>
           <div className="stat-value" style={{ color: 'var(--success)' }}>
@@ -258,13 +262,15 @@ export default function RidersPage() {
       </div>
 
       {tab === 'map' ? (
-        <FleetMapPanel
-          appConfig={appConfig}
-          riderLocations={riderLocations}
-          liveCoords={liveCoords}
-          capacityReport={capacityReport}
-          onRefresh={() => void refetchLocations()}
-        />
+        <Suspense fallback={<Skeleton height="440px" borderRadius="var(--r-lg)" />}>
+          <FleetMapPanel
+            appConfig={appConfig}
+            riderLocations={riderLocations}
+            liveCoords={liveCoords}
+            capacityReport={capacityReport}
+            onRefresh={() => void refetchLocations()}
+          />
+        </Suspense>
       ) : tab === 'team' ? (
         <div className="table-wrap">
           <table>

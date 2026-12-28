@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import type { MenuItem } from './menu.types';
 import {
   findMatch, isSoldOut, matchesQuery, minDisplayPrice, normalizeQuery, secondaryLine, showFrom,
 } from './menu.utils';
+import { Icon } from '@/components/Icon';
 import { AddButton } from './AddButton';
 import styles from '../MenuScreen.module.css';
 
@@ -38,7 +39,11 @@ export function Thumb({ item, className, emojiClassName }: { item: MenuItem; cla
     <span className={className}>
       {showImg
         ? <img src={item.image} alt="" loading="lazy" onError={() => setFailedSrc(item.image ?? null)} />
-        : <span className={emojiClassName} aria-hidden="true">{item.emoji || '🍔'}</span>}
+        : (
+          <span className={emojiClassName} aria-hidden="true" style={{ display: 'grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+            <Icon name="utensils" size={18} />
+          </span>
+        )}
     </span>
   );
 }
@@ -58,6 +63,8 @@ export const MenuRow = memo(function MenuRow({ item, handlers }: RowProps) {
   const searching = normalizeQuery(searchQ) !== '';
   const dim       = searching && !matchesQuery(item, searchQ);
   const secondary = secondaryLine(item);
+  const displayPrice = minDisplayPrice(item);
+  const hasSavings = Boolean(computeDealSavings(displayPrice, item.originalPrice));
 
   return (
     <li className={`${styles.row} ${dim ? styles.dim : ''} ${soldOut ? styles.soldOut : ''}`}>
@@ -74,7 +81,18 @@ export const MenuRow = memo(function MenuRow({ item, handlers }: RowProps) {
         {/* The chip takes the price's place: visible on every layout, so "sold out"
             never depends on colour or opacity alone. */}
         <span className={styles.rowPrice}>
-          {soldOut ? <span className={styles.chip}>Sold out</span> : priceLabel(item)}
+          {soldOut ? (
+            <span className={styles.chip}>Sold out</span>
+          ) : (
+            <>
+              {priceLabel(item)}
+              {hasSavings && item.originalPrice != null && (
+                <s style={{ marginLeft: 5, fontSize: 11, fontWeight: 500, color: 'var(--deal-strike-fg)' }}>
+                  {formatMoneyCompact(item.originalPrice)}
+                </s>
+              )}
+            </>
+          )}
         </span>
       </button>
       <AddButton item={item} count={cartCounts.get(item._id) ?? 0} onPress={onAdd} />

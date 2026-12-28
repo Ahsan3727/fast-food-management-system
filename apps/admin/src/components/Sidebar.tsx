@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { useAdminStore } from '@/store/admin.store';
 import api from '@/lib/api';
 import { Icon, IconName } from '@/components/Icon';
+import { queryKeys } from '@/api/queryKeys';
+import { prefetchAdminRoute } from '@/lib/routePrefetch';
 
 interface NavItem {
   path: string;
@@ -51,7 +53,7 @@ export default function Sidebar() {
   };
 
   const { data: placedCount = 0 } = useQuery<number>({
-    queryKey: ['orders-placed-count'],
+    queryKey: queryKeys.orders.placedCount,
     queryFn: async () => {
       try {
         const res = await api.get('/orders?status=PLACED&limit=1');
@@ -94,6 +96,8 @@ export default function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
+            onMouseEnter={() => prefetchAdminRoute(item.path)}
+            onFocus={() => prefetchAdminRoute(item.path)}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             end={item.path === '/'}
           >

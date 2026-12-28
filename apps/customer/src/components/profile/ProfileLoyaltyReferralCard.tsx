@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
+import { Icon } from '@/components/Icon';
 
 interface LoyaltySummary {
   pointsBalance: number;
@@ -111,9 +112,13 @@ export function ProfileLoyaltyReferralCard({
             fontSize: 12,
             fontWeight: 700,
             cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
           }}
         >
-          ★ {favCount} Favourite{favCount === 1 ? '' : 's'}
+          <Icon name="star" size={12} style={{ fill: 'currentColor' }} />
+          <span>{favCount} Favourite{favCount === 1 ? '' : 's'}</span>
         </button>
       </div>
 
@@ -181,8 +186,9 @@ export function ProfileLoyaltyReferralCard({
       </div>
 
       {summary.referredByUserId ? (
-        <div style={{ fontSize: 12, color: 'var(--ok)', fontWeight: 700 }}>
-          ✓ Referral welcome bonus claimed
+        <div style={{ fontSize: 12, color: 'var(--ok)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <Icon name="check" size={13} />
+          <span>Referral welcome bonus claimed</span>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 8 }}>

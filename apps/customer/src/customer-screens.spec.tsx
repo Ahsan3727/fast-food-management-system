@@ -68,12 +68,63 @@ describe('Customer Core Screens (§3.2 Home, Orders & Track Coverage)', () => {
     cleanup();
   });
 
-  it('renders HomeScreen across busy notice, favourites grid, and empty menu state', () => {
+  it('renders HomeScreen across busy notice, Deals section, non-deal filtering, and empty deals state', () => {
     mockUseQuery.mockImplementation(({ queryKey }: any) => {
       const k = queryKey?.[0];
       if (k === 'menu') {
         return {
-          data: [{ _id: 'm1', name: 'Zinger Burger', basePrice: 55000, isAvailable: true, categoryId: 'c1' }],
+          data: [
+            { _id: 'm1', name: 'Regular Zinger', basePrice: 55000, isAvailable: true, categoryId: 'c1' },
+            {
+              _id: 'm2',
+              name: 'Zinger Box Deal',
+              description: 'Zinger + Fries + Drink',
+              basePrice: 65000,
+              originalPrice: 85000,
+              isDeal: true,
+              dealBadge: 'Best Value',
+              isAvailable: true,
+              categoryId: 'c2',
+            },
+          ],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn(),
+        };
+      }
+      if (k === 'categories') {
+        return {
+          data: [
+            { _id: 'c1', name: 'Burgers', isActive: true },
+            { _id: 'c2', name: 'Deals', isActive: true },
+          ],
+        };
+      }
+      return { data: [], isLoading: false, isError: false, refetch: vi.fn() };
+    });
+
+    const qc = new QueryClient();
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <HomeScreen />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Hi, Ahsan/i)).toBeTruthy();
+    expect(screen.getByText(/Kitchen is busy right now/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Deals/ })).toBeTruthy();
+    expect(screen.getByText('Zinger Box Deal')).toBeTruthy();
+    expect(screen.getByText(/Rs\. 850/)).toBeTruthy();
+    expect(screen.queryByText('Regular Zinger')).toBeNull();
+
+    // Verify clean empty deals state when no deals exist
+    mockUseQuery.mockImplementation(({ queryKey }: any) => {
+      const k = queryKey?.[0];
+      if (k === 'menu') {
+        return {
+          data: [{ _id: 'm1', name: 'Regular Zinger', basePrice: 55000, isAvailable: true, categoryId: 'c1' }],
           isLoading: false,
           isError: false,
           refetch: vi.fn(),
@@ -85,17 +136,15 @@ describe('Customer Core Screens (§3.2 Home, Orders & Track Coverage)', () => {
       return { data: [], isLoading: false, isError: false, refetch: vi.fn() };
     });
 
-    const qc = new QueryClient();
-    render(
+    rerender(
       <QueryClientProvider client={qc}>
         <MemoryRouter>
           <HomeScreen />
         </MemoryRouter>
       </QueryClientProvider>,
     );
-
-    expect(screen.getByText(/Hi, Ahsan/i)).toBeTruthy();
-    expect(screen.getByText(/Kitchen is busy right now/i)).toBeTruthy();
+    expect(screen.getByText(/No active deals right now/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Browse Full Menu/i })).toBeTruthy();
   });
 
   it('renders OrdersScreen with active/past segments, search filter, and order lookup', () => {

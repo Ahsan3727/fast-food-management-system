@@ -5,7 +5,7 @@ export type IconName =
   | 'plus' | 'minus' | 'close' | 'truck' | 'pin' | 'trash' | 'check' | 'cash' | 'bike'
   | 'chef' | 'clipboard' | 'package' | 'nav' | 'locate' | 'ban' | 'store' | 'out' | 'phone'
   | 'clock' | 'sun' | 'moon' | 'volume-2' | 'volume-x' | 'chart' | 'bell' | 'flame' | 'users'
-  | 'sparkle' | 'device' | 'qr' | 'x' | 'more' | 'alert' | 'refresh' | 'filter' | 'arrow-up-right'
+  | 'device' | 'qr' | 'x' | 'more' | 'alert' | 'refresh' | 'filter' | 'arrow-up-right'
   | 'wifi-off' | 'download' | 'settings' | 'camera' | 'chevron-down' | 'grip' | 'grid' | 'list' | 'eye' | 'eye-off'
   | 'star' | 'tag' | 'printer' | 'map' | 'gift' | 'shield' | 'lock';
 
@@ -54,7 +54,6 @@ export const Icon: React.FC<IconProps> = ({ name, size = 20, className = '', sty
       {name === 'bell' && (<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>)}
       {name === 'flame' && (<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />)}
       {name === 'users' && (<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>)}
-      {name === 'sparkle' && (<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />)}
       {name === 'device' && (<><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></>)}
       {name === 'qr' && (<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3z" /><path d="M21 14v3M14 21h3M21 21h.01" /></>)}
       {name === 'more' && (<><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /><circle cx="5" cy="12" r="1" fill="currentColor" /></>)}

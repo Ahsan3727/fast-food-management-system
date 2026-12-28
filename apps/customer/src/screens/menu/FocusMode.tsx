@@ -1,7 +1,8 @@
 import { useRef, type CSSProperties, type TouchEvent } from 'react';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import type { Category, MenuItem } from './menu.types';
-import { countMatches, isSoldOut, matchesQuery, normalizeQuery, secondaryLine } from './menu.utils';
+import { countMatches, isSoldOut, matchesQuery, minDisplayPrice, normalizeQuery, secondaryLine } from './menu.utils';
 import { AddButton } from './AddButton';
 import { CatIcon } from './CatBlock';
 import { Highlight, Thumb, priceLabel, type ItemHandlers } from './MenuRow';
@@ -13,6 +14,7 @@ function FocusCell({ item, handlers }: { item: MenuItem; handlers: ItemHandlers 
   const secondary = secondaryLine(item);
   const searching = normalizeQuery(searchQ) !== '';
   const dim = searching && !matchesQuery(item, searchQ);
+  const hasSavings = Boolean(computeDealSavings(minDisplayPrice(item), item.originalPrice));
   return (
     <li className={`${styles.cell} ${dim ? styles.dim : ''} ${soldOut ? styles.soldOut : ''}`}>
       <button
@@ -27,7 +29,18 @@ function FocusCell({ item, handlers }: { item: MenuItem; handlers: ItemHandlers 
       </button>
       <div className={styles.cellFoot}>
         <span className={styles.cellPrice}>
-          {soldOut ? <span className={styles.chip}>Sold out</span> : priceLabel(item)}
+          {soldOut ? (
+            <span className={styles.chip}>Sold out</span>
+          ) : (
+            <>
+              {priceLabel(item)}
+              {hasSavings && item.originalPrice != null && (
+                <s style={{ marginLeft: 5, fontSize: 11.5, fontWeight: 500, color: 'var(--deal-strike-fg)' }}>
+                  {formatMoneyCompact(item.originalPrice)}
+                </s>
+              )}
+            </>
+          )}
         </span>
         <AddButton item={item} count={cartCounts.get(item._id) ?? 0} onPress={onAdd} />
       </div>

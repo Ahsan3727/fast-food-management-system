@@ -7,7 +7,7 @@ import { ResilientTileLayer } from '@/components/ResilientTileLayer';
 import type { SavedAddress } from '@/store/auth.store';
 
 const pinIcon = L.divIcon({
-  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>📍</span></div>',
+  html: '<div class="ff-map-marker ff-map-marker--home" aria-hidden="true"><span>PIN</span></div>',
   iconSize: [34, 34],
   iconAnchor: [17, 34],
   className: '',

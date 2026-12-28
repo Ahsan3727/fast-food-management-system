@@ -5,16 +5,18 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  max-width: 1440px;
+  gap: var(--space-5);
+  max-width: 1520px;
   margin: 0 auto;
   width: 100%;
+  min-width: 0;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .cluster {
@@ -22,12 +24,150 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .grid-auto {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-4);
+}
+
+.filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Header Responsive Controls ──────────────────────────── */
+.admin-header-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-header-search {
+  position: relative;
+  flex: 1 1 180px;
+  max-width: 300px;
+  min-width: 120px;
+  margin-left: 8px;
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .admin-header-kbd,
+  .admin-header-user-meta {
+    display: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-header-search,
+  .admin-header-status-label,
+  .admin-header-store-pill {
+    display: none !important;
+  }
+  .admin-header-title {
+    font-size: 16px;
+  }
+}
+
+/* ── Live Kanban Board Grid ──────────────────────────────── */
+.kanban-mobile-tabs {
+  display: none;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(228px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  overflow-x: auto;
+  min-width: 0;
+  padding-bottom: var(--space-2);
+}
+
+.kanban-col {
+  min-width: 0;
+  background: var(--bg-sunken);
+  border-radius: var(--r-lg);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 440px;
+}
+
+.order-ticket {
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  transition: transform var(--dur-press), box-shadow var(--dur-fast), border-color var(--dur-fast);
+}
+
+/* ── Responsive Desktop Table vs Mobile Cards ────────────── */
+.responsive-cards-mobile {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1023px) {
+  .kanban-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 767px) {
+  .kanban-mobile-tabs {
+    display: flex;
+  }
+  .kanban-grid {
+    display: block;
+  }
+  .kanban-col {
+    display: none;
+    min-height: 280px;
+  }
+  .kanban-col.mobile-active {
+    display: flex;
+  }
+  .responsive-table-desktop {
+    display: none !important;
+  }
+  .responsive-cards-mobile {
+    display: flex !important;
+  }
 }
 
 /* ── Mobile Bottom Navigation Bar (< 768px) ───────────────── */
@@ -143,19 +283,8 @@
 /* ── Ultra Small Screens (<= 340px per spec §5.2) ───────────── */
 @media (max-width: 340px) {
   .stat-grid,
+  .stat-grid--3,
   .kpi-grid {
     grid-template-columns: 1fr !important;
-  }
-}
-
-/* ── Wide Screen Constraint (>= 1440px) ─────────────────────── */
-@media (min-width: 1440px) {
-  .admin-content {
-    display: flex;
-    justify-content: center;
-  }
-  .admin-content > * {
-    width: 100%;
-    max-width: 1440px;
   }
 }

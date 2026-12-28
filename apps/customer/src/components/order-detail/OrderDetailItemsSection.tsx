@@ -1,4 +1,5 @@
 import { formatMoneyCompact } from '@fastfood/utils';
+import { Icon } from '@/components/Icon';
 import styles from '@/screens/OrderDetailScreen.module.css';
 
 interface OrderDetailItemsSectionProps {
@@ -22,7 +23,7 @@ export function OrderDetailItemsSection({
             {item.image ? (
               <img src={item.image} alt={item.name} className={styles.itemImg} />
             ) : (
-              <span>{item.emoji || '🍔'}</span>
+              <Icon name="utensils" size={18} style={{ color: 'var(--text-subtle)' }} />
             )}
           </div>
           <div className={styles.itemInfo}>

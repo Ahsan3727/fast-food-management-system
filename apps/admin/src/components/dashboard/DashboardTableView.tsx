@@ -101,7 +101,7 @@ export function DashboardTableView({
                     e.currentTarget.style.background = 'transparent';
                   }}
                 >
-                  <td style={{ padding: '10px 16px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>
+                  <td style={{ padding: '10px 16px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text)', whiteSpace: 'nowrap' }}>
                     #{order.orderNumber}
                   </td>
                   <td style={{ padding: '10px 16px' }}>
@@ -121,13 +121,13 @@ export function DashboardTableView({
                       <span>{ageMins}m</span>
                     </span>
                   </td>
-                  <td style={{ padding: '10px 16px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>
+                  <td style={{ padding: '10px 16px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--text)', whiteSpace: 'nowrap' }}>
                     {formatMoneyCompact(order.totalPaisa)}
                   </td>
-                  <td style={{ padding: '10px 16px' }}>
+                  <td style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
                     <StatusBadge status={order.status} size="sm" />
                   </td>
-                  <td style={{ padding: '10px 16px', textAlign: 'right' }}>
+                  <td style={{ padding: '10px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {nextStatus && nextLabel ? (
                       <button
                         type="button"

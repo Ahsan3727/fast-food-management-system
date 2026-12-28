@@ -17,21 +17,21 @@ import {
 } from '@/lib/pending-ratings';
 import { reorderOrderItems } from '@/lib/reorder-helper';
 import { formatDateTime } from '@fastfood/utils';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
 import { OrderDetailItemsSection } from '@/components/order-detail/OrderDetailItemsSection';
 import { OrderDetailFavoriteBtn } from '@/components/order-detail/OrderDetailFavoriteBtn';
 import styles from './OrderDetailScreen.module.css';
 
-const STATUS_STEPS = [
-  { key: 'PLACED',        label: 'Order Placed',   icon: '📋' },
-  { key: 'ACCEPTED',      label: 'Accepted',        icon: '✅' },
-  { key: 'PREPARING',     label: 'Preparing',       icon: '👨‍🍳' },
-  { key: 'READY',         label: 'Ready',           icon: '🔔' },
-  { key: 'RIDER_ASSIGNED',label: 'Rider Assigned',  icon: '🏍️' },
-  { key: 'PICKED_UP',     label: 'Picked Up',       icon: '📦' },
-  { key: 'DELIVERED',     label: 'Delivered',       icon: '🎉' },
+const STATUS_STEPS: Array<{ key: string; label: string; icon: IconName }> = [
+  { key: 'PLACED',        label: 'Order Placed',   icon: 'clipboard' },
+  { key: 'ACCEPTED',      label: 'Accepted',        icon: 'check' },
+  { key: 'PREPARING',     label: 'Preparing',       icon: 'chef' },
+  { key: 'READY',         label: 'Ready',           icon: 'bell' },
+  { key: 'RIDER_ASSIGNED',label: 'Rider Assigned',  icon: 'bike' },
+  { key: 'PICKED_UP',     label: 'Picked Up',       icon: 'package' },
+  { key: 'DELIVERED',     label: 'Delivered',       icon: 'home' },
 ];
 
 const CANCEL_REASONS = [
@@ -221,7 +221,7 @@ export default function OrderDetailScreen() {
                     active ? styles.stepActive : '',
                   ].join(' ')}
                 >
-                  {done ? step.icon : ''}
+                  {done ? <Icon name={step.icon} size={15} /> : null}
                 </div>
                 <p className={`${styles.stepLabel} ${active ? styles.stepLabelActive : ''}`}>
                   {step.label}
@@ -241,7 +241,7 @@ export default function OrderDetailScreen() {
 
       {isCancelled && (
         <div className={styles.cancelledBanner}>
-          ❌ Order {order.status.toLowerCase().replace(/_/g, ' ')}
+          Order {order.status.toLowerCase().replace(/_/g, ' ')}
           {(order.cancellationReason || order.rejectionReason || order.failureReason) && (
             <p style={{ margin: '6px 0 0', fontWeight: 500, fontSize: 13 }}>
               {order.cancellationReason || order.rejectionReason || order.failureReason}
@@ -273,10 +273,8 @@ export default function OrderDetailScreen() {
                 return (
                   <>
                     <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                      Food: {'★'.repeat(fStars)}{'☆'.repeat(5 - fStars)}
-                      {rStars > 0
-                        ? ` · Rider: ${'★'.repeat(rStars)}${'☆'.repeat(5 - rStars)}`
-                        : ''}
+                      Food: {fStars}/5
+                      {rStars > 0 ? ` · Rider: ${rStars}/5` : ''}
                     </div>
                     {cmt && (
                       <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
@@ -289,7 +287,7 @@ export default function OrderDetailScreen() {
             </div>
           ) : pendingRating ? (
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Rating queued offline ({'★'.repeat(pendingRating.foodRating)}) — will sync when online.
+              Rating queued offline ({pendingRating.foodRating}/5) — will sync when online.
             </div>
           ) : (
             <button
@@ -308,7 +306,10 @@ export default function OrderDetailScreen() {
         <p className={styles.sectionTitle}>Delivery Address</p>
         <p className={styles.address}>{order.deliveryAddress?.addressLine}</p>
         {order.deliveryAddress?.landmark && (
-          <p className={styles.landmark}>📍 {order.deliveryAddress.landmark}</p>
+          <p className={styles.landmark} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Icon name="pin" size={13} />
+            <span>{order.deliveryAddress.landmark}</span>
+          </p>
         )}
       </div>
 
@@ -322,8 +323,9 @@ export default function OrderDetailScreen() {
             <Icon name="nav" size={18} /> Track Order
           </button>
         )}
-        <button className={styles.reorderBtn} onClick={handleReorder}>
-          🔁 Reorder
+        <button className={styles.reorderBtn} onClick={handleReorder} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icon name="refresh" size={16} />
+          <span>Reorder</span>
         </button>
         <OrderDetailFavoriteBtn
           orderId={id}

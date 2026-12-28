@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
+import { Icon } from '@/components/Icon';
 import { useRiderAuthStore } from '@/store/auth.store';
 import styles from './LoginScreen.module.css';
 
@@ -78,7 +79,21 @@ export default function LoginScreen() {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <span className={styles.logo}>🏍️</span>
+        <span
+          className={styles.logo}
+          style={{
+            display: 'inline-grid',
+            placeItems: 'center',
+            width: 60,
+            height: 60,
+            borderRadius: 16,
+            background: 'var(--action-bg)',
+            color: 'var(--action-fg)',
+            margin: '0 auto 10px',
+          }}
+        >
+          <Icon name="bike" size={30} />
+        </span>
         <h1>Rider Portal</h1>
         <p>FastFood Delivery Partner</p>
       </div>

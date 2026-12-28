@@ -175,7 +175,22 @@ export function TrackStatusDetails({
                 <span>Doorstep</span>
               </div>
               <div className={styles.roadTrack}>
-                <span className={styles.roadPinStart} aria-hidden="true">🏪</span>
+                <span
+                  className={styles.roadPinStart}
+                  aria-hidden="true"
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: '50%',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <Icon name="store" size={13} />
+                </span>
                 <div className={styles.roadBar}>
                   <div className={styles.roadFill} style={{ width: `${roadPct}%` }} />
                 </div>
@@ -184,11 +199,38 @@ export function TrackStatusDetails({
                   style={{ left: `${roadPct}%` }}
                   aria-hidden="true"
                 >
-                  <span className={isScooterMoving ? styles.roadScooterMoving : styles.roadScooterIdle}>
-                    🛵
+                  <span
+                    className={isScooterMoving ? styles.roadScooterMoving : styles.roadScooterIdle}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: '50%',
+                      background: 'var(--action-bg)',
+                      color: 'var(--action-fg)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      boxShadow: 'var(--shadow-1)',
+                    }}
+                  >
+                    <Icon name="bike" size={15} />
                   </span>
                 </span>
-                <span className={styles.roadPinEnd} aria-hidden="true">🏠</span>
+                <span
+                  className={styles.roadPinEnd}
+                  aria-hidden="true"
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: '50%',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <Icon name="home" size={13} />
+                </span>
               </div>
             </div>
           )}

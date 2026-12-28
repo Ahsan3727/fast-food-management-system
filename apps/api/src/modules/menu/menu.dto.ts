@@ -123,6 +123,22 @@ export class CreateMenuItemDto {
   isAvailable?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  isDeal?: boolean;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsInt()
+  @Min(0)
+  originalPrice?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  @MaxLength(30)
+  dealBadge?: string | null;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   stockCount?: number | null;
@@ -181,6 +197,22 @@ export class UpdateMenuItemDto {
   @IsOptional()
   @IsBoolean()
   isAvailable?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isDeal?: boolean;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsInt()
+  @Min(0)
+  originalPrice?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  @MaxLength(30)
+  dealBadge?: string | null;
 
   @IsOptional()
   @IsInt()

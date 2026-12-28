@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { Icon, type IconName } from '@/components/Icon';
 import type { MenuState } from './menu.utils';
 import styles from '../MenuScreen.module.css';
 
@@ -31,9 +32,9 @@ export function MenuSkeleton() {
 }
 
 const MESSAGES = {
-  empty:   { emoji: '🍽️', title: 'The menu is empty right now.', hint: 'Please check back soon.',                       role: 'status' },
-  offline: { emoji: '📡', title: "You're offline",               hint: 'The menu will load as soon as you reconnect.', role: 'status' },
-  error:   { emoji: '⚠️', title: "Couldn't load the menu",       hint: 'Check your connection and try again.',          role: 'alert'  },
+  empty:   { icon: 'utensils' as IconName, title: 'The menu is empty right now.', hint: 'Please check back soon.',                       role: 'status' },
+  offline: { icon: 'wifi-off' as IconName, title: "You're offline",               hint: 'The menu will load as soon as you reconnect.', role: 'status' },
+  error:   { icon: 'alert' as IconName,    title: "Couldn't load the menu",       hint: 'Check your connection and try again.',          role: 'alert'  },
 } as const;
 
 /** Full-area message for the states where there is no menu to draw. */
@@ -41,7 +42,9 @@ export function MenuStateView({ state, onRetry }: { state: Exclude<MenuState, 'l
   const msg = MESSAGES[state];
   return (
     <div className={styles.stateBox} role={msg.role}>
-      <span className={styles.stateEmoji} aria-hidden="true">{msg.emoji}</span>
+      <span className={styles.stateEmoji} aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+        <Icon name={msg.icon} size={36} />
+      </span>
       <p className={styles.stateTitle}>{msg.title}</p>
       <p className={styles.stateHint}>{msg.hint}</p>
       {state === 'error' && (
@@ -55,7 +58,9 @@ export function MenuStateView({ state, onRetry }: { state: Exclude<MenuState, 'l
 export function NoMatches({ onClear }: { onClear: () => void }) {
   return (
     <div className={styles.stateBox} role="status">
-      <span className={styles.stateEmoji} aria-hidden="true">🔎</span>
+      <span className={styles.stateEmoji} aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', color: 'var(--text-subtle)' }}>
+        <Icon name="search" size={34} />
+      </span>
       <p className={styles.stateTitle}>Nothing matches that</p>
       <p className={styles.stateHint}>Try a different word, or clear the search.</p>
       <button type="button" className={styles.retryBtn} onClick={onClear}>Clear search</button>

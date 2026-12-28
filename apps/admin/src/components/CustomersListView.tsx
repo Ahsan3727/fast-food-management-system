@@ -39,7 +39,7 @@ export function CustomersListView({
 
   return (
     <>
-      <div className="table-wrap desktop-customers-table">
+      <div className="table-wrap responsive-table-desktop">
         <table>
           <thead>
             <tr>
@@ -146,10 +146,10 @@ export function CustomersListView({
         </table>
       </div>
 
-      <div className="mobile-customers-cards" style={{ display: 'none', flexDirection: 'column', gap: 10 }}>
+      <div className="responsive-cards-mobile">
         {customers.map((c) => (
           <div key={c._id} className="card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div
                   style={{
@@ -200,15 +200,8 @@ export function CustomersListView({
         ))}
       </div>
 
-      <style>{`
-        @media (max-width: 767px) {
-          .desktop-customers-table { display: none !important; }
-          .mobile-customers-cards { display: flex !important; }
-        }
-      `}</style>
-
       {totalPages > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 8 }}>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             Page {page} of {totalPages} ({totalCustomers} customers)
           </span>

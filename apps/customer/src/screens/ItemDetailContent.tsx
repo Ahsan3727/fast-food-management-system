@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
 import toast from 'react-hot-toast';
 import { MAX_LINE_QTY } from '@fastfood/shared-types';
-import { formatMoneyCompact } from '@fastfood/utils';
+import { computeDealSavings, formatMoneyCompact } from '@fastfood/utils';
 import { useCartStore, lineKey } from '@/store/cart.store';
+import { getDealBadgeText } from '@/lib/deals';
 import { Icon } from '@/components/Icon';
 import { isNative } from '@/lib/platform';
 import type { MenuItem } from './menu/menu.types';
@@ -90,6 +91,8 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
   };
 
   const showImg = !!item.image && !imgFailed;
+  const baseSavings = computeDealSavings(unitPrice, item.originalPrice);
+  const dealBadge = getDealBadgeText(item);
   const ctaLabel = !available
     ? 'Sold out'
     : room === 0
@@ -124,20 +127,57 @@ export function ItemDetailContent({ item, titleId, onClose, onAdded, variant = '
           {showImg ? (
             <img src={item.image} alt="" className={styles.heroImg} onError={() => setImgFailed(true)} />
           ) : (
-            <span className={`ff-float ${styles.heroEmoji}`} aria-hidden="true">{item.emoji || '🍔'}</span>
+            <span className={styles.heroEmoji} aria-hidden="true" style={{ color: 'var(--text-subtle)', display: 'grid', placeItems: 'center' }}>
+              <Icon name="utensils" size={44} />
+            </span>
           )}
         </div>
 
         <div className={styles.titleRow}>
           <h2 id={titleId} className={styles.itemTitle}>{item.name}</h2>
-          {!available && <span className={styles.soldOutBadge}>Sold out</span>}
+          {!available ? (
+            <span className={styles.soldOutBadge}>Sold out</span>
+          ) : dealBadge ? (
+            <span
+              style={{
+                flexShrink: 0,
+                padding: '3px 9px',
+                borderRadius: 'var(--r-pill)',
+                background: 'var(--deal-badge-bg)',
+                color: 'var(--deal-badge-fg)',
+                fontSize: 11,
+                fontWeight: 800,
+              }}
+            >
+              {dealBadge}
+            </span>
+          ) : null}
         </div>
+
+        {(baseSavings || item.isDeal) && (
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+            <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--action-bg)' }}>
+              {formatMoneyCompact(unitPrice)}
+            </span>
+            {baseSavings && item.originalPrice != null && (
+              <>
+                <s style={{ fontSize: 13, color: 'var(--deal-strike-fg)' }}>
+                  {formatMoneyCompact(item.originalPrice)}
+                </s>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--success)' }}>
+                  Save {formatMoneyCompact(baseSavings.savingsPaisa)}
+                </span>
+              </>
+            )}
+          </div>
+        )}
 
         {((item.ratingCount ?? 0) > 0 || (item.prepTimeMinutes ?? 0) > 0) && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6, fontSize: 12, color: 'var(--text-subtle)', fontWeight: 600 }}>
             {(item.ratingCount ?? 0) > 0 && item.ratingAvg ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--warning)' }}>
-                ★ {Number(item.ratingAvg).toFixed(1)} ({item.ratingCount})
+                <Icon name="star" size={12} />
+                <span>{Number(item.ratingAvg).toFixed(1)} ({item.ratingCount})</span>
               </span>
             ) : null}
             {(item.prepTimeMinutes ?? 0) > 0 ? <span>~{item.prepTimeMinutes} min prep</span> : null}

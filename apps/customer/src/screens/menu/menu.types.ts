@@ -23,6 +23,9 @@ export interface MenuItem {
   description?: string;
   categoryId: string;
   basePrice: number;
+  originalPrice?: number | null;
+  isDeal?: boolean;
+  dealBadge?: string;
   image?: string;   // API field name (not imageUrl)
   emoji?: string;
   isAvailable: boolean;

@@ -26,7 +26,7 @@ Every screen row maps to named automated tests covering **Loading**, **Empty**, 
 | # | Screen | State | Mapped Spec File | Exact Test Name |
 |---|---|---|---|---|
 | 1 | Home (`/`) | Loading / Empty / Offline / Error | `apps/customer/src/stage-matrix.spec.tsx` | `Stage 0 & 1 (Open/Home/Menu): handles loading, empty menu, cached offline menu, and error states` |
-| 1 | Home (`/`) | Busy notice & Favourites | `apps/customer/src/customer-screens.spec.tsx` | `renders HomeScreen across busy notice, favourites grid, and empty menu state` |
+| 1 | Home (`/`) | Busy notice & Deals | `apps/customer/src/customer-screens.spec.tsx` | `renders HomeScreen across busy notice, Deals section, non-deal filtering, and empty deals state` |
 | 2 | Menu (`/menu`) | Loading / Empty / Offline / Error | `apps/customer/src/stage-matrix.spec.tsx` | `Stage 0 & 1 (Open/Home/Menu): handles loading, empty menu, cached offline menu, and error states` |
 | 2 | Menu (`/menu`) | Board & Focus Accordion | `apps/customer/src/customer-checkout-profile.spec.tsx` | `renders Board (CatBlock/MenuRow/AddButton) and FocusMode accordion controls` |
 | 3 | Search (`/search`) | Loading / Empty / Offline / Error | `apps/customer/src/stage-matrix.spec.tsx` | `Stage 1 (SearchScreen): covers prompt empty, loading skeleton, network error + retry, and no-results states` |
@@ -52,7 +52,7 @@ Every screen row maps to named automated tests covering **Loading**, **Empty**, 
 
 | Stage | Description | Mapped Spec File | Exact Test Name |
 |---|---|---|---|
-| Stage 0 | Open app (`/`): cached shell, busy/maintenance banner, empty & error fallback | `apps/customer/src/customer-screens.spec.tsx` | `renders HomeScreen across busy notice, favourites grid, and empty menu state` |
+| Stage 0 | Open app (`/`): cached shell, busy/maintenance banner, empty & error fallback | `apps/customer/src/customer-screens.spec.tsx` | `renders HomeScreen across busy notice, Deals section, non-deal filtering, and empty deals state` |
 | Stage 1 | Browse & search (`/menu`, `/search`): hysteresis board/focus, debounce, error retry | `apps/customer/src/lib/chooseLayout.spec.ts` | `chooses board when rows are comfortably above the floor` |
 | Stage 2 | Customise (`ItemDetailSheet`, `/menu/:id`): sizes, add-ons, qty <= 20 cap | `apps/customer/src/screens/ItemDetailSheet.spec.tsx` | `opens after mounting closed, closes, and reopens without crashing` |
 | Stage 3 | Cart (`/cart`, `CartPanel`): empty CTA, `useCartSync` drift/unavailable, closed lock | `apps/customer/src/customer-components.spec.tsx` | `detects live price changes / unavailable items via useCartSync and detects browser GPS` |

@@ -26,6 +26,13 @@ export class MenuItem {
   @Prop() emoji?: string;
   @Prop({ default: true }) isAvailable: boolean;
   @Prop({ default: false }) autoSoldOut?: boolean;
+  @Prop({ default: false }) isDeal?: boolean;
+
+  @Prop({ type: Number, default: null, min: 0 })
+  originalPrice?: number | null; // integer paisa compare-at price
+
+  @Prop({ trim: true, maxlength: 30 })
+  dealBadge?: string;
 
   // Optional inventory count (null = unlimited)
   @Prop({ type: Number, default: null, min: 0 })
@@ -58,4 +65,5 @@ export class MenuItem {
 
 export const MenuItemSchema = SchemaFactory.createForClass(MenuItem);
 MenuItemSchema.index({ categoryId: 1, isAvailable: 1 });
+MenuItemSchema.index({ isDeal: 1, isAvailable: 1 });
 MenuItemSchema.index({ name: 'text', description: 'text' });

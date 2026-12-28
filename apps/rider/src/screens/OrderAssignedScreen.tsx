@@ -98,7 +98,7 @@ export default function OrderAssignedScreen() {
     setPickingUp(true);
     try {
       await api.patch(`/orders/${id}/status`, { status: OrderStatus.PICKED_UP });
-      toast.success('Picked up! Heading to customer doorstep', { icon: '🛵' });
+      toast.success('Picked up! Heading to customer doorstep');
       refetch();
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'Failed to update status');
@@ -128,7 +128,6 @@ export default function OrderAssignedScreen() {
       queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
       queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
       toast.success('Order Delivered & Cash Collected!', {
-        icon: '🎉',
         style: { background: 'var(--ok)', color: 'var(--on-success)', fontWeight: 700 },
       });
       navigate('/', { replace: true });

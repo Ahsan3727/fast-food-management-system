@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useAuthStore } from '@/store/auth.store';
 import { useCartStore } from '@/store/cart.store';
+import { findDealsCategory, selectHomeDeals } from '@/lib/deals';
 import AppNav from '@/components/AppNav';
 import CartBar from '@/components/CartBar';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -16,7 +17,7 @@ import { QK } from '@/api/queryKeys';
 import { ItemDetailSheet } from './ItemDetailSheet';
 import type { MenuItem } from './MenuScreen';
 import { HomeHeroBanner } from '@/components/home/HomeHeroBanner';
-import { HomeFavouriteCard } from './home/HomeFavouriteCard';
+import { HomeDealCard } from './home/HomeDealCard';
 import styles from './HomeScreen.module.css';
 
 export default function HomeScreen() {
@@ -36,7 +37,7 @@ export default function HomeScreen() {
     isLoading,
     isError: menuError,
     refetch: refetchMenu,
-  } = useQuery<any[]>({
+  } = useQuery<MenuItem[]>({
     queryKey: QK.menu(),
     queryFn: () => api.get('/menu').then((r) => r.data),
   });
@@ -50,6 +51,12 @@ export default function HomeScreen() {
 
   const activeOrder = myOrders.find(
     (o) => STATUS_META[o.status as OrderStatus]?.isActive,
+  );
+
+  const dealsCategory = useMemo(() => findDealsCategory(categories), [categories]);
+  const dealItems = useMemo(
+    () => selectHomeDeals(categories, menuItems),
+    [categories, menuItems],
   );
 
   const cartCount = totalItems();
@@ -137,7 +144,7 @@ export default function HomeScreen() {
 
         <HomeHeroBanner
           restaurantName={appConfig?.restaurantName}
-          onExplore={() => navigate('/menu')}
+          onExplore={() => navigate(dealsCategory ? `/menu?cat=${dealsCategory._id}` : '/menu')}
         />
 
         <div className={styles.sectionBlock}>
@@ -160,16 +167,27 @@ export default function HomeScreen() {
                 className={`ff-row ff-stagger ${styles.catPill}`}
                 onClick={() => navigate(`/menu?cat=${cat._id}`)}
               >
-                <span>{cat.icon || '🍽️'}</span>
                 <span>{cat.name}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div>
+        <section id="home-deals-section" aria-label="Deals">
           <div className={styles.sectionHead} style={{ marginBottom: 12 }}>
-            <h2 className={styles.sectionTitle}>Menu Favourites</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 className={styles.sectionTitle}>Deals</h2>
+              {dealItems.length > 0 && (
+                <span className={styles.dealsCountPill}>{dealItems.length}</span>
+              )}
+            </div>
+            <button
+              type="button"
+              className={styles.seeAllBtn}
+              onClick={() => navigate(dealsCategory ? `/menu?cat=${dealsCategory._id}` : '/menu')}
+            >
+              See all
+            </button>
           </div>
 
           {isLoading ? (
@@ -189,7 +207,7 @@ export default function HomeScreen() {
               }}
             >
               <p style={{ margin: '0 0 12px', color: 'var(--text-muted)', fontSize: 14 }}>
-                Could not load menu items.
+                Could not load deals.
               </p>
               <button
                 type="button"
@@ -207,13 +225,33 @@ export default function HomeScreen() {
                 Retry
               </button>
             </div>
+          ) : dealItems.length === 0 ? (
+            <div className={styles.dealsEmptyCard}>
+              <div className={styles.dealsEmptyIcon} aria-hidden="true" style={{ color: 'var(--action-bg)', display: 'grid', placeItems: 'center' }}>
+                <Icon name="tag" size={26} />
+              </div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text)' }}>
+                No active deals right now
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', maxWidth: 260 }}>
+                Check back soon for fresh combo savings, or explore our full menu.
+              </p>
+              <button
+                type="button"
+                className={styles.dealsEmptyBtn}
+                onClick={() => navigate('/menu')}
+              >
+                Browse Full Menu
+              </button>
+            </div>
           ) : (
             <div className="auto-grid">
-              {menuItems.slice(0, 10).map((item: any, idx: number) => (
-                <HomeFavouriteCard
+              {dealItems.map((item, idx) => (
+                <HomeDealCard
                   key={item._id}
                   item={item}
                   toneIndex={idx}
+                  dealsCategoryId={dealsCategory?._id}
                   cartItems={cartItems}
                   onSelect={setSelectedItem}
                   onAdd={addItem}
@@ -221,7 +259,7 @@ export default function HomeScreen() {
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <CartBar />

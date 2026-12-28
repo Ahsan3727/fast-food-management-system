@@ -12,6 +12,7 @@ import { useAppConfig } from '@/hooks/useAppConfig';
 import { SocketProvider } from '@/contexts/SocketContext';
 import { RouteStage } from '@/components/motion/RouteStage';
 import { CartFlyController } from '@/components/motion/CartFlyController';
+import { Icon } from '@/components/Icon';
 
 // Keep primary entry routes eager for instant launch; lazy-load secondary screens (`PF-02`)
 import HomeScreen from '@/screens/HomeScreen';
@@ -120,7 +121,22 @@ export default function App() {
           textAlign: 'center',
         }}
       >
-        <span style={{ fontSize: 56, marginBottom: 16 }}>🛠️</span>
+        <span
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 18,
+            background: 'var(--bg-sunken)',
+            border: '1px solid var(--border)',
+            color: 'var(--text-muted)',
+            display: 'grid',
+            placeItems: 'center',
+            marginBottom: 16,
+          }}
+          aria-hidden="true"
+        >
+          <Icon name="settings" size={30} />
+        </span>
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Under Maintenance</h1>
         <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
           We are currently performing scheduled maintenance to serve you better. Please check back shortly!
@@ -149,7 +165,21 @@ export default function App() {
             textAlign: 'center',
           }}
         >
-          <span style={{ fontSize: 56, marginBottom: 16 }}>🚀</span>
+          <span
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 18,
+              background: 'var(--tint-bg)',
+              color: 'var(--action-bg)',
+              display: 'grid',
+              placeItems: 'center',
+              marginBottom: 16,
+            }}
+            aria-hidden="true"
+          >
+            <Icon name="arrow-up-right" size={30} />
+          </span>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
             A new version of the app is available with important updates. Please update to continue.

@@ -5,7 +5,7 @@ import { useCartStore } from '@/store/cart.store';
 const SPARK_COLORS = ['#f97316', '#fbbf24', '#cde88e', '#fff7ed', '#d1c5f0'];
 
 interface FlightItem {
-  emoji: string;
+  initial: string;
   image?: string;
   qtyDelta: number;
 }
@@ -167,7 +167,7 @@ function launchSlowMoBagFlight(
     img.className = 'ff-fly-img';
     orb.appendChild(img);
   } else {
-    orb.textContent = item.emoji;
+    orb.textContent = item.initial;
   }
 
   const badge = document.createElement('span');
@@ -254,7 +254,8 @@ export function CartFlyController() {
       nextMap.set(key, item.quantity);
       const delta = item.quantity - (prevCountsRef.current.get(key) ?? 0);
       if (delta > 0) {
-        added = { emoji: item.emoji || '🍔', image: item.image, qtyDelta: delta };
+        const ch = item.name?.trim().charAt(0).toUpperCase();
+        added = { initial: ch || '+', image: item.image, qtyDelta: delta };
       }
     }
     prevCountsRef.current = nextMap;
