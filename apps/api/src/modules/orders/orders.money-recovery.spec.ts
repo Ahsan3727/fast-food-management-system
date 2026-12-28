@@ -43,6 +43,7 @@ describe('Cash Exceptions, Order Recovery, Reconciliation & Promos (WP-12)', () 
       const notifications: any = { notifyCustomerOrderStatus: jest.fn().mockResolvedValue(undefined) };
       const audit: any = { record: jest.fn().mockResolvedValue(undefined) };
       const menuService: any = { releaseStock: jest.fn().mockResolvedValue(undefined) };
+      const promosService: any = { refund: jest.fn().mockResolvedValue(undefined) };
       const outbox: any = { enqueue: jest.fn().mockResolvedValue(undefined), flushPending: jest.fn().mockResolvedValue(undefined) };
 
       const makeDocModel = () =>
@@ -62,12 +63,15 @@ describe('Cash Exceptions, Order Recovery, Reconciliation & Promos (WP-12)', () 
           audit,
           receivableModel,
           debitModel,
+          undefined,
+          promosService,
         ),
         ridersService,
         usersService,
         receivableModel,
         debitModel,
         menuService,
+        promosService,
       };
     }
 
@@ -103,16 +107,22 @@ describe('Cash Exceptions, Order Recovery, Reconciliation & Promos (WP-12)', () 
         contactPhone: '+923001234567',
         totalPaisa: 100000,
         loyaltyPointsEarned: 50,
+        loyaltyPointsUsed: 25,
+        promoCode: 'SAVE20',
+        promoConsumed: true,
         stockReserved: true,
         items: [],
         payment: { method: PaymentMethod.COD, status: PaymentStatus.PENDING },
         cashException: { status: 'open', expectedPaisa: 100000, offeredPaisa: 70000, shortfallPaisa: 30000 },
       };
 
-      const { svc: revSvc, menuService } = buildCashSvc(openBase);
+      const { svc: revSvc, menuService, usersService: revUsers, promosService: revPromos } = buildCashSvc(openBase);
       const revRes = await revSvc.adminResolveCashException('ord1', 'adm1', 'reverse_cash', 'No cash');
       expect(revRes.status).toBe(OrderStatus.CANCELLED);
-      expect(menuService.releaseStock).toHaveBeenCalled();
+      expect(revRes.promoConsumed).toBe(false);
+      expect(menuService.releaseStock).not.toHaveBeenCalled();
+      expect(revUsers.adjustLoyaltyPoints).toHaveBeenCalledWith('cust1', 25);
+      expect(revPromos.refund).toHaveBeenCalledWith('SAVE20', 'u:cust1');
 
       const { svc: recSvc, receivableModel, ridersService: r1, usersService: u1 } = buildCashSvc(openBase);
       const recRes = await recSvc.adminResolveCashException('ord1', 'adm1', 'customer_receivable', 'IOU');
@@ -124,7 +134,7 @@ describe('Cash Exceptions, Order Recovery, Reconciliation & Promos (WP-12)', () 
       const { svc: chgSvc, debitModel, ridersService: r2 } = buildCashSvc(openBase);
       await chgSvc.adminResolveCashException('ord1', 'adm1', 'charge_rider', 'Rider short');
       expect(debitModel).toHaveBeenCalledWith(expect.objectContaining({ amountPaisa: 30000, riderId: 'r1' }));
-      expect(r2.addUnsettledCash).toHaveBeenCalledWith('r1', 100000);
+      expect(r2.addUnsettledCash).toHaveBeenCalledWith('r1', 70000);
     });
   });
 

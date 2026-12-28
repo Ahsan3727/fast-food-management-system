@@ -9,6 +9,11 @@ import { isNative } from './platform';
 import api from './api';
 
 let pushInitialized = false;
+let latestFcmToken: string | null = null;
+
+export function getCachedFcmToken(): string | null {
+  return latestFcmToken;
+}
 
 export async function initPush(): Promise<void> {
   if (!isNative() || pushInitialized) return; // Web doesn't use FCM
@@ -40,8 +45,9 @@ export async function initPush(): Promise<void> {
     // Register listeners once before calling register()
     await PushNotifications.removeAllListeners();
 
-    // When we get an FCM token, save it to the server
+    // When we get an FCM token, cache it locally (for guest/limited order push) and save it to the server
     await PushNotifications.addListener('registration', async (token) => {
+      latestFcmToken = token.value || null;
       try {
         await api.post('/users/me/fcm-token', { fcmToken: token.value, platform: 'android' });
       } catch (err) {
@@ -78,6 +84,7 @@ export async function initPush(): Promise<void> {
 
 export async function clearPushToken(): Promise<void> {
   pushInitialized = false;
+  latestFcmToken = null;
   if (!isNative()) return;
   try {
     await api.delete('/users/me/fcm-token');

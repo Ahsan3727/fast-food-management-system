@@ -55,7 +55,7 @@ export class DispatchSweeperService implements OnModuleInit, OnModuleDestroy {
           $or: [{ riderId: null }, { riderId: { $exists: false } }],
           'dispatch.offerExpiresAt': { $lte: now },
         })
-        .select('_id orderNumber')
+        .select('_id orderNumber totalPaisa items deliveryAddress')
         .limit(20)
         .lean();
 
@@ -65,12 +65,13 @@ export class DispatchSweeperService implements OnModuleInit, OnModuleDestroy {
 
         for (const ord of staleOrders) {
           const orderId = String(ord._id);
+          const nextExpiresAt = new Date(Date.now() + DISPATCH_OFFER_TTL_MS);
           const claimed = await this.orderModel.findOneAndUpdate(
             { _id: ord._id, status: OrderStatus.READY, 'dispatch.offerExpiresAt': { $lte: now } },
             {
               $set: {
                 'dispatch.lastOfferAt': now,
-                'dispatch.offerExpiresAt': new Date(Date.now() + DISPATCH_OFFER_TTL_MS),
+                'dispatch.offerExpiresAt': nextExpiresAt,
               },
               $inc: { 'dispatch.attemptCount': 1 },
             },
@@ -82,6 +83,14 @@ export class DispatchSweeperService implements OnModuleInit, OnModuleDestroy {
             orderId,
             orderNumber: ord.orderNumber,
             message: `No rider accepted order #${ord.orderNumber} within 45 seconds`,
+          });
+          this.gateway?.emitToAvailableRiders?.(SocketEvents.DELIVERY_REQUEST, {
+            orderId,
+            orderNumber: ord.orderNumber,
+            totalPaisa: (ord as any).totalPaisa ?? 0,
+            itemCount: Array.isArray((ord as any).items) ? (ord as any).items.length : 1,
+            deliveryAddress: (ord as any).deliveryAddress,
+            expiresAt: nextExpiresAt.toISOString(),
           });
           if (tokens.length > 0 && this.notifications) {
             await this.notifications

@@ -54,7 +54,11 @@ export class OrderDispatchService {
   async releaseResourcesOnCancel(order: any, toStatus: OrderStatus): Promise<void> {
     if (toStatus !== OrderStatus.CANCELLED && toStatus !== OrderStatus.REJECTED) return;
 
-    if (order.stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
+    const preCookState =
+      !order.status ||
+      order.status === OrderStatus.PLACED ||
+      order.status === OrderStatus.ACCEPTED;
+    if (preCookState && order.stockReserved && typeof (this.menuService as any).releaseStock === 'function') {
       await (this.menuService as any).releaseStock(order.items).catch(() => {});
     }
     const owner = resolveOrderOwner(order);

@@ -96,6 +96,7 @@ export class OrdersService implements OnModuleInit {
       new OrderCashExceptionService(
         this.orderModel, this.ridersService, this.usersService, this.gateway, this.notifications,
         this.menuService, this.outboxService, this.auditService, this.receivableModel, this.riderDebitModel, this.connection,
+        this.promosService,
       )
     );
   }
@@ -122,7 +123,7 @@ export class OrdersService implements OnModuleInit {
   }
 
   private getQueries(): OrderQueriesService {
-    return this.queriesService ?? new OrderQueriesService(this.orderModel, this.usersService, this.redisService);
+    return this.queriesService ?? new OrderQueriesService(this.orderModel, this.usersService, this.redisService, this.appConfig);
   }
 
   private getAnalyticsSvc(): OrderAnalyticsService {

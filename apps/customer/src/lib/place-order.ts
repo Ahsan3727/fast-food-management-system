@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import api from '@/lib/api';
 import { QK } from '@/api/queryKeys';
 import { clearCheckoutDraft, withCheckoutWebLock } from '@/lib/checkout-draft';
+import { getCachedFcmToken } from '@/lib/push';
 import { normalizePakistaniPhone } from '@fastfood/utils';
 import type { User } from '@/store/auth.store';
 import type { QueryClient } from '@tanstack/react-query';
@@ -69,6 +70,7 @@ export async function submitCheckoutOrder(opts: {
   const effectiveLevel = signedUser?.sessionLevel ?? currentSessionLevel;
   const lat = Number(values.lat);
   const lng = Number(values.lng);
+  const deviceFcmToken = getCachedFcmToken();
   const payload = {
     items: items.map((i) => ({
       menuItemId: i.menuItemId,
@@ -91,6 +93,7 @@ export async function submitCheckoutOrder(opts: {
       effectiveLevel === 'verified' && redeemPoints && maxRedeemPoints > 0
         ? maxRedeemPoints
         : undefined,
+    ...(deviceFcmToken ? { deviceFcmToken } : {}),
   };
 
   const sig = JSON.stringify(payload);

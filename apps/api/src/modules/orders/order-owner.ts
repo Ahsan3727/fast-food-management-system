@@ -87,6 +87,9 @@ export async function emitOrderEvent(
   }
   gateway?.emitToOrder?.(orderId, event, payload);
   gateway?.emitToRestaurant?.(event, payload);
+  if (order.riderId) {
+    gateway?.emitToCustomer?.(String(order.riderId), event, payload);
+  }
 
   if (statusForPush && notifications) {
     const pushTargets = new Set<string>();

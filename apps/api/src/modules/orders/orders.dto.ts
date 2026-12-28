@@ -107,6 +107,11 @@ export class CreateOrderDto extends QuoteOrderDto {
   @IsString()
   @MaxLength(20)
   contactPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  deviceFcmToken?: string;
 }
 
 export class RecoverRequestDto {

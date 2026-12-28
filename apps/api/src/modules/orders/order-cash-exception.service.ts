@@ -22,6 +22,7 @@ import { MenuService } from '../menu/menu.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.module';
+import { PromosService } from '../promos/promos.module';
 import { OrderOutboxService } from './outbox.service';
 import { withTransaction } from '../../common/mongo-transaction';
 import { emitOrderEvent, resolveOrderOwner } from './order-owner';
@@ -46,6 +47,7 @@ export class OrderCashExceptionService {
     @Optional() @InjectModel(CustomerReceivable.name) private readonly receivableModel?: Model<CustomerReceivableDocument>,
     @Optional() @InjectModel(RiderDebit.name) private readonly debitModel?: Model<RiderDebitDocument>,
     @Optional() @InjectConnection() private readonly connection?: Connection,
+    @Optional() private readonly promosService?: PromosService,
   ) {}
 
   async reportCashException(orderId: string, riderId: string, offeredPaisa: number, reason: string) {
@@ -138,6 +140,7 @@ export class OrderCashExceptionService {
               cancellationReason: note?.trim() || 'Reversed due to uncollected COD cash',
               cashCollectedPaisa: 0,
               cashException: resolvedException,
+              promoConsumed: false,
               'payment.status': PaymentStatus.PENDING,
             },
             $push: {
@@ -152,8 +155,27 @@ export class OrderCashExceptionService {
           { new: true, ...(session ? { session } : {}) },
         );
         if (!cancelled) throw new ConflictException('Order already updated');
-        if (existing.stockReserved && typeof this.menuService?.releaseStock === 'function') {
+        const preCookState =
+          !existing.status ||
+          existing.status === OrderStatus.PLACED ||
+          existing.status === OrderStatus.ACCEPTED;
+        if (preCookState && existing.stockReserved && typeof this.menuService?.releaseStock === 'function') {
           await this.menuService.releaseStock(existing.items, session).catch(() => {});
+        }
+        const cancelOwner = resolveOrderOwner(existing);
+        if (
+          cancelOwner.type === 'account' &&
+          (existing.loyaltyPointsUsed ?? 0) > 0 &&
+          typeof this.usersService.adjustLoyaltyPoints === 'function'
+        ) {
+          if (session) await this.usersService.adjustLoyaltyPoints(cancelOwner.userId, existing.loyaltyPointsUsed, session);
+          else await this.usersService.adjustLoyaltyPoints(cancelOwner.userId, existing.loyaltyPointsUsed).catch(() => {});
+        }
+        if (existing.promoConsumed && existing.promoCode && this.promosService) {
+          const promoKey = cancelOwner.type === 'account' ? `u:${cancelOwner.userId}` : `p:${existing.contactPhone ?? ''}`;
+          if (promoKey !== 'p:') {
+            await this.promosService.refund(existing.promoCode, promoKey).catch(() => {});
+          }
         }
         await this.outbox?.enqueue({
           eventType: SocketEvents.ORDER_STATUS,
@@ -165,7 +187,8 @@ export class OrderCashExceptionService {
         return cancelled;
       }
 
-      const collectedPaisa = resolution === 'charge_rider' ? expectedPaisa : offeredPaisa;
+      // Option A: credit only actual collected cash to unsettledCashPaisa; shortfall is tracked separately in RiderDebit / CustomerReceivable
+      const collectedPaisa = Math.min(Math.max(0, offeredPaisa), expectedPaisa);
       const delivered = await this.orderModel.findOneAndUpdate(
         { _id: orderId, 'cashException.status': 'open' },
         {

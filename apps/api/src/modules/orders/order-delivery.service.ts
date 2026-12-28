@@ -134,7 +134,8 @@ export class OrderDeliveryService {
         );
       }
 
-      await this.commitDeliveryAccounting(updated, riderId, expectedPaisa, session);
+      const riderCreditPaisa = Math.min(Math.max(0, cashCollectedPaisa), expectedPaisa);
+      await this.commitDeliveryAccounting(updated, riderId, riderCreditPaisa, session);
       return updated;
     });
 
@@ -184,7 +185,8 @@ export class OrderDeliveryService {
       );
       if (!updated) throw new ConflictException('Order status changed. Refresh and try again.');
 
-      await this.commitDeliveryAccounting(updated, riderId, expectedPaisa, session);
+      const riderCreditPaisa = Math.min(Math.max(0, cashCollectedPaisa), expectedPaisa);
+      await this.commitDeliveryAccounting(updated, riderId, riderCreditPaisa, session);
       await this.audit
         ?.record({ actorId: adminId, action: 'order:admin_deliver_override', targetId: orderId, after: { cashCollectedPaisa, note } })
         .catch(() => {});

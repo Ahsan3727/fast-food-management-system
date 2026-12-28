@@ -268,6 +268,7 @@ export class OrderCheckoutService {
               placedBySessionId: user.sessionId,
               contactName,
               contactPhone: cleanPhone || undefined,
+              ...(body.deviceFcmToken?.trim() ? { deviceFcmToken: body.deviceFcmToken.trim() } : {}),
               ...(idempotencyKey ? { checkoutClaimId: `${ownerScope}:${idempotencyKey}` } : {}),
               status: OrderStatus.PLACED,
               items: quote.itemSnapshots,

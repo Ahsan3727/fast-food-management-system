@@ -55,12 +55,36 @@ export class RiderDispatchProcessor extends WorkerHost implements OnModuleInit {
       return;
     }
 
-    this.logger.warn(`Order ${orderNumber} has no rider after 45s — alerting admin`);
+    this.logger.warn(`Order ${orderNumber} has no rider after 45s — alerting admin & re-broadcasting offer`);
+    const nextExpiresAt = new Date(Date.now() + DISPATCH_OFFER_TTL_MS);
+    if (typeof this.orderModel.updateOne === 'function') {
+      await this.orderModel
+        .updateOne(
+          { _id: orderId, status: OrderStatus.READY },
+          { $set: { 'dispatch.lastOfferAt': new Date(), 'dispatch.offerExpiresAt': nextExpiresAt } },
+        )
+        .catch(() => {});
+    }
+
     this.gateway.server?.to('restaurant:main').emit(SocketEvents.ORDER_NO_RIDER, {
       orderId,
       orderNumber,
       message: `No rider accepted order #${orderNumber} within 45 seconds`,
     });
+
+    const offerPayload = {
+      orderId,
+      orderNumber,
+      totalPaisa: (order as any).totalPaisa ?? 0,
+      itemCount: Array.isArray((order as any).items) ? (order as any).items.length : 1,
+      deliveryAddress: (order as any).deliveryAddress,
+      expiresAt: nextExpiresAt.toISOString(),
+    };
+    if (typeof this.gateway.emitToAvailableRiders === 'function') {
+      this.gateway.emitToAvailableRiders(SocketEvents.DELIVERY_REQUEST, offerPayload);
+    } else {
+      this.gateway.server?.to('riders:available').emit(SocketEvents.DELIVERY_REQUEST, offerPayload);
+    }
 
     // Query fresh online riders so offline/suspended riders are excluded and newly-online ones get alerted
     let tokens: string[] = [];

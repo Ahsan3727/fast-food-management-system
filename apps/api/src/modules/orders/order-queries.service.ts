@@ -6,6 +6,7 @@ import { phoneLookupCandidates, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood
 import { Order, OrderDocument } from './order.schema';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../../redis/redis.service';
+import { AppConfigService } from '../app-config/app-config.module';
 import { assertCustomerAccess, resolveOrderOwner } from './order-owner';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 
@@ -15,6 +16,7 @@ export class OrderQueriesService {
     @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
     private readonly usersService: UsersService,
     @Optional() private readonly redisService?: RedisService,
+    @Optional() private readonly appConfig?: AppConfigService,
   ) {}
 
   async enrichOrders<T extends { customerId?: any; riderId?: any; contactName?: string; contactPhone?: string }>(
@@ -98,8 +100,12 @@ export class OrderQueriesService {
 
   async getTrackingSnapshot(orderId: string, user: AuthenticatedUser) {
     const order = await this.getById(orderId, user);
-    const riderLoc =
-      order.riderId && this.redisService ? await this.redisService.getRiderLocation(String(order.riderId)) : null;
+    const [riderLoc, storeCfg] = await Promise.all([
+      order.riderId && this.redisService ? this.redisService.getRiderLocation(String(order.riderId)) : Promise.resolve(null),
+      this.appConfig && typeof this.appConfig.getPublicConfig === 'function'
+        ? this.appConfig.getPublicConfig().catch(() => null)
+        : Promise.resolve(null),
+    ]);
     return {
       orderId: String(order._id),
       status: order.status,
@@ -109,7 +115,10 @@ export class OrderQueriesService {
       cashException: order.cashException ?? null,
       riderLocation: riderLoc,
       riderStartLocation: order.riderStartLocation ?? null,
-      restaurantLocation: { lat: RESTAURANT_LAT, lng: RESTAURANT_LNG },
+      restaurantLocation: {
+        lat: storeCfg?.restaurantLat ?? RESTAURANT_LAT,
+        lng: storeCfg?.restaurantLng ?? RESTAURANT_LNG,
+      },
     };
   }
 

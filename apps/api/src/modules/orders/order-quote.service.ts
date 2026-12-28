@@ -39,9 +39,11 @@ export class OrderQuoteService {
   async computeQuote(input: QuoteInput) {
     const storeCfg = this.appConfig ? await this.appConfig.assertStoreAcceptingOrders() : null;
     const maxRadiusKm = clampDeliveryRadiusKm(storeCfg?.maxDeliveryRadiusKm);
+    const originLat = storeCfg?.restaurantLat ?? RESTAURANT_LAT;
+    const originLng = storeCfg?.restaurantLng ?? RESTAURANT_LNG;
     const distanceKm = calculateHaversineDistanceKm(
-      RESTAURANT_LAT,
-      RESTAURANT_LNG,
+      originLat,
+      originLng,
       input.deliveryAddress.lat,
       input.deliveryAddress.lng,
     );

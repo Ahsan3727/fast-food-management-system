@@ -38,6 +38,7 @@ export default function OrderAssignedScreen() {
   } | null>(null);
   const [riderPos, setRiderPos] = useState<{ lat: number; lng: number } | null>(null);
   const [firstRiderPos, setFirstRiderPos] = useState<{ lat: number; lng: number } | null>(null);
+  const prevActiveStatusRef = useRef<string | null>(null);
 
   const { data: appConfig } = useQuery<any>({
     queryKey: ['app-config'],
@@ -81,7 +82,29 @@ export default function OrderAssignedScreen() {
   useEffect(() => {
     setRiderPos(null);
     setFirstRiderPos(null);
+    prevActiveStatusRef.current = null;
   }, [id]);
+
+  // Auto-exit back to Dashboard if an active job is completed or cancelled externally (e.g. Admin override / cash resolution)
+  useEffect(() => {
+    const cur = order?.status;
+    if (!cur) return;
+    const wasActive =
+      prevActiveStatusRef.current === OrderStatus.RIDER_ASSIGNED ||
+      prevActiveStatusRef.current === OrderStatus.PICKED_UP;
+    prevActiveStatusRef.current = cur;
+
+    if (wasActive && !delivering && (cur === OrderStatus.DELIVERED || cur === OrderStatus.CANCELLED)) {
+      void queryClient.invalidateQueries({ queryKey: ['rider-active-order'] });
+      void queryClient.invalidateQueries({ queryKey: ['rider-dashboard'] });
+      toast(
+        cur === OrderStatus.DELIVERED
+          ? `Order #${order.orderNumber} completed by dispatch`
+          : `Order #${order.orderNumber} was cancelled`,
+      );
+      navigate('/', { replace: true });
+    }
+  }, [order?.status, order?.orderNumber, delivering, navigate, queryClient]);
 
   useEffect(() => {
     if (!id || !isOrderActive) {

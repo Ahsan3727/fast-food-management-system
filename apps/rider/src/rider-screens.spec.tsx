@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrderStatus } from '@fastfood/shared-types';
@@ -43,6 +44,8 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
+let mockOrderStatus: OrderStatus = OrderStatus.PICKED_UP;
+
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>();
   return {
@@ -72,7 +75,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
           data: {
             _id: 'ord-1',
             orderNumber: 'FD-500',
-            status: OrderStatus.PICKED_UP,
+            status: mockOrderStatus,
             totalPaisa: 90000,
             customer: { name: 'Sara', phone: '+923001112233' },
             items: [{ quantity: 1, name: 'Burger' }],
@@ -90,6 +93,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 
 describe('Rider Screens, Duty Controls, Earnings Ledger & Delivery Flow (WP-12)', () => {
   beforeEach(() => {
+    mockOrderStatus = OrderStatus.PICKED_UP;
     cleanup();
     vi.clearAllMocks();
   });
@@ -190,5 +194,31 @@ describe('Rider Screens, Duty Controls, Earnings Ledger & Delivery Flow (WP-12)'
       </QueryClientProvider>,
     );
     expect(screen.getByText(/FD-500/)).toBeTruthy();
+  });
+
+  it('auto-exits OrderAssignedScreen back to Dashboard when active order transitions externally to DELIVERED', () => {
+    const qc = new QueryClient();
+    let bump!: () => void;
+    function ScreenHarness() {
+      const [, setTick] = React.useState(0);
+      bump = () => setTick((n) => n + 1);
+      return <OrderAssignedScreen />;
+    }
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/order/ord-1']}>
+          <Routes>
+            <Route path="/" element={<div data-testid="rider-home-route">Home</div>} />
+            <Route path="/order/:id" element={<ScreenHarness />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/FD-500/)).toBeTruthy();
+
+    mockOrderStatus = OrderStatus.DELIVERED;
+    act(() => bump());
+    expect(screen.getByTestId('rider-home-route')).toBeTruthy();
   });
 });
