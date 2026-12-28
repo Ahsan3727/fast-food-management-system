@@ -39,7 +39,6 @@ export function TrackOrderMapCard({
   etaMinsRemaining,
   riderUpdatedAt,
 }: TrackOrderMapCardProps) {
-  const [viewMode, setViewMode] = useState<'3d' | 'street'>('3d');
   const [webglAvailable, setWebglAvailable] = useState(true);
   const [roadCoords, setRoadCoords] = useState<[number, number][] | null>(null);
   const [isSyncStale, setIsSyncStale] = useState(false);
@@ -87,7 +86,6 @@ export function TrackOrderMapCard({
 
   const handleWebglUnavailable = useCallback(() => {
     setWebglAvailable(false);
-    setViewMode('street');
   }, []);
 
   const metrics = useMemo(
@@ -102,7 +100,7 @@ export function TrackOrderMapCard({
   );
 
   const waypoints = useMemo(
-    () => buildSmoothRouteWaypoints(startLatLng, endLatLng, roadCoords, 28),
+    () => buildSmoothRouteWaypoints(startLatLng, endLatLng, roadCoords, 36),
     [startLatLng, endLatLng, roadCoords],
   );
 
@@ -116,11 +114,9 @@ export function TrackOrderMapCard({
     [startLatLng.lat, startLatLng.lng, deliveryLat, deliveryLng, mapPoints],
   );
 
-  const effectiveMode = viewMode === '3d' && webglAvailable ? '3d' : 'street';
-
   return (
     <section
-      aria-label="Live delivery tracking map"
+      aria-label="Live delivery street map"
       style={{
         borderRadius: 16,
         overflow: 'hidden',
@@ -130,8 +126,8 @@ export function TrackOrderMapCard({
         boxShadow: 'var(--shadow-1)',
       }}
     >
-      <div style={{ position: 'relative', height: 260, background: 'var(--bg-sunken)' }}>
-        {effectiveMode === '3d' ? (
+      <div style={{ position: 'relative', height: 285, background: 'var(--bg-sunken)' }}>
+        {webglAvailable ? (
           <Suspense
             fallback={
               <div
@@ -145,7 +141,7 @@ export function TrackOrderMapCard({
                   fontWeight: 600,
                 }}
               >
-                Loading interactive 3D route...
+                Loading 3D street route...
               </div>
             }
           >
@@ -155,6 +151,7 @@ export function TrackOrderMapCard({
               riderPos={riderPos}
               roadCoords={roadCoords}
               progressRatio={metrics.progressRatio}
+              distanceLabel={metrics.distanceLabel}
               startLabel={startLabel}
               onWebglUnavailable={handleWebglUnavailable}
             />
@@ -192,106 +189,52 @@ export function TrackOrderMapCard({
             pointerEvents: 'none',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <div
+          <div
+            style={{
+              background: 'var(--toast-bg)',
+              color: 'var(--toast-fg)',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '5px 10px',
+              borderRadius: 999,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: 'var(--shadow-2)',
+            }}
+          >
+            <span
               style={{
-                background: 'var(--toast-bg)',
-                color: 'var(--toast-fg)',
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '5px 10px',
-                borderRadius: 999,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                boxShadow: 'var(--shadow-2)',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: riderPos ? 'var(--success)' : 'var(--warning)',
               }}
-            >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: riderPos ? 'var(--success)' : 'var(--warning)',
-                }}
-              />
-              <span>
-                {riderPos
-                  ? isSyncStale
-                    ? 'Location updating...'
-                    : 'Live Rider GPS'
-                  : 'Waiting for rider GPS'}
-              </span>
-            </div>
-
-            <div
-              data-testid="remaining-km-pill"
-              style={{
-                background: 'var(--action-bg)',
-                color: 'var(--action-fg)',
-                fontSize: 12,
-                fontWeight: 800,
-                padding: '5px 11px',
-                borderRadius: 999,
-                boxShadow: 'var(--shadow-2)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {metrics.distanceLabel}
-              {etaMinsRemaining != null ? ` · ~${etaMinsRemaining}m` : ''}
-            </div>
+            />
+            <span>
+              {riderPos
+                ? isSyncStale
+                  ? 'Location updating...'
+                  : 'Live Rider GPS'
+                : 'Waiting for rider GPS'}
+            </span>
           </div>
 
           <div
-            role="group"
-            aria-label="Map view mode"
+            data-testid="remaining-km-pill"
             style={{
-              display: 'inline-flex',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
+              background: 'var(--action-bg)',
+              color: 'var(--action-fg)',
+              fontSize: 12,
+              fontWeight: 800,
+              padding: '5px 12px',
               borderRadius: 999,
-              padding: 2,
-              gap: 2,
-              pointerEvents: 'auto',
-              boxShadow: 'var(--shadow-1)',
+              boxShadow: 'var(--shadow-2)',
+              whiteSpace: 'nowrap',
             }}
           >
-            {webglAvailable && (
-              <button
-                type="button"
-                aria-pressed={effectiveMode === '3d'}
-                onClick={() => setViewMode('3d')}
-                style={{
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '4px 9px',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: effectiveMode === '3d' ? 'var(--action-bg)' : 'transparent',
-                  color: effectiveMode === '3d' ? 'var(--action-fg)' : 'var(--text-muted)',
-                }}
-              >
-                3D Route
-              </button>
-            )}
-            <button
-              type="button"
-              aria-pressed={effectiveMode === 'street'}
-              onClick={() => setViewMode('street')}
-              style={{
-                border: 'none',
-                borderRadius: 999,
-                padding: '4px 9px',
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: 'pointer',
-                background: effectiveMode === 'street' ? 'var(--action-bg)' : 'transparent',
-                color: effectiveMode === 'street' ? 'var(--action-fg)' : 'var(--text-muted)',
-              }}
-            >
-              Street Map
-            </button>
+            {metrics.distanceLabel}
+            {etaMinsRemaining != null ? ` · ~${etaMinsRemaining}m` : ''}
           </div>
         </div>
       </div>

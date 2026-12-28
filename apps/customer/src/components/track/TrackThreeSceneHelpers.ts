@@ -1,17 +1,16 @@
 import {
   BoxGeometry,
   CatmullRomCurve3,
+  CircleGeometry,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
-  GridHelper,
   Group,
   Material,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
-  PlaneGeometry,
   RingGeometry,
   SphereGeometry,
   TubeGeometry,
@@ -19,11 +18,10 @@ import {
 } from 'three';
 
 export interface ThreeScenePalette {
+  isDark: boolean;
   bg: number;
   ground: number;
-  gridMajor: number;
-  gridMinor: number;
-  block: number;
+  trackShadow: number;
   trackBase: number;
   trackFilled: number;
   startBeacon: number;
@@ -38,31 +36,38 @@ export function getThreeThemePalette(): ThreeScenePalette {
 
   if (isDark) {
     return {
-      bg: 0x0c0a09,
-      ground: 0x151210,
-      gridMajor: 0x3b3531,
-      gridMinor: 0x26211e,
-      block: 0x24201d,
-      trackBase: 0x44403c,
+      isDark: true,
+      bg: 0x131720,
+      ground: 0x161b24,
+      trackShadow: 0x020617,
+      trackBase: 0x64748b,
       trackFilled: 0xf97316,
       startBeacon: 0x38bdf8,
       homeBeacon: 0x22c55e,
-      riderBody: 0xfb923c,
+      riderBody: 0xf97316,
     };
   }
 
   return {
-    bg: 0xf5f5f4,
-    ground: 0xfafaf9,
-    gridMajor: 0xd6d3d1,
-    gridMinor: 0xe7e5e4,
-    block: 0xe7e5e4,
-    trackBase: 0xd6d3d1,
-    trackFilled: 0xc2410c,
-    startBeacon: 0x0369a1,
-    homeBeacon: 0x15803d,
+    isDark: false,
+    bg: 0xedeae2,
+    ground: 0xf1efe9,
+    trackShadow: 0x1c1917,
+    trackBase: 0x64748b,
+    trackFilled: 0xea580c,
+    startBeacon: 0x0284c7,
+    homeBeacon: 0x16a34a,
     riderBody: 0xf97316,
   };
+}
+
+function disposeMaterial(mat: Material | null | undefined): void {
+  if (!mat) return;
+  const anyMat = mat as Material & { map?: { dispose?: () => void; userData?: { sharedTile?: boolean } } };
+  if (anyMat.map && !anyMat.map.userData?.sharedTile) {
+    anyMat.map.dispose?.();
+  }
+  mat.dispose?.();
 }
 
 export function disposeObject3D(root: Object3D | null | undefined): void {
@@ -74,195 +79,257 @@ export function disposeObject3D(root: Object3D | null | undefined): void {
     }
     const mat = mesh.material;
     if (Array.isArray(mat)) {
-      mat.forEach((m: Material) => m?.dispose?.());
-    } else if (mat && typeof (mat as Material).dispose === 'function') {
-      (mat as Material).dispose();
+      mat.forEach((m) => disposeMaterial(m));
+    } else if (mat) {
+      disposeMaterial(mat as Material);
     }
   });
 }
 
-/** Builds ground plane, subtle street grid, and deterministic city blocks framing the route. */
-export function buildEnvironmentGrid(palette: ThreeScenePalette): Group {
-  const group = new Group();
-
-  const ground = new Mesh(
-    new PlaneGeometry(72, 72),
-    new MeshLambertMaterial({ color: palette.ground }),
+function createGroundShadowDisc(radius: number, opacity = 0.28): Mesh {
+  const disc = new Mesh(
+    new CircleGeometry(radius, 24),
+    new MeshBasicMaterial({ color: 0x090d16, transparent: true, opacity }),
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.02;
-  group.add(ground);
-
-  const grid = new GridHelper(64, 24, palette.gridMajor, palette.gridMinor);
-  grid.position.y = 0;
-  group.add(grid);
-
-  // Subtle low-poly city blocks along perimeter (outside core corridor)
-  const blockMat = new MeshLambertMaterial({
-    color: palette.block,
-    transparent: true,
-    opacity: 0.72,
-  });
-  const coords: Array<[number, number, number, number, number]> = [
-    [-16, -15, 2.8, 1.5, 2.4],
-    [-18, 4, 2.4, 2.1, 2.8],
-    [-15, 16, 3.0, 1.4, 2.2],
-    [16, -15, 2.6, 1.9, 2.6],
-    [18, 2, 2.8, 1.5, 3.0],
-    [15, 15, 2.5, 2.0, 2.5],
-    [-5, -18, 3.2, 1.6, 2.2],
-    [6, -18, 2.4, 1.3, 2.4],
-    [-6, 18, 2.8, 1.5, 2.3],
-    [7, 18, 2.6, 1.8, 2.6],
-  ];
-  for (const [bx, bz, w, h, d] of coords) {
-    const b = new Mesh(new BoxGeometry(w, h, d), blockMat);
-    b.position.set(bx, h / 2, bz);
-    group.add(b);
-  }
-
-  return group;
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.03;
+  return disc;
 }
 
-/** Builds Start beacon pillar + pulsing base ring. */
-export function buildStartBeacon(palette: ThreeScenePalette): {
-  group: Group;
-  pulseRing: Mesh;
-} {
+/** Builds 3D Rider Start / Kitchen Storefront monument + pulsing origin ring. */
+export function buildStartBeacon(palette: ThreeScenePalette): { group: Group; pulseRing: Mesh } {
   const group = new Group();
+  group.add(createGroundShadowDisc(0.95, 0.3));
 
-  const pad = new Mesh(
-    new CylinderGeometry(0.65, 0.75, 0.14, 20),
-    new MeshStandardMaterial({ color: palette.startBeacon, roughness: 0.4 }),
-  );
-  pad.position.y = 0.07;
+  const pad = new Mesh(new CylinderGeometry(0.68, 0.78, 0.14, 24), new MeshStandardMaterial({ color: palette.startBeacon, roughness: 0.35 }));
+  pad.position.y = 0.08;
   group.add(pad);
 
-  const mast = new Mesh(
-    new CylinderGeometry(0.14, 0.18, 1.35, 14),
-    new MeshStandardMaterial({ color: palette.startBeacon, roughness: 0.35 }),
-  );
-  mast.position.y = 0.75;
-  group.add(mast);
+  const kiosk = new Mesh(new BoxGeometry(0.76, 0.62, 0.66), new MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 }));
+  kiosk.position.y = 0.45;
+  group.add(kiosk);
 
-  const cap = new Mesh(
-    new SphereGeometry(0.28, 16, 16),
-    new MeshBasicMaterial({ color: palette.startBeacon }),
-  );
-  cap.position.y = 1.5;
-  group.add(cap);
+  const glass = new Mesh(new BoxGeometry(0.5, 0.26, 0.7), new MeshBasicMaterial({ color: 0xfef08a }));
+  glass.position.y = 0.44;
+  group.add(glass);
+
+  const awning = new Mesh(new BoxGeometry(0.9, 0.14, 0.82), new MeshStandardMaterial({ color: palette.startBeacon, roughness: 0.3 }));
+  awning.position.set(0, 0.8, 0.04);
+  group.add(awning);
+
+  const spire = new Mesh(new CylinderGeometry(0.06, 0.08, 0.55, 12), new MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
+  spire.position.y = 1.1;
+  group.add(spire);
+
+  const orb = new Mesh(new SphereGeometry(0.19, 16, 16), new MeshBasicMaterial({ color: palette.startBeacon }));
+  orb.position.y = 1.44;
+  group.add(orb);
 
   const pulseRing = new Mesh(
-    new RingGeometry(0.8, 1.05, 28),
-    new MeshBasicMaterial({
-      color: palette.startBeacon,
-      transparent: true,
-      opacity: 0.55,
-      side: DoubleSide,
-    }),
+    new RingGeometry(0.84, 1.12, 32),
+    new MeshBasicMaterial({ color: palette.startBeacon, transparent: true, opacity: 0.6, side: DoubleSide }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
-  pulseRing.position.y = 0.03;
+  pulseRing.position.y = 0.04;
   group.add(pulseRing);
 
   return { group, pulseRing };
 }
 
-/** Builds Destination Home pin (minimalist low-poly house + landing ring). */
-export function buildHomeBeacon(palette: ThreeScenePalette): {
-  group: Group;
-  pulseRing: Mesh;
-} {
+/** Builds 3D Customer Home symbol (pitched-roof house + floating 3D pin + emerald arrival ring). */
+export function buildHomeBeacon(palette: ThreeScenePalette): { group: Group; pulseRing: Mesh; floatingPin: Group } {
   const group = new Group();
+  group.add(createGroundShadowDisc(1.05, 0.32));
 
-  const base = new Mesh(
-    new BoxGeometry(1.05, 0.75, 1.05),
-    new MeshStandardMaterial({ color: 0xfafaf9, roughness: 0.55 }),
-  );
-  base.position.y = 0.38;
-  group.add(base);
+  const pad = new Mesh(new CylinderGeometry(0.76, 0.86, 0.12, 24), new MeshStandardMaterial({ color: palette.homeBeacon, roughness: 0.38 }));
+  pad.position.y = 0.07;
+  group.add(pad);
 
-  const roof = new Mesh(
-    new CylinderGeometry(0.1, 0.88, 0.68, 4),
-    new MeshStandardMaterial({ color: palette.homeBeacon, roughness: 0.4 }),
-  );
+  const walls = new Mesh(new BoxGeometry(0.92, 0.68, 0.86), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+  walls.position.y = 0.46;
+  group.add(walls);
+
+  const door = new Mesh(new BoxGeometry(0.22, 0.38, 0.9), new MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+  door.position.set(-0.14, 0.32, 0);
+  group.add(door);
+
+  const windowGlow = new Mesh(new BoxGeometry(0.24, 0.22, 0.9), new MeshBasicMaterial({ color: 0xfef08a }));
+  windowGlow.position.set(0.22, 0.48, 0);
+  group.add(windowGlow);
+
+  const roof = new Mesh(new CylinderGeometry(0.08, 0.82, 0.58, 4), new MeshStandardMaterial({ color: palette.homeBeacon, roughness: 0.35 }));
   roof.rotation.y = Math.PI / 4;
-  roof.position.y = 1.08;
+  roof.position.y = 1.06;
   group.add(roof);
 
+  // Floating 3D teardrop location pin above home roof
+  const floatingPin = new Group();
+  const pinHead = new Mesh(
+    new SphereGeometry(0.24, 16, 16),
+    new MeshStandardMaterial({
+      color: palette.homeBeacon,
+      emissive: palette.homeBeacon,
+      emissiveIntensity: 0.25,
+      roughness: 0.25,
+    }),
+  );
+  pinHead.position.y = 0.34;
+  floatingPin.add(pinHead);
+
+  const pinTip = new Mesh(
+    new ConeGeometry(0.18, 0.32, 16),
+    new MeshStandardMaterial({ color: palette.homeBeacon, roughness: 0.3 }),
+  );
+  pinTip.rotation.x = Math.PI;
+  pinTip.position.y = 0.12;
+  floatingPin.add(pinTip);
+
+  const pinCenter = new Mesh(
+    new SphereGeometry(0.1, 12, 12),
+    new MeshBasicMaterial({ color: 0xffffff }),
+  );
+  pinCenter.position.set(0, 0.34, 0.17);
+  floatingPin.add(pinCenter);
+
+  floatingPin.position.y = 1.42;
+  group.add(floatingPin);
+
   const pulseRing = new Mesh(
-    new RingGeometry(0.9, 1.2, 32),
+    new RingGeometry(0.92, 1.24, 32),
     new MeshBasicMaterial({
       color: palette.homeBeacon,
+      transparent: true,
+      opacity: 0.68,
+      side: DoubleSide,
+    }),
+  );
+  pulseRing.rotation.x = -Math.PI / 2;
+  pulseRing.position.y = 0.04;
+  group.add(pulseRing);
+
+  return { group, pulseRing, floatingPin };
+}
+
+/** Builds detailed 3D delivery motorbike/scooter with rider, insulated food box, headlamp cone & radar halo. */
+export function buildCourierVehicle(palette: ThreeScenePalette): {
+  group: Group;
+  radarRing: Mesh;
+} {
+  const group = new Group();
+  group.add(createGroundShadowDisc(0.88, 0.36));
+
+  const tireMat = new MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
+  const rimMat = new MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 });
+
+  for (const zPos of [0.48, -0.46]) {
+    const tire = new Mesh(new CylinderGeometry(0.25, 0.25, 0.15, 16), tireMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(0, 0.26, zPos);
+    group.add(tire);
+
+    const rim = new Mesh(new CylinderGeometry(0.12, 0.12, 0.17, 12), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    rim.position.set(0, 0.26, zPos);
+    group.add(rim);
+  }
+
+  // Scooter main chassis + front apron shield
+  const bodyMat = new MeshStandardMaterial({ color: palette.riderBody, roughness: 0.28 });
+  const chassis = new Mesh(new BoxGeometry(0.4, 0.26, 0.96), bodyMat);
+  chassis.position.set(0, 0.44, -0.02);
+  group.add(chassis);
+
+  const frontShield = new Mesh(new BoxGeometry(0.38, 0.52, 0.18), bodyMat);
+  frontShield.rotation.x = -0.24;
+  frontShield.position.set(0, 0.64, 0.36);
+  group.add(frontShield);
+
+  const handlebar = new Mesh(
+    new CylinderGeometry(0.035, 0.035, 0.66, 10),
+    new MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }),
+  );
+  handlebar.rotation.z = Math.PI / 2;
+  handlebar.position.set(0, 0.88, 0.3);
+  group.add(handlebar);
+
+  // Rider torso + white safety helmet + dark visor
+  const riderTorso = new Mesh(
+    new CylinderGeometry(0.16, 0.19, 0.44, 12),
+    new MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 }),
+  );
+  riderTorso.rotation.x = 0.18;
+  riderTorso.position.set(0, 0.78, 0.04);
+  group.add(riderTorso);
+
+  const helmet = new Mesh(
+    new SphereGeometry(0.19, 16, 16),
+    new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }),
+  );
+  helmet.position.set(0, 1.1, 0.1);
+  group.add(helmet);
+
+  const visor = new Mesh(
+    new BoxGeometry(0.24, 0.1, 0.18),
+    new MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }),
+  );
+  visor.position.set(0, 1.1, 0.21);
+  group.add(visor);
+
+  // Signature insulated orange delivery box + contrasting top lid
+  const foodBox = new Mesh(
+    new BoxGeometry(0.54, 0.44, 0.48),
+    new MeshStandardMaterial({
+      color: 0xea580c,
+      emissive: 0xc2410c,
+      emissiveIntensity: 0.2,
+      roughness: 0.3,
+    }),
+  );
+  foodBox.position.set(0, 0.78, -0.34);
+  group.add(foodBox);
+
+  const boxLid = new Mesh(
+    new BoxGeometry(0.56, 0.08, 0.5),
+    new MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 }),
+  );
+  boxLid.position.set(0, 1.02, -0.34);
+  group.add(boxLid);
+
+  // Front headlamp + forward street light beam cone
+  const headlamp = new Mesh(
+    new SphereGeometry(0.1, 12, 12),
+    new MeshBasicMaterial({ color: 0xfef08a }),
+  );
+  headlamp.position.set(0, 0.72, 0.47);
+  group.add(headlamp);
+
+  const beamCone = new Mesh(
+    new ConeGeometry(0.42, 1.45, 16, 1, true),
+    new MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.2,
+      side: DoubleSide,
+    }),
+  );
+  beamCone.rotation.x = -Math.PI / 2;
+  beamCone.position.set(0, 0.14, 1.18);
+  group.add(beamCone);
+
+  const radarRing = new Mesh(
+    new RingGeometry(0.68, 0.96, 32),
+    new MeshBasicMaterial({
+      color: palette.trackFilled,
       transparent: true,
       opacity: 0.65,
       side: DoubleSide,
     }),
   );
-  pulseRing.rotation.x = -Math.PI / 2;
-  pulseRing.position.y = 0.03;
-  group.add(pulseRing);
+  radarRing.rotation.x = -Math.PI / 2;
+  radarRing.position.y = 0.045;
+  group.add(radarRing);
 
-  return { group, pulseRing };
-}
-
-/** Builds low-poly animated delivery scooter facing +Z. */
-export function buildCourierVehicle(palette: ThreeScenePalette): Group {
-  const group = new Group();
-
-  const wheelMat = new MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
-  const frontWheel = new Mesh(new CylinderGeometry(0.24, 0.24, 0.14, 14), wheelMat);
-  frontWheel.rotation.z = Math.PI / 2;
-  frontWheel.position.set(0, 0.24, 0.44);
-  group.add(frontWheel);
-
-  const rearWheel = new Mesh(new CylinderGeometry(0.24, 0.24, 0.14, 14), wheelMat);
-  rearWheel.rotation.z = Math.PI / 2;
-  rearWheel.position.set(0, 0.24, -0.42);
-  group.add(rearWheel);
-
-  const chassis = new Mesh(
-    new BoxGeometry(0.42, 0.32, 0.96),
-    new MeshStandardMaterial({ color: palette.riderBody, roughness: 0.35 }),
-  );
-  chassis.position.set(0, 0.46, 0);
-  group.add(chassis);
-
-  const deliveryBox = new Mesh(
-    new BoxGeometry(0.48, 0.38, 0.44),
-    new MeshStandardMaterial({ color: palette.trackFilled, roughness: 0.3 }),
-  );
-  deliveryBox.position.set(0, 0.76, -0.26);
-  group.add(deliveryBox);
-
-  const riderHead = new Mesh(
-    new SphereGeometry(0.18, 14, 14),
-    new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }),
-  );
-  riderHead.position.set(0, 1.02, 0.14);
-  group.add(riderHead);
-
-  const headlamp = new Mesh(
-    new SphereGeometry(0.1, 10, 10),
-    new MeshBasicMaterial({ color: 0xfef08a }),
-  );
-  headlamp.position.set(0, 0.56, 0.54);
-  group.add(headlamp);
-
-  const halo = new Mesh(
-    new RingGeometry(0.62, 0.85, 28),
-    new MeshBasicMaterial({
-      color: palette.trackFilled,
-      transparent: true,
-      opacity: 0.48,
-      side: DoubleSide,
-    }),
-  );
-  halo.rotation.x = -Math.PI / 2;
-  halo.position.y = 0.04;
-  group.add(halo);
-
-  return group;
+  return { group, radarRing };
 }
 
 /** Creates a 3D curved TubeGeometry mesh from ordered XZ coordinates. */
@@ -275,7 +342,6 @@ export function buildRouteTubeMesh(
 ): Mesh | null {
   if (pointsXZ.length < 2) return null;
   const vecs = pointsXZ.map((p) => new Vector3(p.x, yOffset, p.z));
-  // Guard identical consecutive vertices so CatmullRomCurve3 never generates NaN tangents
   const deduped: Vector3[] = [vecs[0]];
   for (let i = 1; i < vecs.length; i++) {
     if (vecs[i].distanceTo(deduped[deduped.length - 1]) > 0.02) {
@@ -287,16 +353,16 @@ export function buildRouteTubeMesh(
   }
 
   const curve = new CatmullRomCurve3(deduped);
-  const segs = Math.max(12, deduped.length * 3);
-  const geo = new TubeGeometry(curve, segs, radius, 8, false);
+  const segs = Math.max(14, deduped.length * 3);
+  const geo = new TubeGeometry(curve, segs, radius, 10, false);
   const mat =
     opacity < 1
       ? new MeshBasicMaterial({ color, transparent: true, opacity })
       : new MeshStandardMaterial({
           color,
           emissive: color,
-          emissiveIntensity: 0.32,
-          roughness: 0.25,
+          emissiveIntensity: 0.36,
+          roughness: 0.22,
         });
   return new Mesh(geo, mat);
 }

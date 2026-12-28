@@ -19,6 +19,17 @@ export interface LiveTrackingMetrics {
   hasLiveGps: boolean;
 }
 
+export interface StreetWorldProjection {
+  zoom: number;
+  centerTileX: number;
+  centerTileY: number;
+  tileWorldSize: number;
+  minTileX: number;
+  maxTileX: number;
+  minTileY: number;
+  maxTileY: number;
+}
+
 /**
  * Tangent-plane projection of (current - start) onto (end - start), clamped to [0, 1].
  * Ensures progress fills monotonically from Rider Start to Customer Home even on street detours.
@@ -84,10 +95,6 @@ export function computeLiveTrackingMetrics(input: {
   };
 }
 
-/**
- * Generates a gentle curved fallback path when OSRM street geometry is unavailable,
- * or returns the fetched road waypoints unchanged.
- */
 export function buildSmoothRouteWaypoints(
   start: LatLng,
   end: LatLng,
@@ -101,7 +108,6 @@ export function buildSmoothRouteWaypoints(
   const dLat = end.lat - start.lat;
   const dLng = end.lng - start.lng;
   const segLen = Math.hypot(dLat, dLng);
-  // Subtle perpendicular curve offset proportional to route length
   const curveAmp = Math.min(0.0025, segLen * 0.14);
   const perpLat = segLen > 1e-6 ? (-dLng / segLen) * curveAmp : 0;
   const perpLng = segLen > 1e-6 ? (dLat / segLen) * curveAmp : 0;
@@ -182,7 +188,7 @@ export function splitRouteAtProgress(
   return { riderPoint: last, completedPath: [...waypoints], remainingPath: [last] };
 }
 
-/** Projects (lat, lng) into scaled Three.js world XZ coordinates (East = +X, North = -Z). */
+/** Projects (lat, lng) into equirectangular Three.js world XZ coordinates (East = +X, North = -Z). */
 export function latLngToWorldXZ(
   point: LatLng,
   origin: LatLng,
@@ -195,6 +201,101 @@ export function latLngToWorldXZ(
     x: kmEast * worldScalePerKm,
     z: -kmNorth * worldScalePerKm,
   };
+}
+
+/** Continuous Web Mercator slippy-tile X coordinate at zoom `z`. */
+export function lngToTileX(lng: number, zoom: number): number {
+  return ((lng + 180) / 360) * Math.pow(2, zoom);
+}
+
+/** Continuous Web Mercator slippy-tile Y coordinate at zoom `z` (+Y points South). */
+export function latToTileY(lat: number, zoom: number): number {
+  const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+  const rad = (clampedLat * Math.PI) / 180;
+  return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, zoom);
+}
+
+export function chooseStreetTileZoom(start: LatLng, end: LatLng): number {
+  const distKm = calculateHaversineDistanceKm(start.lat, start.lng, end.lat, end.lng);
+  if (distKm < 1.1) return 16;
+  if (distKm < 2.5) return 15;
+  if (distKm < 5.5) return 14;
+  if (distKm < 11.5) return 13;
+  return 12;
+}
+
+/**
+ * Builds a Web Mercator tile-aligned 3D world projection so OpenStreetMap PNG tiles
+ * and OSRM road coordinates align 1:1 on the Three.js ground plane.
+ */
+export function createStreetWorldProjection(
+  start: LatLng,
+  end: LatLng,
+  extraPoints?: Array<[number, number]> | null,
+): StreetWorldProjection {
+  const zoom = chooseStreetTileZoom(start, end);
+  let minX = Math.min(lngToTileX(start.lng, zoom), lngToTileX(end.lng, zoom));
+  let maxX = Math.max(lngToTileX(start.lng, zoom), lngToTileX(end.lng, zoom));
+  let minY = Math.min(latToTileY(start.lat, zoom), latToTileY(end.lat, zoom));
+  let maxY = Math.max(latToTileY(start.lat, zoom), latToTileY(end.lat, zoom));
+
+  if (extraPoints && extraPoints.length > 0) {
+    const stride = Math.max(1, Math.floor(extraPoints.length / 16));
+    for (let i = 0; i < extraPoints.length; i += stride) {
+      const [lat, lng] = extraPoints[i];
+      const tx = lngToTileX(lng, zoom);
+      const ty = latToTileY(lat, zoom);
+      if (tx < minX) minX = tx;
+      if (tx > maxX) maxX = tx;
+      if (ty < minY) minY = ty;
+      if (ty > maxY) maxY = ty;
+    }
+  }
+
+  const centerTileX = (minX + maxX) / 2;
+  const centerTileY = (minY + maxY) / 2;
+  const spanTiles = Math.max(0.4, Math.hypot(maxX - minX, maxY - minY));
+  const tileWorldSize = Math.max(4.8, Math.min(18, 13.5 / spanTiles));
+
+  const cIx = Math.floor(centerTileX);
+  const cIy = Math.floor(centerTileY);
+  const maxIdx = Math.pow(2, zoom) - 1;
+  const rawMinX = Math.max(cIx - 2, Math.floor(minX) - 1);
+  const rawMaxX = Math.min(cIx + 2, Math.floor(maxX) + 1);
+  const rawMinY = Math.max(cIy - 2, Math.floor(minY) - 1);
+  const rawMaxY = Math.min(cIy + 2, Math.floor(maxY) + 1);
+
+  return {
+    zoom,
+    centerTileX,
+    centerTileY,
+    tileWorldSize,
+    minTileX: Math.max(0, Math.min(rawMinX, cIx - 1)),
+    maxTileX: Math.min(maxIdx, Math.max(rawMaxX, cIx + 1)),
+    minTileY: Math.max(0, Math.min(rawMinY, cIy - 1)),
+    maxTileY: Math.min(maxIdx, Math.max(rawMaxY, cIy + 1)),
+  };
+}
+
+export function projectLatLngToStreetWorld(
+  point: LatLng,
+  proj: StreetWorldProjection,
+): { x: number; z: number } {
+  return {
+    x: (lngToTileX(point.lng, proj.zoom) - proj.centerTileX) * proj.tileWorldSize,
+    z: (latToTileY(point.lat, proj.zoom) - proj.centerTileY) * proj.tileWorldSize,
+  };
+}
+
+/** Compass bearing in degrees [0, 360) clockwise from North (0 = N, 90 = E). */
+export function computeBearingDegrees(from: LatLng, to: LatLng): number {
+  const lat1 = (from.lat * Math.PI) / 180;
+  const lat2 = (to.lat * Math.PI) / 180;
+  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  if (Math.abs(x) < 1e-9 && Math.abs(y) < 1e-9) return 0;
+  return (((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
 }
 
 const roadRouteCache = new Map<string, [number, number][]>();

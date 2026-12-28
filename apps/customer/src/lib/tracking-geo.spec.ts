@@ -2,11 +2,17 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { OrderStatus } from '@fastfood/shared-types';
 import {
   buildSmoothRouteWaypoints,
+  chooseStreetTileZoom,
+  computeBearingDegrees,
   computeLiveTrackingMetrics,
   computeRouteProgressRatio,
+  createStreetWorldProjection,
   fetchRoadRouteCoords,
   formatRemainingDistanceLabel,
   latLngToWorldXZ,
+  latToTileY,
+  lngToTileX,
+  projectLatLngToStreetWorld,
   splitRouteAtProgress,
 } from './tracking-geo';
 
@@ -25,15 +31,12 @@ describe('tracking-geo helpers', () => {
     const mid = { lat: 31.73, lng: 72.9889 };
     expect(computeRouteProgressRatio(start, end, mid)).toBeCloseTo(0.5, 1);
 
-    // Overshoot past home clamps to 1
     const pastHome = { lat: 31.76, lng: 73.02 };
     expect(computeRouteProgressRatio(start, end, pastHome)).toBe(1);
 
-    // Opposite direction behind start clamps to 0
     const behindStart = { lat: 31.7, lng: 72.95 };
     expect(computeRouteProgressRatio(start, end, behindStart)).toBe(0);
 
-    // Delivered status forces 1 regardless of GPS position
     expect(computeRouteProgressRatio(start, end, start, OrderStatus.DELIVERED)).toBe(1);
   });
 
@@ -76,16 +79,34 @@ describe('tracking-geo helpers', () => {
     expect(atEnd.remainingPath).toHaveLength(1);
   });
 
-  it('projects lat/lng into Three.js East (+X) / North (-Z) world coordinates', () => {
+  it('aligns Web Mercator slippy tiles 1:1 with Three.js street world coordinates and compass bearing', () => {
     const origin = { lat: 31.72, lng: 72.9789 };
     const northEast = { lat: 31.73, lng: 72.9889 };
     const originXZ = latLngToWorldXZ(origin, origin, 10);
     const neXZ = latLngToWorldXZ(northEast, origin, 10);
-
     expect(originXZ.x).toBe(0);
-    expect(Math.abs(originXZ.z)).toBe(0);
     expect(neXZ.x).toBeGreaterThan(0);
     expect(neXZ.z).toBeLessThan(0);
+
+    const proj = createStreetWorldProjection(start, end);
+    expect(proj.zoom).toBe(chooseStreetTileZoom(start, end));
+    expect(proj.maxTileX - proj.minTileX).toBeGreaterThanOrEqual(2);
+    expect(proj.maxTileY - proj.minTileY).toBeGreaterThanOrEqual(2);
+
+    const sWorld = projectLatLngToStreetWorld(start, proj);
+    const eWorld = projectLatLngToStreetWorld(end, proj);
+    // End is North-East of Start => +X (East), -Z (North)
+    expect(eWorld.x).toBeGreaterThan(sWorld.x);
+    expect(eWorld.z).toBeLessThan(sWorld.z);
+
+    // Exact tile center consistency check
+    expect(lngToTileX(0, 2)).toBeCloseTo(2, 6);
+    expect(latToTileY(0, 2)).toBeCloseTo(2, 6);
+
+    // Compass bearing checks (0 = N, 90 = E, 180 = S, 270 = W)
+    expect(computeBearingDegrees({ lat: 31.72, lng: 72.98 }, { lat: 31.73, lng: 72.98 })).toBeCloseTo(0, 1);
+    expect(computeBearingDegrees({ lat: 31.72, lng: 72.98 }, { lat: 31.72, lng: 72.99 })).toBeCloseTo(90, 1);
+    expect(computeBearingDegrees({ lat: 31.73, lng: 72.98 }, { lat: 31.72, lng: 72.98 })).toBeCloseTo(180, 1);
   });
 
   it('fetches and caches OSRM coordinates and returns null safely on HTTP errors', async () => {
@@ -114,7 +135,6 @@ describe('tracking-geo helpers', () => {
       [31.74, 72.9989],
     ]);
 
-    // Second call hits in-memory cache without re-fetching
     const cached = await fetchRoadRouteCoords({ lat: 31.721, lng: 72.979 }, { lat: 31.741, lng: 72.999 });
     expect(cached).toEqual(coords);
     expect(mockFetch).toHaveBeenCalledTimes(1);

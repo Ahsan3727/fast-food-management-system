@@ -3,6 +3,8 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
+  FogExp2,
+  Group,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -13,19 +15,21 @@ import {
 } from 'three';
 import {
   buildSmoothRouteWaypoints,
-  latLngToWorldXZ,
+  createStreetWorldProjection,
+  projectLatLngToStreetWorld,
   splitRouteAtProgress,
   type LatLng,
 } from '@/lib/tracking-geo';
 import {
   buildCourierVehicle,
-  buildEnvironmentGrid,
   buildHomeBeacon,
   buildRouteTubeMesh,
   buildStartBeacon,
   disposeObject3D,
   getThreeThemePalette,
 } from './TrackThreeSceneHelpers';
+import { buildStreetTileGround } from './TrackThreeStreetTiles';
+import { TrackThreeStreetOverlay, type PinScreenPos } from './TrackThreeStreetOverlay';
 
 interface TrackThreeMapCanvasProps {
   start: LatLng;
@@ -33,14 +37,9 @@ interface TrackThreeMapCanvasProps {
   riderPos: LatLng | null;
   roadCoords: [number, number][] | null;
   progressRatio: number;
+  distanceLabel: string;
   startLabel?: string;
   onWebglUnavailable: () => void;
-}
-
-interface PinScreenPos {
-  x: number;
-  y: number;
-  visible: boolean;
 }
 
 export function TrackThreeMapCanvas({
@@ -49,16 +48,29 @@ export function TrackThreeMapCanvas({
   riderPos,
   roadCoords,
   progressRatio,
+  distanceLabel,
   startLabel = 'Rider Start',
   onWebglUnavailable,
 }: TrackThreeMapCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const targetRatioRef = useRef(progressRatio);
   const routeWaypointsRef = useRef<[number, number][]>([]);
-  const latestRiderRef = useRef<LatLng | null>(riderPos);
-  const orbitRef = useRef({ yaw: 0.35, zoom: 1, dragging: false, lastX: 0 });
-  const cameraResetRef = useRef<() => void>(() => {});
+  const followRiderRef = useRef(false);
+  const topViewRef = useRef(false);
+  const orbitRef = useRef({
+    yaw: 0.12,
+    targetYaw: 0.12,
+    pitch: 0.8,
+    targetPitch: 0.8,
+    zoom: 1,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+  });
 
+  const [followRider, setFollowRider] = useState(false);
+  const [isTopView, setIsTopView] = useState(false);
+  const [themeVersion, setThemeVersion] = useState(0);
   const [pins, setPins] = useState<{
     start: PinScreenPos;
     home: PinScreenPos;
@@ -74,12 +86,22 @@ export function TrackThreeMapCanvas({
   }, [progressRatio]);
 
   useEffect(() => {
-    latestRiderRef.current = riderPos;
-  }, [riderPos]);
+    followRiderRef.current = followRider;
+  }, [followRider]);
 
   useEffect(() => {
-    routeWaypointsRef.current = buildSmoothRouteWaypoints(start, end, roadCoords, 32);
-  }, [start, end, roadCoords]);
+    topViewRef.current = isTopView;
+    orbitRef.current.targetPitch = isTopView ? 1.45 : 0.8;
+    if (isTopView) orbitRef.current.targetYaw = 0;
+    else if (Math.abs(orbitRef.current.targetYaw) < 0.02) orbitRef.current.targetYaw = 0.12;
+  }, [isTopView]);
+
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const obs = new MutationObserver(() => setThemeVersion((v) => v + 1));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -99,7 +121,7 @@ export function TrackThreeMapCanvas({
 
     const palette = getThreeThemePalette();
     const width = Math.max(280, host.clientWidth || 360);
-    const height = Math.max(220, host.clientHeight || 280);
+    const height = Math.max(240, host.clientHeight || 285);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
@@ -110,52 +132,50 @@ export function TrackThreeMapCanvas({
 
     const scene = new Scene();
     scene.background = new Color(palette.bg);
+    scene.fog = new FogExp2(palette.bg, 0.011);
 
-    const camera = new PerspectiveCamera(42, width / height, 0.5, 160);
-    scene.add(new AmbientLight(0xffffff, 0.88));
-    const dirLight = new DirectionalLight(0xfff7ed, 0.95);
-    dirLight.position.set(14, 24, 14);
+    const camera = new PerspectiveCamera(40, width / height, 0.4, 180);
+    scene.add(new AmbientLight(0xffffff, 1.05));
+    const dirLight = new DirectionalLight(0xfffbeb, 1.05);
+    dirLight.position.set(12, 26, 16);
     scene.add(dirLight);
 
-    const envGrid = buildEnvironmentGrid(palette);
-    scene.add(envGrid);
+    const waypoints = buildSmoothRouteWaypoints(start, end, roadCoords, 36);
+    routeWaypointsRef.current = waypoints;
 
-    const origin: LatLng = {
-      lat: (start.lat + end.lat) / 2,
-      lng: (start.lng + end.lng) / 2,
-    };
-    const spanLatKm = Math.abs(end.lat - start.lat) * 110.574;
-    const spanLngKm = Math.abs(end.lng - start.lng) * Math.cos((origin.lat * Math.PI) / 180) * 111.32;
-    const routeSpanKm = Math.max(0.25, Math.hypot(spanLatKm, spanLngKm));
-    const worldScale = Math.max(2.2, Math.min(24, 17 / routeSpanKm));
+    const proj = createStreetWorldProjection(start, end, waypoints);
+    const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() ?? 4;
+    const streetTiles = buildStreetTileGround(proj, palette, maxAniso);
+    scene.add(streetTiles.group);
 
-    const startXZ = latLngToWorldXZ(start, origin, worldScale);
-    const endXZ = latLngToWorldXZ(end, origin, worldScale);
+    const startXZ = projectLatLngToStreetWorld(start, proj);
+    const endXZ = projectLatLngToStreetWorld(end, proj);
 
     const { group: startGroup, pulseRing: startRing } = buildStartBeacon(palette);
     startGroup.position.set(startXZ.x, 0, startXZ.z);
     scene.add(startGroup);
 
-    const { group: homeGroup, pulseRing: homeRing } = buildHomeBeacon(palette);
+    const { group: homeGroup, pulseRing: homeRing, floatingPin } = buildHomeBeacon(palette);
     homeGroup.position.set(endXZ.x, 0, endXZ.z);
     scene.add(homeGroup);
 
-    const courier = buildCourierVehicle(palette);
-    courier.position.set(startXZ.x, 0, startXZ.z);
+    const { group: courier, radarRing } = buildCourierVehicle(palette);
     scene.add(courier);
 
-    const pulseBead = new Mesh(
-      new SphereGeometry(0.18, 12, 12),
-      new MeshBasicMaterial({ color: 0xfef08a }),
+    const pulseGroup = new Group();
+    pulseGroup.add(new Mesh(new SphereGeometry(0.17, 12, 12), new MeshBasicMaterial({ color: 0xfef08a })));
+    pulseGroup.add(
+      new Mesh(
+        new SphereGeometry(0.28, 12, 12),
+        new MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.42 }),
+      ),
     );
-    pulseBead.position.set(startXZ.x, 0.18, startXZ.z);
-    scene.add(pulseBead);
+    scene.add(pulseGroup);
 
-    const waypoints = buildSmoothRouteWaypoints(start, end, roadCoords, 32);
-    routeWaypointsRef.current = waypoints;
-    const baseXZ = waypoints.map(([lat, lng]) => latLngToWorldXZ({ lat, lng }, origin, worldScale));
-
-    const baseTube = buildRouteTubeMesh(baseXZ, palette.trackBase, 0.65, 0.14, 0.08);
+    const baseXZ = waypoints.map(([lat, lng]) => projectLatLngToStreetWorld({ lat, lng }, proj));
+    const shadowTube = buildRouteTubeMesh(baseXZ, palette.trackShadow, 0.28, 0.27, 0.035);
+    if (shadowTube) scene.add(shadowTube);
+    const baseTube = buildRouteTubeMesh(baseXZ, palette.trackBase, 0.78, 0.14, 0.11);
     if (baseTube) scene.add(baseTube);
 
     let filledTube: Mesh | null = null;
@@ -164,7 +184,7 @@ export function TrackThreeMapCanvas({
     const rebuildFilledTube = (ratio: number) => {
       const split = splitRouteAtProgress(routeWaypointsRef.current, ratio);
       const completedXZ = split.completedPath.map(([lat, lng]) =>
-        latLngToWorldXZ({ lat, lng }, origin, worldScale),
+        projectLatLngToStreetWorld({ lat, lng }, proj),
       );
       if (filledTube) {
         scene.remove(filledTube);
@@ -172,7 +192,7 @@ export function TrackThreeMapCanvas({
         filledTube = null;
       }
       if (completedXZ.length >= 2 && ratio > 0.005) {
-        filledTube = buildRouteTubeMesh(completedXZ, palette.trackFilled, 1, 0.21, 0.13);
+        filledTube = buildRouteTubeMesh(completedXZ, palette.trackFilled, 1, 0.21, 0.16);
         if (filledTube) scene.add(filledTube);
       }
       return split;
@@ -180,118 +200,128 @@ export function TrackThreeMapCanvas({
 
     const initialSplit = rebuildFilledTube(targetRatioRef.current);
     let displayRatio = targetRatioRef.current;
-    let curXZ = latLngToWorldXZ(
+    let curXZ = projectLatLngToStreetWorld(
       { lat: initialSplit.riderPoint[0], lng: initialSplit.riderPoint[1] },
-      origin,
-      worldScale,
+      proj,
     );
+    let curBikeYaw = Math.atan2(endXZ.x - startXZ.x, endXZ.z - startXZ.z);
+    let camFocusX = 0;
+    let camFocusZ = 0;
     courier.position.set(curXZ.x, 0, curXZ.z);
-
-    cameraResetRef.current = () => {
-      orbitRef.current.yaw = 0.35;
-      orbitRef.current.zoom = 1;
-    };
+    courier.rotation.y = curBikeYaw;
 
     const reducedMotion =
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
     let frameId = 0;
-    let startTs = performance.now();
+    const startTs = performance.now();
     let frameCount = 0;
 
     const projectPin = (wx: number, wy: number, wz: number): PinScreenPos => {
       const v = new Vector3(wx, wy, wz).project(camera);
       const px = ((v.x + 1) / 2) * 100;
       const py = ((-v.y + 1) / 2) * 100;
-      const visible = v.z < 1 && px >= -8 && px <= 108 && py >= -8 && py <= 108;
+      const visible = v.z < 1 && px >= -6 && px <= 106 && py >= 6 && py <= 98;
       return { x: px, y: py, visible };
     };
 
     const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
       const elapsed = (now - startTs) / 1000;
+      const lerpFactor = reducedMotion ? 1 : 0.11;
 
-      // Smoothly ease progress & rider position between GPS updates
       const target = targetRatioRef.current;
       displayRatio += (target - displayRatio) * (reducedMotion ? 1 : 0.09);
-      if (Math.abs(displayRatio - lastBuiltRatio) >= 0.008 || (target >= 0.999 && lastBuiltRatio < 0.999)) {
+      if (Math.abs(displayRatio - lastBuiltRatio) >= 0.007 || (target >= 0.999 && lastBuiltRatio < 0.999)) {
         lastBuiltRatio = displayRatio;
         rebuildFilledTube(displayRatio);
       }
 
       const split = splitRouteAtProgress(routeWaypointsRef.current, displayRatio);
-      const riderTargetXZ = latestRiderRef.current && displayRatio > 0.01 && displayRatio < 0.99
-        ? latLngToWorldXZ(
-            { lat: split.riderPoint[0], lng: split.riderPoint[1] },
-            origin,
-            worldScale,
-          )
-        : latLngToWorldXZ(
-            { lat: split.riderPoint[0], lng: split.riderPoint[1] },
-            origin,
-            worldScale,
-          );
-
+      const riderTargetXZ = projectLatLngToStreetWorld(
+        { lat: split.riderPoint[0], lng: split.riderPoint[1] },
+        proj,
+      );
       const dx = riderTargetXZ.x - curXZ.x;
       const dz = riderTargetXZ.z - curXZ.z;
-      curXZ = {
-        x: curXZ.x + dx * (reducedMotion ? 1 : 0.12),
-        z: curXZ.z + dz * (reducedMotion ? 1 : 0.12),
-      };
+      curXZ = { x: curXZ.x + dx * lerpFactor, z: curXZ.z + dz * lerpFactor };
       courier.position.set(curXZ.x, 0, curXZ.z);
 
-      const lookDx = Math.abs(dx) + Math.abs(dz) > 0.01 ? dx : endXZ.x - curXZ.x;
-      const lookDz = Math.abs(dx) + Math.abs(dz) > 0.01 ? dz : endXZ.z - curXZ.z;
-      if (Math.abs(lookDx) + Math.abs(lookDz) > 0.001) {
-        courier.rotation.y = Math.atan2(lookDx, lookDz);
-      }
-
-      // Pulse beacon rings + traveling progress pulse dot along filled line
-      if (!reducedMotion) {
-        const sPulse = 1 + 0.35 * ((elapsed * 0.8) % 1);
-        startRing.scale.set(sPulse, sPulse, 1);
-        (startRing.material as MeshBasicMaterial).opacity = 0.55 * (1 - ((elapsed * 0.8) % 1));
-
-        const hPulse = 1 + 0.4 * ((elapsed * 0.9 + 0.4) % 1);
-        homeRing.scale.set(hPulse, hPulse, 1);
-        (homeRing.material as MeshBasicMaterial).opacity = 0.65 * (1 - ((elapsed * 0.9 + 0.4) % 1));
-
-        const flowRatio = displayRatio > 0.03 ? ((elapsed * 0.55) % 1) * displayRatio : 0;
-        const beadSplit = splitRouteAtProgress(routeWaypointsRef.current, flowRatio);
-        const beadXZ = latLngToWorldXZ(
-          { lat: beadSplit.riderPoint[0], lng: beadSplit.riderPoint[1] },
-          origin,
-          worldScale,
-        );
-        pulseBead.position.set(beadXZ.x, 0.2, beadXZ.z);
-        pulseBead.visible = displayRatio > 0.03;
-      } else {
-        pulseBead.visible = false;
-      }
-
-      const camRadius = 21.5 * orbitRef.current.zoom;
-      const camYaw = orbitRef.current.yaw;
-      camera.position.set(
-        Math.sin(camYaw) * camRadius * 0.72,
-        16.5 * orbitRef.current.zoom,
-        Math.cos(camYaw) * camRadius * 0.95,
+      // Compute forward road tangent ahead on the street for smooth realistic scooter steering
+      const aheadSplit = splitRouteAtProgress(routeWaypointsRef.current, Math.min(1, displayRatio + 0.03));
+      const aheadXZ = projectLatLngToStreetWorld(
+        { lat: aheadSplit.riderPoint[0], lng: aheadSplit.riderPoint[1] },
+        proj,
       );
-      camera.lookAt(0, 0.3, 0);
+      const lookDx = Math.abs(aheadXZ.x - curXZ.x) + Math.abs(aheadXZ.z - curXZ.z) > 0.02 ? aheadXZ.x - curXZ.x : endXZ.x - curXZ.x;
+      const lookDz = Math.abs(aheadXZ.x - curXZ.x) + Math.abs(aheadXZ.z - curXZ.z) > 0.02 ? aheadXZ.z - curXZ.z : endXZ.z - curXZ.z;
+      if (Math.abs(lookDx) + Math.abs(lookDz) > 0.001) {
+        const desiredYaw = Math.atan2(lookDx, lookDz);
+        const yawDiff = ((desiredYaw - curBikeYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        curBikeYaw += yawDiff * (reducedMotion ? 1 : 0.16);
+        courier.rotation.y = curBikeYaw;
+        courier.rotation.z = reducedMotion ? 0 : Math.max(-0.2, Math.min(0.2, -yawDiff * 0.4));
+      }
+
+      if (!reducedMotion) {
+        const t1 = (elapsed * 0.8) % 1;
+        startRing.scale.set(1 + 0.35 * t1, 1 + 0.35 * t1, 1);
+        (startRing.material as MeshBasicMaterial).opacity = 0.6 * (1 - t1);
+
+        const t2 = (elapsed * 0.85 + 0.35) % 1;
+        homeRing.scale.set(1 + 0.4 * t2, 1 + 0.4 * t2, 1);
+        (homeRing.material as MeshBasicMaterial).opacity = 0.68 * (1 - t2);
+        floatingPin.position.y = 1.42 + Math.sin(elapsed * 2.8) * 0.1;
+
+        const t3 = (elapsed * 1.15) % 1;
+        radarRing.scale.set(1 + 0.45 * t3, 1 + 0.45 * t3, 1);
+        (radarRing.material as MeshBasicMaterial).opacity = 0.65 * (1 - t3);
+
+        const flowRatio = displayRatio > 0.025 ? ((elapsed * 0.52) % 1) * displayRatio : 0;
+        const beadSplit = splitRouteAtProgress(routeWaypointsRef.current, flowRatio);
+        const beadXZ = projectLatLngToStreetWorld(
+          { lat: beadSplit.riderPoint[0], lng: beadSplit.riderPoint[1] },
+          proj,
+        );
+        pulseGroup.position.set(beadXZ.x, 0.22, beadXZ.z);
+        pulseGroup.visible = displayRatio > 0.025;
+      } else {
+        pulseGroup.visible = false;
+      }
+
+      orbitRef.current.yaw += (orbitRef.current.targetYaw - orbitRef.current.yaw) * lerpFactor;
+      orbitRef.current.pitch += (orbitRef.current.targetPitch - orbitRef.current.pitch) * lerpFactor;
+
+      const wantFocusX = followRiderRef.current ? curXZ.x : 0;
+      const wantFocusZ = followRiderRef.current ? curXZ.z : 0;
+      camFocusX += (wantFocusX - camFocusX) * lerpFactor;
+      camFocusZ += (wantFocusZ - camFocusZ) * lerpFactor;
+
+      const baseDist = followRiderRef.current ? 14.5 : 22.5;
+      const camDist = baseDist * orbitRef.current.zoom;
+      const horiz = Math.cos(orbitRef.current.pitch) * camDist;
+      const camY = Math.sin(orbitRef.current.pitch) * camDist;
+
+      camera.position.set(
+        camFocusX + Math.sin(orbitRef.current.yaw) * horiz,
+        camY,
+        camFocusZ + Math.cos(orbitRef.current.yaw) * horiz,
+      );
+      camera.lookAt(camFocusX, 0.22, camFocusZ);
 
       renderer.render(scene, camera);
 
-      frameCount += 1;
-      if (frameCount % 6 === 0) {
+      if (frameCount % 5 === 0) {
         setPins({
-          start: projectPin(startXZ.x, 1.85, startXZ.z),
-          home: projectPin(endXZ.x, 1.75, endXZ.z),
-          rider: projectPin(curXZ.x, 1.5, curXZ.z),
+          start: projectPin(startXZ.x, 1.75, startXZ.z),
+          home: projectPin(endXZ.x, 1.98, endXZ.z),
+          rider: projectPin(curXZ.x, 1.55, curXZ.z),
         });
       }
+      frameCount += 1;
     };
 
-    startTs = performance.now();
     frameId = requestAnimationFrame(animate);
 
     const resizeObserver =
@@ -308,25 +338,31 @@ export function TrackThreeMapCanvas({
 
     return () => {
       cancelAnimationFrame(frameId);
+      streetTiles.cancelPending();
       resizeObserver?.disconnect();
       disposeObject3D(scene);
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [start.lat, start.lng, end.lat, end.lng, roadCoords, onWebglUnavailable]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [start.lat, start.lng, end.lat, end.lng, roadCoords, themeVersion, onWebglUnavailable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div
+      data-testid="three-unified-street-map"
       style={{ position: 'relative', width: '100%', height: '100%', touchAction: 'none', userSelect: 'none' }}
       onPointerDown={(e) => {
         orbitRef.current.dragging = true;
         orbitRef.current.lastX = e.clientX;
+        orbitRef.current.lastY = e.clientY;
       }}
       onPointerMove={(e) => {
         if (!orbitRef.current.dragging) return;
-        const deltaX = e.clientX - orbitRef.current.lastX;
+        const dx = e.clientX - orbitRef.current.lastX;
+        const dy = e.clientY - orbitRef.current.lastY;
         orbitRef.current.lastX = e.clientX;
-        orbitRef.current.yaw = Math.max(-1.4, Math.min(1.4, orbitRef.current.yaw - deltaX * 0.008));
+        orbitRef.current.lastY = e.clientY;
+        orbitRef.current.targetYaw = Math.max(-1.6, Math.min(1.6, orbitRef.current.targetYaw - dx * 0.008));
+        orbitRef.current.targetPitch = Math.max(0.56, Math.min(1.48, orbitRef.current.targetPitch + dy * 0.006));
       }}
       onPointerUp={() => {
         orbitRef.current.dragging = false;
@@ -335,63 +371,27 @@ export function TrackThreeMapCanvas({
         orbitRef.current.dragging = false;
       }}
       onWheel={(e) => {
-        orbitRef.current.zoom = Math.max(0.65, Math.min(1.6, orbitRef.current.zoom + e.deltaY * 0.0008));
+        orbitRef.current.zoom = Math.max(0.58, Math.min(1.55, orbitRef.current.zoom + e.deltaY * 0.0008));
       }}
     >
       <div ref={hostRef} style={{ width: '100%', height: '100%' }} />
 
-      {([
-        { key: 'start', pos: pins.start, text: startLabel, bg: 'var(--bg-surface)', fg: 'var(--info)', bd: '1px solid var(--info)', sh: 'var(--shadow-1)' },
-        { key: 'home', pos: pins.home, text: 'Customer Home', bg: 'var(--success-bg)', fg: 'var(--success)', bd: '1px solid var(--success)', sh: 'var(--shadow-1)' },
-        { key: 'rider', pos: pins.rider, text: 'Rider', bg: 'var(--action-bg)', fg: 'var(--action-fg)', bd: 'none', sh: 'var(--shadow-2)' },
-      ] as const).map(
-        (pin) =>
-          pin.pos.visible && (
-            <div
-              key={pin.key}
-              style={{
-                position: 'absolute',
-                left: `${pin.pos.x}%`,
-                top: `${pin.pos.y}%`,
-                transform: 'translate(-50%, -100%)',
-                pointerEvents: 'none',
-                background: pin.bg,
-                color: pin.fg,
-                border: pin.bd,
-                padding: '2px 8px',
-                borderRadius: 999,
-                fontSize: 10,
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                boxShadow: pin.sh,
-              }}
-            >
-              {pin.text}
-            </div>
-          ),
-      )}
-
-      <button
-        type="button"
-        onClick={() => cameraResetRef.current()}
-        style={{
-          position: 'absolute',
-          right: 10,
-          bottom: 10,
-          zIndex: 5,
-          background: 'var(--bg-surface)',
-          color: 'var(--text)',
-          border: '1px solid var(--border)',
-          borderRadius: 999,
-          padding: '4px 10px',
-          fontSize: 11,
-          fontWeight: 700,
-          cursor: 'pointer',
-          boxShadow: 'var(--shadow-1)',
+      <TrackThreeStreetOverlay
+        pins={pins}
+        startLabel={startLabel}
+        hasRiderPos={Boolean(riderPos)}
+        distanceLabel={distanceLabel}
+        followRider={followRider}
+        isTopView={isTopView}
+        onToggleFollow={() => {
+          setFollowRider((f) => !f);
+          orbitRef.current.zoom = 1;
         }}
-      >
-        Recenter 3D
-      </button>
+        onToggleTopView={() => {
+          setIsTopView((v) => !v);
+          orbitRef.current.zoom = 1;
+        }}
+      />
     </div>
   );
 }

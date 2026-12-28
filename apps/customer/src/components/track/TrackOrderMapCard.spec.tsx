@@ -16,8 +16,16 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="leaflet-street-map">{children}</div>
   ),
-  Marker: ({ position, children }: { position: [number, number]; children?: React.ReactNode }) => (
-    <div data-testid="leaflet-marker" data-pos={position.join(',')}>
+  Marker: ({
+    position,
+    icon,
+    children,
+  }: {
+    position: [number, number];
+    icon?: { html?: string };
+    children?: React.ReactNode;
+  }) => (
+    <div data-testid="leaflet-marker" data-pos={position.join(',')} data-icon-html={icon?.html ?? ''}>
       {children}
     </div>
   ),
@@ -28,13 +36,20 @@ vi.mock('react-leaflet', () => ({
   }: {
     positions: [number, number][];
     pathOptions?: { color?: string; dashArray?: string };
-  }) => (
-    <div
-      data-testid={pathOptions?.dashArray ? 'polyline-remaining' : 'polyline-completed'}
-      data-color={pathOptions?.color ?? ''}
-      data-count={positions.length}
-    />
-  ),
+  }) => {
+    const testId = pathOptions?.dashArray
+      ? 'polyline-remaining'
+      : pathOptions?.color === '#f97316'
+        ? 'polyline-completed'
+        : 'polyline-shadow';
+    return (
+      <div
+        data-testid={testId}
+        data-color={pathOptions?.color ?? ''}
+        data-count={positions.length}
+      />
+    );
+  },
   useMap: () => ({
     fitBounds: vi.fn(),
     setView: vi.fn(),
@@ -45,7 +60,7 @@ vi.mock('@/components/ResilientTileLayer', () => ({
   ResilientTileLayer: () => null,
 }));
 
-describe('TrackOrderMapCard', () => {
+describe('TrackOrderMapCard (Unified Street Map)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(trackingGeo, 'fetchRoadRouteCoords').mockResolvedValue(null);
@@ -55,7 +70,7 @@ describe('TrackOrderMapCard', () => {
     cleanup();
   });
 
-  it('displays live remaining km, route progress fill, and falls back to Street Map when WebGL is unavailable', async () => {
+  it('renders unified street map HUD, live km left, progress fill, and rotated SVG symbols on fallback', async () => {
     const start = { lat: 31.72, lng: 72.9789 };
     const home = { lat: 31.74, lng: 72.9989 };
     const midRider = { lat: 31.73, lng: 72.9889 };
@@ -86,6 +101,9 @@ describe('TrackOrderMapCard', () => {
       />,
     );
 
+    // Single unified street map without separate mode toggle tabs
+    expect(screen.queryByRole('group', { name: /Map view mode/i })).toBeNull();
+
     expect(screen.getByTestId('remaining-km-pill').textContent).toContain(expected.distanceLabel);
     expect(screen.getByTestId('remaining-km-pill').textContent).toContain('~8m');
     expect(screen.getByTestId('route-progress-percent').textContent).toContain(`${expected.progressPercent}%`);
@@ -93,17 +111,24 @@ describe('TrackOrderMapCard', () => {
     expect(screen.getByText('Customer Home')).toBeTruthy();
     expect(screen.getByText('Live Rider GPS')).toBeTruthy();
 
-    // jsdom lacks WebGL, so TrackThreeMapCanvas triggers onWebglUnavailable -> Street Map polylines appear
     await waitFor(() => {
       expect(screen.getByTestId('leaflet-street-map')).toBeTruthy();
     });
 
-    const completedLine = screen.getByTestId('polyline-completed');
-    const remainingLine = screen.getByTestId('polyline-remaining');
-    expect(completedLine.getAttribute('data-color')).toBe('#f97316');
-    expect(remainingLine.getAttribute('data-color')).toBe('#78716c');
-    expect(Number(completedLine.getAttribute('data-count'))).toBeGreaterThanOrEqual(2);
-    expect(Number(remainingLine.getAttribute('data-count'))).toBeGreaterThanOrEqual(2);
+    // Verifies 3D-cased shadow + remaining dashed + live-filled Ember polylines
+    expect(screen.getByTestId('polyline-shadow').getAttribute('data-color')).toBe('#0f172a');
+    expect(screen.getByTestId('polyline-completed').getAttribute('data-color')).toBe('#f97316');
+    expect(screen.getByTestId('polyline-remaining').getAttribute('data-color')).toBe('#64748b');
+
+    // Verifies custom SVG symbols (scooter with rotation, storefront start, house home) instead of text circles
+    const markerHtmls = screen
+      .getAllByTestId('leaflet-marker')
+      .map((el) => el.getAttribute('data-icon-html') ?? '')
+      .join('\n');
+    expect(markerHtmls).toContain('data-symbol="rider-start"');
+    expect(markerHtmls).toContain('data-symbol="customer-home"');
+    expect(markerHtmls).toContain('data-symbol="rider-scooter"');
+    expect(markerHtmls).toContain('rotate(');
   });
 
   it('shows separate Rider Start label and 100% Arrived state when delivered', async () => {
