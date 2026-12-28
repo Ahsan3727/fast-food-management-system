@@ -36,6 +36,13 @@ export class Order {
   @Prop()
   riderId?: string;
 
+  @Prop({ type: Object })
+  riderStartLocation?: {
+    lat: number;
+    lng: number;
+    capturedAt?: Date;
+  };
+
   @Prop({ type: String, enum: OrderStatus, default: OrderStatus.PLACED })
   status: OrderStatus;
 

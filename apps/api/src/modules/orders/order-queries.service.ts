@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException, Optional } from '@ne
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ACTIVE_ORDER_STATUSES, OrderStatus, Role } from '@fastfood/shared-types';
-import { phoneLookupCandidates } from '@fastfood/utils';
+import { phoneLookupCandidates, RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import { Order, OrderDocument } from './order.schema';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../../redis/redis.service';
@@ -108,6 +108,8 @@ export class OrderQueriesService {
       estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
       cashException: order.cashException ?? null,
       riderLocation: riderLoc,
+      riderStartLocation: order.riderStartLocation ?? null,
+      restaurantLocation: { lat: RESTAURANT_LAT, lng: RESTAURANT_LNG },
     };
   }
 

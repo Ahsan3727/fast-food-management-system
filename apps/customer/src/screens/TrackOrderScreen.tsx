@@ -25,6 +25,8 @@ export default function TrackOrderScreen() {
   const { socket, connected: isSocketConnected } = useCustomerSocket();
   const { data: appConfig } = useAppConfig();
   const [riderPos, setRiderPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [firstRiderPos, setFirstRiderPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [riderUpdatedAt, setRiderUpdatedAt] = useState<number | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('Changed my mind');
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -49,8 +51,17 @@ export default function TrackOrderScreen() {
   });
 
   useEffect(() => {
+    setRiderPos(null);
+    setFirstRiderPos(null);
+    setRiderUpdatedAt(null);
+  }, [id]);
+
+  useEffect(() => {
     if (tracking?.riderLocation) {
-      setRiderPos({ lat: tracking.riderLocation.lat, lng: tracking.riderLocation.lng });
+      const nextPos = { lat: tracking.riderLocation.lat, lng: tracking.riderLocation.lng };
+      setRiderPos(nextPos);
+      setRiderUpdatedAt(Date.now());
+      setFirstRiderPos((prev) => prev ?? nextPos);
     }
   }, [tracking?.riderLocation?.lat, tracking?.riderLocation?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -92,11 +103,16 @@ export default function TrackOrderScreen() {
     if (socket.connected) join();
 
     const onRiderLocation = (data: { lat: number; lng: number }) => {
-      setRiderPos({ lat: data.lat, lng: data.lng });
+      const nextPos = { lat: data.lat, lng: data.lng };
+      setRiderPos(nextPos);
+      setRiderUpdatedAt(Date.now());
+      setFirstRiderPos((prev) => prev ?? nextPos);
     };
 
     const onUnassigned = (data: { reason?: string }) => {
       setRiderPos(null);
+      setFirstRiderPos(null);
+      setRiderUpdatedAt(null);
       toast(data?.reason || 'Reassigning another rider for your order...', {
         id: `unassign-${id}`,
       });
@@ -145,7 +161,11 @@ export default function TrackOrderScreen() {
 
   const otpCode = typeof otpData === 'string' ? otpData : otpData?.otp ?? order?.deliveryOtp;
 
+  const effectiveRiderStart =
+    tracking?.riderStartLocation ?? firstRiderPos ?? { lat: restLat, lng: restLng };
+
   const mapPoints: [number, number][] = [
+    [effectiveRiderStart.lat, effectiveRiderStart.lng],
     [restLat, restLng],
     [deliveryLat, deliveryLng],
     ...(riderPos ? [[riderPos.lat, riderPos.lng] as [number, number]] : []),
@@ -252,7 +272,11 @@ export default function TrackOrderScreen() {
           deliveryLng={deliveryLng}
           restaurantName={appConfig?.restaurantName || 'FastFood Kitchen'}
           riderPos={riderPos}
+          riderStartLocation={effectiveRiderStart}
           mapPoints={mapPoints}
+          orderStatus={order?.status}
+          etaMinsRemaining={etaMinsRemaining}
+          riderUpdatedAt={riderUpdatedAt}
         />
 
         <TrackStatusDetails

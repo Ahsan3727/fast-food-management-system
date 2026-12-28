@@ -95,6 +95,7 @@ export class OrderDispatchService {
     if (toStatus === OrderStatus.DELIVERY_FAILED && note) set.failureReason = note;
     if (previousStatus === OrderStatus.DELIVERY_FAILED && toStatus === OrderStatus.READY) {
       set.riderId = null;
+      set.riderStartLocation = null;
       set.deliveryOtp = randomInt(100000, 1000000).toString();
       set.deliveryOtpAttempts = 0;
     }
@@ -138,6 +139,29 @@ export class OrderDispatchService {
     }
   }
 
+  private async resolveRiderStartLocation(riderId: string) {
+    try {
+      const liveGps =
+        this.redis && typeof this.redis.getRiderLocation === 'function'
+          ? await this.redis.getRiderLocation(riderId).catch(() => null)
+          : null;
+      if (liveGps && Number.isFinite(liveGps.lat) && Number.isFinite(liveGps.lng)) {
+        return { lat: liveGps.lat, lng: liveGps.lng, capturedAt: new Date() };
+      }
+    } catch {
+      // fall through to restaurant origin
+    }
+    const storeCfg =
+      this.appConfig && typeof this.appConfig.getPublicConfig === 'function'
+        ? await this.appConfig.getPublicConfig().catch(() => null)
+        : null;
+    return {
+      lat: storeCfg?.restaurantLat ?? RESTAURANT_LAT,
+      lng: storeCfg?.restaurantLng ?? RESTAURANT_LNG,
+      capturedAt: new Date(),
+    };
+  }
+
   async assignRider(orderId: string, riderId: string, actorId: string) {
     const rider = await this.usersService.findById(riderId);
     if (!rider || rider.role !== Role.RIDER || rider.isSuspended || rider.isActive === false) {
@@ -153,10 +177,11 @@ export class OrderDispatchService {
       }
     }
 
+    const riderStartLocation = await this.resolveRiderStartLocation(riderId);
     const order = await this.orderModel.findOneAndUpdate(
       { _id: orderId, status: OrderStatus.READY, riderId: null },
       {
-        $set: { status: OrderStatus.RIDER_ASSIGNED, riderId },
+        $set: { status: OrderStatus.RIDER_ASSIGNED, riderId, riderStartLocation },
         $push: { statusHistory: { status: OrderStatus.RIDER_ASSIGNED, by: actorId, at: new Date(), note: `Assigned to rider ${rider.name}` } },
       },
       { new: true },
@@ -203,6 +228,7 @@ export class OrderDispatchService {
         $set: {
           status: OrderStatus.READY,
           riderId: null,
+          riderStartLocation: null,
           deliveryOtp: randomInt(100000, 1000000).toString(),
           deliveryOtpAttempts: 0,
           'dispatch.lastUnassignedAt': new Date(),
@@ -245,9 +271,10 @@ export class OrderDispatchService {
       if (existingActive) throw new ConflictException(`Complete your active delivery (#${existingActive.orderNumber}) first`);
     }
 
+    const riderStartLocation = await this.resolveRiderStartLocation(riderId);
     const order = await this.orderModel.findOneAndUpdate(
       { _id: orderId, status: OrderStatus.READY, riderId: null },
-      { $set: { status: OrderStatus.RIDER_ASSIGNED, riderId }, $push: { statusHistory: { status: OrderStatus.RIDER_ASSIGNED, by: riderId, at: new Date() } } },
+      { $set: { status: OrderStatus.RIDER_ASSIGNED, riderId, riderStartLocation }, $push: { statusHistory: { status: OrderStatus.RIDER_ASSIGNED, by: riderId, at: new Date() } } },
       { new: true },
     );
     if (!order) throw new ConflictException('Order already taken or not available');
@@ -344,30 +371,19 @@ export class OrderDispatchService {
         expiresAt: offerExpiresAt.toISOString(),
       });
 
-      for (const rider of onlineRiders) {
-        if (rider.fcmToken) riderFcmTokens[rider._id.toString()] = rider.fcmToken;
-      }
+      for (const rider of onlineRiders) { if (rider.fcmToken) riderFcmTokens[rider._id.toString()] = rider.fcmToken; }
       const tokens = Object.values(riderFcmTokens);
       if (tokens.length) {
         await this.notifications.notifyRiderDeliveryRequest(tokens[0], orderNumber, orderId);
         if (tokens.length > 1) {
-          await this.notifications.sendToTokens(tokens.slice(1), 'New Delivery Request', `Order #${orderNumber} is ready for pickup`, {
-            type: 'DELIVERY_REQUEST',
-            orderId,
-          });
+          await this.notifications.sendToTokens(tokens.slice(1), 'New Delivery Request', `Order #${orderNumber} is ready for pickup`, { type: 'DELIVERY_REQUEST', orderId });
         }
       }
 
       if (this.dispatchQueue) {
-        try {
-          await this.dispatchQueue.add(
-            JOB_DISPATCH_OFFER,
-            { orderId, orderNumber, riderFcmTokens },
-            { delay: DISPATCH_OFFER_TTL_MS, attempts: 1, removeOnComplete: true, removeOnFail: true },
-          );
-        } catch (err: any) {
-          this.logger.warn(`Dispatch timeout queue unavailable (Redis offline): ${err?.message ?? err}`);
-        }
+        await this.dispatchQueue
+          .add(JOB_DISPATCH_OFFER, { orderId, orderNumber, riderFcmTokens }, { delay: DISPATCH_OFFER_TTL_MS, attempts: 1, removeOnComplete: true, removeOnFail: true })
+          .catch((err: any) => this.logger.warn(`Dispatch timeout queue unavailable (Redis offline): ${err?.message ?? err}`));
       }
     }
   }

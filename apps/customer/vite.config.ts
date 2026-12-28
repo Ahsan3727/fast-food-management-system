@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
             vendor: ['react', 'react-dom', 'react-router-dom'],
             query: ['@tanstack/react-query'],
             maps: ['leaflet', 'react-leaflet'],
+            'three-engine': ['three'],
           },
         },
       },

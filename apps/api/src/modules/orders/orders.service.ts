@@ -116,7 +116,7 @@ export class OrdersService implements OnModuleInit {
       this.dispatchService ??
       new OrderDispatchService(
         this.orderModel, this.menuService, this.notifications, this.gateway, this.usersService,
-        this.dispatchQueue, this.promosService, this.appConfig,
+        this.dispatchQueue, this.promosService, this.appConfig, this.redisService,
       )
     );
   }
