@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { NAV_ITEMS, useHasActiveOrders, type NavProps } from '@/components/BottomNav';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import styles from './TopNav.module.css';
 
 interface Props extends NavProps {
@@ -39,7 +40,10 @@ export default function TopNav({ active, children }: Props) {
         })}
       </nav>
 
-      {children && <div className={styles.slot}>{children}</div>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+        {children && <div className={styles.slot} style={{ marginLeft: 0 }}>{children}</div>}
+        <CustomerPageRefreshButton label="Refresh" />
+      </div>
     </header>
   );
 }

@@ -18,6 +18,7 @@ import { ItemDetailSheet } from './ItemDetailSheet';
 import type { MenuItem } from './MenuScreen';
 import { HomeHeroBanner } from '@/components/home/HomeHeroBanner';
 import { HomeDealCard } from './home/HomeDealCard';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import styles from './HomeScreen.module.css';
 
 export default function HomeScreen() {
@@ -87,17 +88,20 @@ export default function HomeScreen() {
             <p className={styles.subGreeting}>What are you craving today?</p>
           </div>
 
-          <button
-            type="button"
-            data-cart-target="true"
-            data-cart-bag="true"
-            className={styles.cartBtn}
-            onClick={() => navigate('/cart')}
-            aria-label="View Cart"
-          >
-            <Icon name="bag" size={20} />
-            {cartCount > 0 && <span className={styles.cartBadge}>{cartCount}</span>}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CustomerPageRefreshButton />
+            <button
+              type="button"
+              data-cart-target="true"
+              data-cart-bag="true"
+              className={styles.cartBtn}
+              onClick={() => navigate('/cart')}
+              aria-label="View Cart"
+            >
+              <Icon name="bag" size={20} />
+              {cartCount > 0 && <span className={styles.cartBadge}>{cartCount}</span>}
+            </button>
+          </div>
         </div>
 
         <button

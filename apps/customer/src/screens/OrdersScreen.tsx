@@ -12,6 +12,7 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { GuestSignInModal } from '@/components/GuestSignInModal';
 import { RecoverOrderModal } from '@/components/RecoverOrderModal';
 import { OrderListCard } from '@/components/OrderListCard';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 
 const PAGE_SIZE = 50;
 
@@ -37,6 +38,15 @@ export default function OrdersScreen() {
   useEffect(() => {
     setHasMorePages(firstPage.length >= PAGE_SIZE || extraOrders.length > 0);
   }, [firstPage.length, extraOrders.length]);
+
+  useEffect(() => {
+    const onRefresh = () => {
+      setExtraOrders([]);
+      setPage(1);
+    };
+    window.addEventListener('ff:page-refresh', onRefresh);
+    return () => window.removeEventListener('ff:page-refresh', onRefresh);
+  }, []);
 
   const loadNextPage = async () => {
     if (loadingMore) return;
@@ -95,22 +105,25 @@ export default function OrdersScreen() {
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: 'var(--text)' }}>
             My Orders
           </h1>
-          <button
-            type="button"
-            onClick={() => setShowRecoverModal(true)}
-            style={{
-              padding: '6px 12px',
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text)',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Find my order
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CustomerPageRefreshButton />
+            <button
+              type="button"
+              onClick={() => setShowRecoverModal(true)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                background: 'var(--bg-surface)',
+                color: 'var(--text)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Find my order
+            </button>
+          </div>
         </div>
 
         {isAuthenticated && orders.length > 0 && (

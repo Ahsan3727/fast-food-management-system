@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FoodLoader } from '@/components/FoodLoader';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { TrackOrderMapCard } from '@/components/track/TrackOrderMapCard';
 import { TrackStatusDetails } from '@/components/track/TrackStatusDetails';
 import { TrackCancelModal } from '@/components/track/TrackCancelModal';
@@ -184,7 +185,8 @@ export default function TrackOrderScreen() {
           >
             <Icon name="left" size={20} />
           </button>
-          <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>Live Tracking</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0, flex: 1 }}>Live Tracking</h1>
+          <CustomerPageRefreshButton />
         </header>
         <FoodLoader fill label="Loading live tracking…" hints={['Checking with the kitchen', 'Locating your rider', 'Syncing live updates']} />
       </div>
@@ -272,7 +274,10 @@ export default function TrackOrderScreen() {
           </div>
         </div>
 
-        {order?.status && <StatusBadge status={order.status} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <CustomerPageRefreshButton />
+          {order?.status && <StatusBadge status={order.status} />}
+        </div>
       </header>
 
       {/* Main Content */}

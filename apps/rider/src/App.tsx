@@ -9,6 +9,7 @@ import { useDispatchStore } from '@/store/dispatch.store';
 import api, { SOCKET_URL, refreshAccessToken } from '@/lib/api';
 import { initPush } from '@/lib/push';
 import { setRiderSocket } from '@/lib/socket';
+import { RiderPullToRefresh } from '@/hooks/useRiderRefresh';
 
 import LoginScreen from '@/screens/LoginScreen';
 import DashboardScreen from '@/screens/DashboardScreen';
@@ -208,16 +209,18 @@ export default function App() {
 
   return (
     <Suspense fallback={<BootLoader />}>
-      <RiderRouteStage>
-        <Routes>
-          <Route path="/login" element={<Public><LoginScreen /></Public>} />
-          <Route path="/" element={<Private><DashboardScreen /></Private>} />
-          <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
-          <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
-          <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </RiderRouteStage>
+      <RiderPullToRefresh>
+        <RiderRouteStage>
+          <Routes>
+            <Route path="/login" element={<Public><LoginScreen /></Public>} />
+            <Route path="/" element={<Private><DashboardScreen /></Private>} />
+            <Route path="/order/:id" element={<Private><OrderAssignedScreen /></Private>} />
+            <Route path="/earnings" element={<Private><EarningsScreen /></Private>} />
+            <Route path="/profile" element={<Private><ProfileScreen /></Private>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </RiderRouteStage>
+      </RiderPullToRefresh>
     </Suspense>
   );
 }

@@ -133,6 +133,7 @@ describe('Admin UI Dialogs, Navigation, OrderDrawer & StoreAndPromosPage (WP-12)
 
   it('renders AdminHeader, Sidebar, and AdminLayout wrapper cleanly', async () => {
     const ref = { current: null } as any;
+    const onHeaderRefresh = vi.fn();
     render(
       wrap(
         <AdminHeader
@@ -149,10 +150,13 @@ describe('Admin UI Dialogs, Navigation, OrderDrawer & StoreAndPromosPage (WP-12)
           themeChoice="dark"
           onSetThemeChoice={vi.fn()}
           onSignOut={vi.fn()}
+          onRefresh={onHeaderRefresh}
         />,
       ),
     );
     expect(screen.getByText('Live Operations Board')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh page' }));
+    expect(onHeaderRefresh).toHaveBeenCalledTimes(1);
     cleanup();
 
     render(wrap(<Sidebar />));
@@ -169,6 +173,7 @@ describe('Admin UI Dialogs, Navigation, OrderDrawer & StoreAndPromosPage (WP-12)
       ),
     );
     await waitFor(() => expect(screen.getByText('Board Child')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Refresh page' })).toBeTruthy();
   });
 
   it('renders OrderDrawer across PLACED and READY states and handles Escape close', async () => {

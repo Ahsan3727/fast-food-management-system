@@ -33,6 +33,7 @@ import { computeCheckoutPricing, extractSavedAddresses } from '@/lib/checkout-pr
 import { submitCheckoutOrder, type CheckoutForm } from '@/lib/place-order';
 import { readCheckoutDraft } from '@/lib/checkout-draft';
 import { useCheckoutDraftSync } from '@/hooks/useCheckoutDraftSync';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { usePaymentMethods } from '@/hooks/usePaymentMethods';
 
 interface PromoApplied {
@@ -298,6 +299,7 @@ export default function CheckoutScreen() {
                         Est. delivery {etaEstimate.totalMinutes} min · {appConfig?.restaurantName || 'FastFood'}
                       </div>
                     </div>
+                    <CustomerPageRefreshButton />
                   </header>
 
                   <form onSubmit={handleSubmit(onSubmit)} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

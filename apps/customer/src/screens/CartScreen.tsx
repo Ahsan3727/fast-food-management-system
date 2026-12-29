@@ -8,6 +8,7 @@ import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { CartSummaryFooter } from '@/components/CartSummaryFooter';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 
 export default function CartScreen() {
   const navigate = useNavigate();
@@ -121,21 +122,24 @@ export default function CartScreen() {
           <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>Cart ({items.length})</h1>
         </div>
 
-        <button
-          onClick={() => {
-            if (confirm('Clear all items from your cart?')) clear();
-          }}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-subtle)',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Clear
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <CustomerPageRefreshButton />
+          <button
+            onClick={() => {
+              if (confirm('Clear all items from your cart?')) clear();
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-subtle)',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
+        </div>
       </header>
 
       <div className="app-container" style={{ flex: 1, overflowY: 'auto' }}>

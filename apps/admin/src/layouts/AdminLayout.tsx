@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
+import { applyThemeChoice, persistThemeChoice, PullToRefresh, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 import { useAdminStore } from '@/store/admin.store';
 import api from '@/lib/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -13,6 +13,7 @@ import MobileNav from '@/components/MobileNav';
 import { AdminHeader } from '@/components/AdminHeader';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { useAdminSocket } from '@/hooks/useAdminSocket';
+import { useAdminRefresh } from '@/hooks/useAdminRefresh';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Live Operations Board',
@@ -31,6 +32,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const liveRegionRef = useRef<HTMLDivElement | null>(null);
+  const { refreshing, recentlyRefreshed, triggerRefresh } = useAdminRefresh();
 
   const [connectionState, setConnectionState] = useState<'live' | 'connecting' | 'offline'>('connecting');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(
@@ -186,6 +188,9 @@ export default function AdminLayout() {
           themeChoice={themeChoice}
           onSetThemeChoice={setThemeChoice}
           onSignOut={handleSignOut}
+          onRefresh={triggerRefresh}
+          refreshing={refreshing}
+          recentlyRefreshed={recentlyRefreshed}
         />
 
         {soundEnabled && !audioUnlocked && (
@@ -243,9 +248,11 @@ export default function AdminLayout() {
         )}
 
         <main id="main-content" className="admin-content" tabIndex={-1}>
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
-          </Suspense>
+          <PullToRefresh onRefresh={triggerRefresh} refreshing={refreshing}>
+            <Suspense fallback={<PageSkeleton />}>
+              <Outlet />
+            </Suspense>
+          </PullToRefresh>
         </main>
 
         <MobileNav

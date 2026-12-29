@@ -13,6 +13,7 @@ import CartBar from '@/components/CartBar';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Icon } from '@/components/Icon';
 import { SkeletonRow } from '@/components/Skeleton';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { ItemDetailSheet } from './ItemDetailSheet';
 import type { MenuItem } from './MenuScreen';
 import styles from './SearchScreen.module.css';
@@ -104,6 +105,7 @@ export default function SearchScreen() {
             ×
           </button>
         )}
+        <CustomerPageRefreshButton />
       </div>
 
       {/* ── Body ── */}

@@ -174,14 +174,17 @@ describe('Rider Screens, Duty Controls, Earnings Ledger & Delivery Flow (WP-12)'
 
     render(wrap(<DashboardScreen />));
     expect(screen.getAllByText(/You are Offline/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Refresh page' })).toBeTruthy();
     cleanup();
 
     render(wrap(<EarningsScreen />));
     expect(screen.getByText(/Rs\. 1,200/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Refresh page' })).toBeTruthy();
     cleanup();
 
     render(wrap(<ProfileScreen />));
     expect(screen.getByText(/Change Password/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Refresh page' })).toBeTruthy();
     cleanup();
 
     render(
@@ -194,6 +197,7 @@ describe('Rider Screens, Duty Controls, Earnings Ledger & Delivery Flow (WP-12)'
       </QueryClientProvider>,
     );
     expect(screen.getByText(/FD-500/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Refresh page' })).toBeTruthy();
   });
 
   it('auto-exits OrderAssignedScreen back to Dashboard when active order transitions externally to DELIVERED', () => {

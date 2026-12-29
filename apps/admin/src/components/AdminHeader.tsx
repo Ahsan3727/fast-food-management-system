@@ -1,7 +1,7 @@
 import { memo, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RefreshButton, type ThemeChoice } from '@fastfood/ui';
 import { Icon } from '@/components/Icon';
-import type { ThemeChoice } from '@fastfood/ui';
 
 interface AdminHeaderProps {
   title: string;
@@ -17,6 +17,9 @@ interface AdminHeaderProps {
   themeChoice: ThemeChoice;
   onSetThemeChoice: (choice: ThemeChoice) => void;
   onSignOut: () => void;
+  onRefresh?: () => void | Promise<unknown>;
+  refreshing?: boolean;
+  recentlyRefreshed?: boolean;
 }
 
 export const AdminHeader = memo(function AdminHeader({
@@ -33,6 +36,9 @@ export const AdminHeader = memo(function AdminHeader({
   themeChoice,
   onSetThemeChoice,
   onSignOut,
+  onRefresh,
+  refreshing,
+  recentlyRefreshed,
 }: AdminHeaderProps) {
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -175,6 +181,15 @@ export const AdminHeader = memo(function AdminHeader({
           />
           <span className="admin-header-status-label">{connectionState.toUpperCase()}</span>
         </div>
+
+        {onRefresh && (
+          <RefreshButton
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            recentlyRefreshed={recentlyRefreshed}
+            size="sm"
+          />
+        )}
 
         <button
           type="button"

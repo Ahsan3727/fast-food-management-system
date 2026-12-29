@@ -4,6 +4,7 @@ import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FoodLoader } from '@/components/FoodLoader';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { ItemDetailContent } from './ItemDetailContent';
 import type { MenuItem } from './menu/menu.types';
 
@@ -21,7 +22,7 @@ export default function ProductDetailScreen() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'var(--bg)', color: 'var(--text)' }}>
         <ConnectionBanner />
-        <div style={{ padding: 'calc(var(--safe-top) + 12px) 16px 0', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+        <div style={{ padding: 'calc(var(--safe-top) + 12px) 16px 0', maxWidth: 520, width: '100%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <button
             onClick={() => navigate(-1)}
             style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'grid', placeItems: 'center', color: 'var(--text)', cursor: 'pointer', boxShadow: 'var(--shadow-1)' }}
@@ -29,6 +30,7 @@ export default function ProductDetailScreen() {
           >
             <Icon name="left" size={20} />
           </button>
+          <CustomerPageRefreshButton />
         </div>
         <FoodLoader fill label="Loading details…" hints={['Plating your item', 'Fetching sizes & add-ons']} />
       </div>
@@ -59,7 +61,7 @@ export default function ProductDetailScreen() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
       <ConnectionBanner />
-      <div style={{ padding: 'calc(var(--safe-top) + 12px) 16px 0', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+      <div style={{ padding: 'calc(var(--safe-top) + 12px) 16px 0', maxWidth: 520, width: '100%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button
           onClick={() => navigate(-1)}
           style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'grid', placeItems: 'center', color: 'var(--text)', cursor: 'pointer', boxShadow: 'var(--shadow-1)' }}
@@ -67,6 +69,7 @@ export default function ProductDetailScreen() {
         >
           <Icon name="left" size={20} />
         </button>
+        <CustomerPageRefreshButton />
       </div>
       <div style={{ flex: 1, padding: '12px 16px calc(16px + env(safe-area-inset-bottom, 0px))', maxWidth: 520, width: '100%', margin: '0 auto' }}>
         <div style={{ border: '1px solid var(--border)', borderRadius: 24, overflow: 'hidden', background: 'var(--bg-surface)', boxShadow: 'var(--shadow-1)' }}>

@@ -9,13 +9,29 @@ import { stopLocationTracking } from '@/lib/location';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { RiderRefreshButton } from '@/hooks/useRiderRefresh';
 import { applyThemeChoice, persistThemeChoice, readThemeChoice, type ThemeChoice } from '@fastfood/ui';
 
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { rider, logout } = useRiderAuthStore();
+  const { rider, setRider, logout } = useRiderAuthStore();
+
+  const refreshProfile = async () => {
+    try {
+      const { data } = await api.get('/users/me');
+      if (data?.user) setRider(data.user);
+    } catch {
+      // handled gracefully by ConnectionBanner / caller
+    }
+  };
+
+  useEffect(() => {
+    const onRefresh = () => { void refreshProfile(); };
+    window.addEventListener('ff:rider-refresh', onRefresh);
+    return () => window.removeEventListener('ff:rider-refresh', onRefresh);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readThemeChoice('ff-rider-theme', 'system'));
   const [showPwForm, setShowPwForm] = useState(false);
@@ -83,9 +99,12 @@ export default function ProfileScreen() {
       <ConnectionBanner />
 
       <div style={{ flex: 1, padding: '24px 20px', overflowY: 'auto' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 20px', color: 'var(--text)' }}>
-          Rider Profile
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 20px', gap: 10 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+            Rider Profile
+          </h1>
+          <RiderRefreshButton extraRefresh={refreshProfile} />
+        </div>
 
         {/* User Card */}
         <div

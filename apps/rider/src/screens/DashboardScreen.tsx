@@ -9,6 +9,7 @@ import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DeliveryRequestSheet } from '@/components/DeliveryRequestSheet';
 import { DashboardDutySection } from '@/components/DashboardDutySection';
+import { RiderRefreshButton } from '@/hooks/useRiderRefresh';
 import toast from 'react-hot-toast';
 
 export default function DashboardScreen() {
@@ -166,32 +167,35 @@ export default function DashboardScreen() {
           </p>
         </div>
 
-        {/* Presence indicator */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '5px 12px',
-            borderRadius: 'var(--pill-radius, 999px)',
-            background: isOnline ? 'var(--ok-bg)' : 'var(--bg-sunken)',
-            color: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
-            border: `1px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          <span
-            className={isOnline ? 'ff-pulse' : undefined}
+        {/* Presence indicator + refresher */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <RiderRefreshButton />
+          <div
             style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
-              boxShadow: isOnline ? '0 0 8px var(--ok)' : 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '5px 12px',
+              borderRadius: 'var(--pill-radius, 999px)',
+              background: isOnline ? 'var(--ok-bg)' : 'var(--bg-sunken)',
+              color: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
+              border: `1px solid ${isOnline ? 'var(--ok)' : 'var(--border)'}`,
+              fontSize: 12,
+              fontWeight: 700,
             }}
-          />
-          <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+          >
+            <span
+              className={isOnline ? 'ff-pulse' : undefined}
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: isOnline ? 'var(--ok)' : 'var(--text-subtle)',
+                boxShadow: isOnline ? '0 0 8px var(--ok)' : 'none',
+              }}
+            />
+            <span>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+          </div>
         </div>
       </header>
 

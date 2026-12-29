@@ -17,6 +17,7 @@ import {
   FAILED_REASONS,
 } from '@/components/order-assigned/DeliveryFailedModal';
 import { RiderStickyActionsFooter } from '@/components/order-assigned/RiderStickyActionsFooter';
+import { RiderRefreshButton } from '@/hooks/useRiderRefresh';
 import toast from 'react-hot-toast';
 
 export default function OrderAssignedScreen() {
@@ -306,7 +307,10 @@ export default function OrderAssignedScreen() {
           </div>
         </div>
 
-        <StatusBadge status={order.status} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <RiderRefreshButton />
+          <StatusBadge status={order.status} />
+        </div>
       </header>
 
       {/* Main Content */}

@@ -15,6 +15,7 @@ import { ProfileAddressesSection } from '@/components/profile/ProfileAddressesSe
 import { ProfileThemeMenuCard } from '@/components/profile/ProfileThemeMenuCard';
 import { ProfileUserCard } from '@/components/profile/ProfileUserCard';
 import { ProfileLoyaltyReferralCard } from '@/components/profile/ProfileLoyaltyReferralCard';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 
 
 export default function ProfileScreen() {
@@ -175,9 +176,12 @@ export default function ProfileScreen() {
       <ConnectionBanner />
 
       <div className="app-container" style={{ flex: 1, overflowY: 'auto', paddingBottom: 100 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 20px', color: 'var(--text)' }}>
-          Profile
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 20px', gap: 10 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+            Profile
+          </h1>
+          <CustomerPageRefreshButton />
+        </div>
 
         <ProfileUserCard
           initial={initial}

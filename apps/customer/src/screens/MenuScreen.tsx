@@ -31,6 +31,7 @@ import { Icon } from '@/components/Icon';
 import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
 import { useIsLaptop } from '@/hooks/useBreakpoint';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { isNative } from '@/lib/platform';
 import { chooseLayout, partitionCategories } from '@/lib/chooseLayout';
 import type { LayoutMode } from '@/lib/chooseLayout';
@@ -324,6 +325,7 @@ export default function MenuScreen() {
         <header className={styles.header}>
           <h1 className={styles.title}>Menu</h1>
           {searchField}
+          <CustomerPageRefreshButton />
         </header>
       )}
 

@@ -20,6 +20,7 @@ import { formatDateTime } from '@fastfood/utils';
 import { Icon, type IconName } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Skeleton, SkeletonRow } from '@/components/Skeleton';
+import { CustomerPageRefreshButton } from '@/hooks/useAppRefresh';
 import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
 import { OrderDetailItemsSection } from '@/components/order-detail/OrderDetailItemsSection';
 import { OrderDetailFavoriteBtn } from '@/components/order-detail/OrderDetailFavoriteBtn';
@@ -212,6 +213,7 @@ export default function OrderDetailScreen() {
           <h1>Order #{order.orderNumber}</h1>
           <p className={styles.time}>{formatDateTime(order.createdAt)}</p>
         </div>
+        <CustomerPageRefreshButton style={{ marginLeft: 'auto' }} />
       </div>
 
       {/* Status tracker */}

@@ -8,6 +8,7 @@ import { formatMoneyCompact } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import RiderBottomNav from '@/components/RiderBottomNav';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { RiderRefreshButton } from '@/hooks/useRiderRefresh';
 
 function getPayPeriodString(): string {
   const now = new Date();
@@ -104,12 +105,15 @@ export default function EarningsScreen() {
             Week: {payPeriod}
           </div>
         </div>
-        {ratingCount > 0 && ratingAvg && (
-          <div style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--bg-sunken)', border: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--warn)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Icon name="star" size={12} />
-            <span>{Number(ratingAvg).toFixed(1)} ({ratingCount})</span>
-          </div>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {ratingCount > 0 && ratingAvg && (
+            <div style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--bg-sunken)', border: '1px solid var(--border)', fontSize: 12, fontWeight: 700, color: 'var(--warn)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Icon name="star" size={12} />
+              <span>{Number(ratingAvg).toFixed(1)} ({ratingCount})</span>
+            </div>
+          )}
+          <RiderRefreshButton />
+        </div>
       </header>
 
       <div style={{ flex: 1, padding: 16, overflowY: 'auto', paddingBottom: 88 }}>
