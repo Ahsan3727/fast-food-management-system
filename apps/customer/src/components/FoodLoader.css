@@ -1,0 +1,183 @@
+.ff-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ff-loader--full {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.ff-loader--sm { gap: 6px; padding: 16px; }
+
+.ff-loader__art {
+  width: 88px;
+  height: 88px;
+  overflow: visible;
+}
+
+.ff-loader--sm .ff-loader__art { width: 56px; height: 56px; }
+.ff-loader--lg .ff-loader__art { width: 120px; height: 120px; }
+
+.ff-loader__label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.ff-loader--sm .ff-loader__label { font-size: 13px; }
+
+.ff-loader__hint {
+  min-height: 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.ff-loader__bar {
+  position: relative;
+  width: 112px;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.ff-loader__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--action-bg);
+}
+
+.ff-loader--sm .ff-loader__bar { width: 72px; height: 3px; }
+
+/* Shared SVG layer setup: squash/stretch from each layer's own bottom edge */
+.ff-loader__layer,
+.ff-loader__plate {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.ff-loader__steam {
+  fill: none;
+  stroke: var(--food-steam);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Wait 150ms before showing so fast loads never flash the loader */
+  .ff-loader {
+    animation: ffl-in 220ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* One shared 2.8s timeline: every layer drops in turn, holds together, then lifts off together */
+  .ff-loader__layer,
+  .ff-loader__plate,
+  .ff-loader__steam {
+    animation-duration: 2.8s;
+    animation-iteration-count: infinite;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+  }
+
+  .ff-loader__plate { animation-name: ffl-plate; }
+  .ff-loader__layer--1 { animation-name: ffl-drop-1; }
+  .ff-loader__layer--2 { animation-name: ffl-drop-2; }
+  .ff-loader__layer--3 { animation-name: ffl-drop-3; }
+  .ff-loader__layer--4 { animation-name: ffl-drop-4; }
+  .ff-loader__layer--5 { animation-name: ffl-drop-5; }
+  .ff-loader__steam { animation-name: ffl-steam; animation-timing-function: ease-out; }
+  .ff-loader__steam:nth-of-type(2) { animation-delay: 0.14s; }
+  .ff-loader__steam:nth-of-type(3) { animation-delay: 0.28s; }
+
+  .ff-loader__bar::after {
+    animation: ffl-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .ff-loader__hint > span {
+    display: inline-block;
+    animation: ffl-hint 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes ffl-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ffl-plate {
+  0% { opacity: 0.35; transform: scaleX(0.55); }
+  40%, 82% { opacity: 1; transform: scaleX(1); }
+  96%, 100% { opacity: 0.35; transform: scaleX(0.55); }
+}
+
+/* Layer N: hidden until its slot, drops 46 units with landing squash + rebound, rests, then exits with the stack */
+@keyframes ffl-drop-1 {
+  0% { opacity: 0; transform: translateY(-46px); }
+  9% { opacity: 1; transform: translateY(0) scale(1.06, 0.84); }
+  13% { transform: translateY(-2px) scale(0.98, 1.04); }
+  17%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes ffl-drop-2 {
+  0%, 7% { opacity: 0; transform: translateY(-46px); }
+  16% { opacity: 1; transform: translateY(0) scale(1.06, 0.84); }
+  20% { transform: translateY(-2px) scale(0.98, 1.04); }
+  24%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes ffl-drop-3 {
+  0%, 14% { opacity: 0; transform: translateY(-46px); }
+  23% { opacity: 1; transform: translateY(0) scale(1.08, 0.8); }
+  27% { transform: translateY(-2px) scale(0.98, 1.05); }
+  31%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes ffl-drop-4 {
+  0%, 21% { opacity: 0; transform: translateY(-46px); }
+  30% { opacity: 1; transform: translateY(0) scale(1.06, 0.82); }
+  34% { transform: translateY(-2px) scale(0.98, 1.04); }
+  38%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes ffl-drop-5 {
+  0%, 28% { opacity: 0; transform: translateY(-46px) rotate(-6deg); }
+  37% { opacity: 1; transform: translateY(0) scale(1.05, 0.88); }
+  41% { transform: translateY(-3px) scale(0.98, 1.04) rotate(1deg); }
+  45%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+
+/* Steam rises only once the top bun has landed */
+@keyframes ffl-steam {
+  0%, 44% { opacity: 0; stroke-dashoffset: 1; transform: translateY(4px); }
+  56% { opacity: 0.85; }
+  78%, 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-8px); }
+}
+
+@keyframes ffl-bar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes ffl-hint {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}

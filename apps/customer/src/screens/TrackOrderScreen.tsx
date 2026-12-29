@@ -10,6 +10,7 @@ import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { FoodLoader } from '@/components/FoodLoader';
 import { TrackOrderMapCard } from '@/components/track/TrackOrderMapCard';
 import { TrackStatusDetails } from '@/components/track/TrackStatusDetails';
 import { TrackCancelModal } from '@/components/track/TrackCancelModal';
@@ -173,9 +174,11 @@ export default function TrackOrderScreen() {
 
   if (isLoading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', padding: 24 }}>
-        <p style={{ textAlign: 'center', marginTop: 48, color: 'var(--text-muted)' }}>Loading live tracking…</p>
-      </div>
+      <FoodLoader
+        full
+        label="Loading live tracking…"
+        hints={['Checking with the kitchen', 'Locating your rider', 'Syncing live updates']}
+      />
     );
   }
 

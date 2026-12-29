@@ -198,6 +198,15 @@
   --deal-badge-bg:#18181B;
   --deal-badge-fg:#FDE68A;
   --deal-strike-fg:var(--text-subtle);
+  /* Food loader palette (FoodLoader + index.html boot loader) */
+  --food-bun:      #E8893A;
+  --food-bun-top:  #F59E4B;
+  --food-patty:    #7C2D12;
+  --food-cheese:   #FACC15;
+  --food-lettuce:  #65A30D;
+  --food-sesame:   #FFF7ED;
+  --food-shadow:   rgba(28, 25, 23, 0.14);
+  --food-steam:    var(--stone-400);
 }
 
 /* ── Dark Theme Overrides ──────────────────────────────────── */
@@ -290,6 +299,14 @@
   --deal-badge-bg: var(--flame);
   --deal-badge-fg: #18181B;
   --deal-strike-fg: var(--text-subtle);
+  --food-bun:      #F08F3E;
+  --food-bun-top:  #FBA55A;
+  --food-patty:    #9A3412;
+  --food-cheese:   #FDE047;
+  --food-lettuce:  #84CC16;
+  --food-sesame:   #FFF7ED;
+  --food-shadow:   rgba(0, 0, 0, 0.5);
+  --food-steam:    var(--stone-500);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

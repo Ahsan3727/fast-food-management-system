@@ -13,6 +13,7 @@ import { SocketProvider } from '@/contexts/SocketContext';
 import { RouteStage } from '@/components/motion/RouteStage';
 import { CartFlyController } from '@/components/motion/CartFlyController';
 import { Icon } from '@/components/Icon';
+import { FoodLoader } from '@/components/FoodLoader';
 
 // Keep primary entry routes eager for instant launch; lazy-load secondary screens (`PF-02`)
 import HomeScreen from '@/screens/HomeScreen';
@@ -30,11 +31,7 @@ const SearchScreen = lazy(() => import('@/screens/SearchScreen'));
 const CURRENT_VERSION = '1.0.0';
 
 function RouteFallback() {
-  return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-muted)', fontSize: 14 }}>
-      Loading…
-    </div>
-  );
+  return <FoodLoader full />;
 }
 
 export default function App() {

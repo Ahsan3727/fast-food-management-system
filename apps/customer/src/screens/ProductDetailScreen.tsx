@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { FoodLoader } from '@/components/FoodLoader';
 import { ItemDetailContent } from './ItemDetailContent';
 import type { MenuItem } from './menu/menu.types';
 
@@ -17,11 +18,7 @@ export default function ProductDetailScreen() {
   });
 
   if (isLoading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg)', color: 'var(--text-muted)' }}>
-        Loading details...
-      </div>
-    );
+    return <FoodLoader full label="Loading details…" hints={['Plating your item', 'Fetching sizes & add-ons']} />;
   }
 
   if (isError || !item) {
