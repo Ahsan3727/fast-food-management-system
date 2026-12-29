@@ -30,7 +30,7 @@
     "@nestjs/mongoose": "^11.0.4",
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.4.4",
-    "@nestjs/platform-socket.io": "^10.4.4",
+    "@nestjs/platform-socket.io": "^12.7.3",
     "@nestjs/schedule": "^4.1.1",
     "@nestjs/throttler": "^6.2.1",
     "@nestjs/websockets": "^10.4.4",
