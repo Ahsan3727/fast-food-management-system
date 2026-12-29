@@ -28,7 +28,7 @@ export const INITIAL_APP_UPDATES: AppUpdatesFormState = {
   riderOtaChecksum: '',
 };
 
-export function extractAppUpdatesFromConfig(config: Record<string, any>): AppUpdatesFormState {
+export function extractAppUpdatesFromConfig(config: Record<string, unknown>): AppUpdatesFormState {
   return {
     minVersion: String(config.minVersion || '1.0.0'),
     riderMinVersion: String(config.riderMinVersion || '1.0.0'),

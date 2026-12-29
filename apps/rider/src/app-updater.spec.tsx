@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 
-let mockRiderConfig: any = null;
+let mockRiderConfig: Record<string, unknown> | null = null;
 const openSafeUpdateUrlMock = vi.fn().mockResolvedValue(true);
 const syncOtaUpdateMock = vi.fn().mockResolvedValue({ status: 'staged', version: '1.1.0' });
 
@@ -16,8 +16,8 @@ vi.mock('@/lib/app-updater', () => ({
   riderUpdater: {
     getCachedVersions: () => ({ nativeVersion: '1.0.0', activeOtaVersion: null }),
     initBootHealth: () => Promise.resolve({ nativeVersion: '1.0.0', activeOtaVersion: null }),
-    syncOtaUpdate: (...args: any[]) => syncOtaUpdateMock(...args),
-    openSafeUpdateUrl: (...args: any[]) => openSafeUpdateUrlMock(...args),
+    syncOtaUpdate: (...args: unknown[]) => syncOtaUpdateMock(...args),
+    openSafeUpdateUrl: (...args: unknown[]) => openSafeUpdateUrlMock(...args),
   },
 }));
 vi.mock('@/store/auth.store', () => ({

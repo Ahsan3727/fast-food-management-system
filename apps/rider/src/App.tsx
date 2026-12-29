@@ -147,10 +147,13 @@ export default function App() {
     void riderUpdater.initBootHealth().then(setVersions);
   }, []);
 
+  const otaVersion = updateStatus.otaTarget?.version;
+  const otaUrl = updateStatus.otaTarget?.url;
+  const otaChecksum = updateStatus.otaTarget?.checksum;
   useEffect(() => {
-    if (!updateStatus.otaTarget) return;
-    void riderUpdater.syncOtaUpdate(updateStatus.otaTarget);
-  }, [updateStatus.otaTarget?.version, updateStatus.otaTarget?.url, updateStatus.otaTarget?.checksum]);
+    if (!otaVersion || !otaUrl) return;
+    void riderUpdater.syncOtaUpdate({ version: otaVersion, url: otaUrl, checksum: otaChecksum });
+  }, [otaVersion, otaUrl, otaChecksum]);
 
   // Push deep link navigation
   useEffect(() => {

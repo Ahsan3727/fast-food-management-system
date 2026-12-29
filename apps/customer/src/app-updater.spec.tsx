@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,7 +12,7 @@ import {
 } from '@fastfood/utils';
 import App from './App';
 
-let mockAppConfig: any = {
+let mockAppConfig: Record<string, unknown> = {
   acceptingOrders: true,
   maintenanceMode: false,
   minVersion: '1.0.0',
@@ -26,13 +27,13 @@ vi.mock('@/hooks/useAppConfig', () => ({
 vi.mock('@/lib/app-updater', () => ({
   customerUpdater: {
     getCachedVersions: () => ({ nativeVersion: '1.0.0', activeOtaVersion: null }),
-    initBootHealth: (...args: any[]) => initBootHealthMock(...args),
-    syncOtaUpdate: (...args: any[]) => syncOtaUpdateMock(...args),
-    openSafeUpdateUrl: (...args: any[]) => openSafeUpdateUrlMock(...args),
+    initBootHealth: (...args: unknown[]) => initBootHealthMock(...args),
+    syncOtaUpdate: (...args: unknown[]) => syncOtaUpdateMock(...args),
+    openSafeUpdateUrl: (...args: unknown[]) => openSafeUpdateUrlMock(...args),
   },
 }));
 vi.mock('@/contexts/SocketContext', () => ({
-  SocketProvider: ({ children }: any) => <>{children}</>,
+  SocketProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   useCustomerSocket: () => ({ socket: null, connected: false }),
 }));
 vi.mock('@/screens/HomeScreen', () => ({ default: () => <div>Home Screen Mock</div> }));

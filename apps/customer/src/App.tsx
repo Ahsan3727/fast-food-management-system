@@ -64,10 +64,13 @@ export default function App() {
   }, []);
 
   // Silently stage newer OTA web bundle in the background for next app launch
+  const otaVersion = updateStatus.otaTarget?.version;
+  const otaUrl = updateStatus.otaTarget?.url;
+  const otaChecksum = updateStatus.otaTarget?.checksum;
   useEffect(() => {
-    if (!updateStatus.otaTarget) return;
-    void customerUpdater.syncOtaUpdate(updateStatus.otaTarget);
-  }, [updateStatus.otaTarget?.version, updateStatus.otaTarget?.url, updateStatus.otaTarget?.checksum]);
+    if (!otaVersion || !otaUrl) return;
+    void customerUpdater.syncOtaUpdate({ version: otaVersion, url: otaUrl, checksum: otaChecksum });
+  }, [otaVersion, otaUrl, otaChecksum]);
 
   // Push notification tap navigation listener
   useEffect(() => {
