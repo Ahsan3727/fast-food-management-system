@@ -82,6 +82,39 @@ export class StoreSettings {
 
   @Prop({ default: '1.0.0' })
   minVersion: string;
+
+  @Prop({ default: '1.0.0' })
+  riderMinVersion: string;
+
+  @Prop({ default: '1.0.0' })
+  customerLatestVersion: string;
+
+  @Prop({ default: '' })
+  customerUpdateUrl: string;
+
+  @Prop({ default: '1.0.0' })
+  riderLatestVersion: string;
+
+  @Prop({ default: '' })
+  riderUpdateUrl: string;
+
+  @Prop({ default: '' })
+  customerOtaVersion: string;
+
+  @Prop({ default: '' })
+  customerOtaUrl: string;
+
+  @Prop({ default: '' })
+  customerOtaChecksum: string;
+
+  @Prop({ default: '' })
+  riderOtaVersion: string;
+
+  @Prop({ default: '' })
+  riderOtaUrl: string;
+
+  @Prop({ default: '' })
+  riderOtaChecksum: string;
 }
 
 export const StoreSettingsSchema = SchemaFactory.createForClass(StoreSettings);

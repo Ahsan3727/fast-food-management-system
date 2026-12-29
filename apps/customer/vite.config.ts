@@ -43,9 +43,12 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    // Expose VITE_API_URL to the app at build time
+    // Expose VITE_API_URL and build-time app version cleanly
     define: {
       'import.meta.env.VITE_API_URL': JSON.stringify(apiUrl),
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(
+        env.ANDROID_VERSION_NAME || env.VITE_APP_VERSION || '1.0.0',
+      ),
     },
   };
 });

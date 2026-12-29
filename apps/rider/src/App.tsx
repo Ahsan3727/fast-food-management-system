@@ -1,14 +1,18 @@
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 import { OrderStatus, SocketEvents } from '@fastfood/shared-types';
+import { evaluateAppUpdate } from '@fastfood/utils';
+import { AppUpdateBanner, AppUpdateScreen } from '@fastfood/ui';
 import { useRiderAuthStore } from '@/store/auth.store';
 import { useDispatchStore } from '@/store/dispatch.store';
 import api, { SOCKET_URL, refreshAccessToken } from '@/lib/api';
 import { initPush } from '@/lib/push';
+import { riderUpdater } from '@/lib/app-updater';
 import { setRiderSocket } from '@/lib/socket';
+import { useRiderAppConfig } from '@/hooks/useAppConfig';
 import { RiderPullToRefresh } from '@/hooks/useRiderRefresh';
 
 import LoginScreen from '@/screens/LoginScreen';
@@ -120,7 +124,33 @@ export default function App() {
   const { refreshToken, accessToken, setRider, setBootStatus, logout } = useRiderAuthStore();
   const { setPendingOffer, clearIfOrder } = useDispatchStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
+  const { data: config } = useRiderAppConfig();
+  const [versions, setVersions] = useState(() => riderUpdater.getCachedVersions());
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  const isActiveOrderRoute = /^\/order\/[^/]+$/.test(location.pathname);
+  const updateStatus = evaluateAppUpdate({
+    currentVersion: versions.nativeVersion,
+    activeOtaVersion: versions.activeOtaVersion,
+    minVersion: config?.riderMinVersion,
+    latestVersion: config?.riderLatestVersion,
+    updateUrl: config?.riderUpdateUrl,
+    otaVersion: config?.riderOtaVersion,
+    otaUrl: config?.riderOtaUrl,
+    otaChecksum: config?.riderOtaChecksum,
+  });
+
+  // Confirm Capacitor OTA bundle boot health and silently stage newer OTA web bundle
+  useEffect(() => {
+    void riderUpdater.initBootHealth().then(setVersions);
+  }, []);
+
+  useEffect(() => {
+    if (!updateStatus.otaTarget) return;
+    void riderUpdater.syncOtaUpdate(updateStatus.otaTarget);
+  }, [updateStatus.otaTarget?.version, updateStatus.otaTarget?.url, updateStatus.otaTarget?.checksum]);
 
   // Push deep link navigation
   useEffect(() => {
@@ -254,16 +284,55 @@ export default function App() {
       }
     });
 
+    socket.on(SocketEvents.STORE_CONFIG_UPDATED, () => {
+      void qc.invalidateQueries({ queryKey: ['app-config'] });
+    });
+
     return () => {
       socket.disconnect();
       setRiderSocket(null);
     };
   }, [accessToken, qc, navigate, setPendingOffer, clearIfOrder]);
 
+  if (updateStatus.updateRequired && !isActiveOrderRoute) {
+    return (
+      <AppUpdateScreen
+        currentVersion={updateStatus.effectiveVersion}
+        targetVersion={config?.riderMinVersion}
+        updateUrl={updateStatus.updateUrl}
+        onUpdate={(u) => void riderUpdater.openSafeUpdateUrl(u)}
+      />
+    );
+  }
+
+  const updateBanner =
+    updateStatus.updateRequired && isActiveOrderRoute
+      ? {
+          message: 'A required rider app update is available. Please update after completing delivery.',
+          tone: 'warn' as const,
+        }
+      : !updateDismissed && updateStatus.updateAvailable && updateStatus.updateUrl
+        ? {
+            message: `New rider app v${updateStatus.latestVersion} is available.`,
+            tone: 'info' as const,
+          }
+        : null;
+
   return (
     <Suspense fallback={<BootLoader />}>
       <RiderPullToRefresh>
         <RiderRouteStage>
+          {updateBanner && (
+            <AppUpdateBanner
+              message={updateBanner.message}
+              tone={updateBanner.tone}
+              updateUrl={updateStatus.updateUrl}
+              onUpdate={(u) => void riderUpdater.openSafeUpdateUrl(u)}
+              onDismiss={
+                updateBanner.tone === 'info' ? () => setUpdateDismissed(true) : undefined
+              }
+            />
+          )}
           <Routes>
             <Route path="/login" element={<Public><LoginScreen /></Public>} />
             <Route path="/" element={<Private><DashboardScreen /></Private>} />

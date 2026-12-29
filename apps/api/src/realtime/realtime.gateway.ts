@@ -165,6 +165,7 @@ export class RealtimeGateway
       if (ac.role === Role.RIDER) {
         await client.join(`user:${ac.userId}`);
         await client.join(`session:${ac.sessionId}`);
+        await client.join('riders');
         if (typeof this.usersService?.touchLastSeen === 'function') {
           await this.usersService.touchLastSeen(ac.userId);
         }
@@ -372,5 +373,9 @@ export class RealtimeGateway
 
   emitToAvailableRiders(event: string, data: unknown) {
     this.server.to('riders:available').emit(event, data);
+  }
+
+  emitToRiders(event: string, data: unknown) {
+    this.server.to('riders').emit(event, data);
   }
 }

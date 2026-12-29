@@ -17,77 +17,26 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel, MongooseModule } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
-  IsBoolean,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
-import {
   MAX_DELIVERY_RADIUS_KM,
-  RESTAURANT_ADDRESS,
   RESTAURANT_LAT,
   RESTAURANT_LNG,
-  clampDeliveryRadiusKm,
   isWithinChiniotServiceBox,
-  isWithinStoreHours,
 } from '@fastfood/utils';
 import { Role, SocketEvents } from '@fastfood/shared-types';
-import { envInt } from '../../common/env';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AllowLimited } from '../auth/decorators/allow-limited.decorator';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { StoreSettings, StoreSettingsDocument, StoreSettingsSchema } from './store-settings.schema';
+import {
+  ADMIN_ONLY_FIELDS,
+  UpdateStoreSettingsDto,
+  buildStoreConfigDefaults,
+  mapPublicStoreConfig,
+} from './app-config.dto';
 
-export class UpdateStoreSettingsDto {
-  @IsOptional() @IsString() @MaxLength(80) restaurantName?: string;
-  @IsOptional() @IsString() @MaxLength(30) restaurantPhone?: string;
-  @IsOptional() @IsString() @MaxLength(200) restaurantAddress?: string;
-  @IsOptional() @IsNumber() @Min(1) @Max(MAX_DELIVERY_RADIUS_KM) maxDeliveryRadiusKm?: number;
-  @IsOptional() @IsInt() @Min(0) deliveryFeePaisa?: number;
-  @IsOptional() @IsInt() @Min(0) freeDeliveryOverPaisa?: number;
-  @IsOptional() @IsInt() @Min(0) minOrderPaisa?: number;
-  @IsOptional() @IsBoolean() isOpen?: boolean;
-  @IsOptional() @IsString() @MaxLength(200) closedReason?: string;
-  @IsOptional() @IsBoolean() busyMode?: boolean;
-  @IsOptional() @IsInt() @Min(0) @Max(120) busyExtraMinutes?: number;
-  @IsOptional() @Matches(/^\d{2}:\d{2}$/) openingTime?: string;
-  @IsOptional() @Matches(/^\d{2}:\d{2}$/) closingTime?: string;
-  @IsOptional() @IsInt() @Min(5) @Max(120) basePrepMinutes?: number;
-  @IsOptional() @IsInt() @Min(1) @Max(10) maxActiveCodOrders?: number;
-  @IsOptional() @IsBoolean() otpVerificationRequired?: boolean;
-  @IsOptional() @IsBoolean() loyaltyEnabled?: boolean;
-  @IsOptional() @IsInt() @Min(0) @Max(50) loyaltyEarnRatePercent?: number;
-  @IsOptional() @IsInt() @Min(1) @Max(10000) loyaltyPointValuePaisa?: number;
-  @IsOptional() @IsBoolean() maintenanceMode?: boolean;
-  @IsOptional() @IsString() @MaxLength(20) minVersion?: string;
-}
-
-const ADMIN_ONLY_FIELDS: Array<keyof UpdateStoreSettingsDto> = [
-  'restaurantName',
-  'restaurantPhone',
-  'restaurantAddress',
-  'maxDeliveryRadiusKm',
-  'deliveryFeePaisa',
-  'freeDeliveryOverPaisa',
-  'minOrderPaisa',
-  'openingTime',
-  'closingTime',
-  'basePrepMinutes',
-  'maxActiveCodOrders',
-  'otpVerificationRequired',
-  'loyaltyEnabled',
-  'loyaltyEarnRatePercent',
-  'loyaltyPointValuePaisa',
-  'maintenanceMode',
-  'minVersion',
-];
+export { UpdateStoreSettingsDto } from './app-config.dto';
 
 export type CustomerOtpMode = 'off' | 'returning_only' | 'always';
 
@@ -154,33 +103,7 @@ export class AppConfigService implements OnModuleInit {
   private envDefaults() {
     const explicit = this.config?.get<string>('REQUIRE_CUSTOMER_OTP') ?? process.env.REQUIRE_CUSTOMER_OTP;
     const otpDefault = explicit === 'true' ? true : explicit === 'false' ? false : this.isSmsProviderConfigured();
-    return {
-      key: 'default',
-      minVersion: '1.0.0',
-      currentVersion: '1.0.0',
-      maintenanceMode: false,
-      restaurantName: process.env.RESTAURANT_NAME ?? 'FastFood',
-      restaurantPhone: process.env.RESTAURANT_PHONE ?? '+92 300 1234567',
-      restaurantAddress: process.env.RESTAURANT_ADDRESS ?? RESTAURANT_ADDRESS,
-      restaurantLat: RESTAURANT_LAT,
-      restaurantLng: RESTAURANT_LNG,
-      maxDeliveryRadiusKm: MAX_DELIVERY_RADIUS_KM,
-      deliveryFeePaisa: envInt(process.env.DELIVERY_FEE_PAISA, 10000),
-      freeDeliveryOverPaisa: envInt(process.env.FREE_DELIVERY_OVER_PAISA, 100000),
-      minOrderPaisa: 0,
-      isOpen: true,
-      closedReason: '',
-      busyMode: false,
-      busyExtraMinutes: 15,
-      openingTime: '00:00',
-      closingTime: '23:59',
-      basePrepMinutes: 15,
-      maxActiveCodOrders: 2,
-      otpVerificationRequired: otpDefault,
-      loyaltyEnabled: true,
-      loyaltyEarnRatePercent: 5,
-      loyaltyPointValuePaisa: 100,
-    };
+    return buildStoreConfigDefaults(otpDefault);
   }
 
   async getSettings(): Promise<ReturnType<AppConfigService['envDefaults']>> {
@@ -208,38 +131,11 @@ export class AppConfigService implements OnModuleInit {
 
   async getPublicConfig() {
     const s = await this.getSettings();
-    const withinHours = isWithinStoreHours(s.openingTime, s.closingTime);
-    const acceptingOrders = Boolean(s.isOpen && withinHours && !s.maintenanceMode);
-
-    return {
-      minVersion: s.minVersion,
-      currentVersion: s.currentVersion,
-      maintenanceMode: Boolean(s.maintenanceMode),
-      restaurantName: s.restaurantName,
-      restaurantPhone: s.restaurantPhone,
-      restaurantAddress: RESTAURANT_ADDRESS,
-      restaurantLat: RESTAURANT_LAT,
-      restaurantLng: RESTAURANT_LNG,
-      deliveryFeePaisa: Number(s.deliveryFeePaisa),
-      freeDeliveryOverPaisa: Number(s.freeDeliveryOverPaisa),
-      maxDeliveryRadiusKm: clampDeliveryRadiusKm(s.maxDeliveryRadiusKm),
-      minOrderPaisa: Number(s.minOrderPaisa ?? 0),
-      isOpen: Boolean(s.isOpen),
-      isWithinHours: withinHours,
-      acceptingOrders,
-      closedReason: s.closedReason || (!withinHours ? `Store hours: ${s.openingTime} – ${s.closingTime}` : ''),
-      busyMode: Boolean(s.busyMode),
-      busyExtraMinutes: Number(s.busyExtraMinutes ?? 15),
-      openingTime: s.openingTime,
-      closingTime: s.closingTime,
-      basePrepMinutes: Number(s.basePrepMinutes ?? 15),
-      maxActiveCodOrders: Number(s.maxActiveCodOrders ?? 2),
-      otpVerificationRequired: this.isAccountOtpRequired(s.otpVerificationRequired),
-      customerOtpMode: this.getCustomerOtpMode(),
-      loyaltyEnabled: Boolean(s.loyaltyEnabled),
-      loyaltyEarnRatePercent: Number(s.loyaltyEarnRatePercent ?? 5),
-      loyaltyPointValuePaisa: Number(s.loyaltyPointValuePaisa ?? 100),
-    };
+    return mapPublicStoreConfig(
+      s,
+      this.isAccountOtpRequired(s.otpVerificationRequired),
+      this.getCustomerOtpMode(),
+    );
   }
 
   async assertStoreAcceptingOrders() {
@@ -287,6 +183,7 @@ export class AppConfigService implements OnModuleInit {
     const publicCfg = await this.getPublicConfig();
     this.gateway?.emitToRestaurant(SocketEvents.STORE_CONFIG_UPDATED, publicCfg);
     this.gateway?.emitToCustomers?.(SocketEvents.STORE_CONFIG_UPDATED, publicCfg);
+    this.gateway?.emitToRiders?.(SocketEvents.STORE_CONFIG_UPDATED, publicCfg);
     return publicCfg;
   }
 }
@@ -302,35 +199,7 @@ export class AppConfigController {
       return this.service.getPublicConfig();
     }
     // Fallback for standalone controller unit tests without DI
-    return {
-      minVersion: '1.0.0',
-      currentVersion: '1.0.0',
-      maintenanceMode: false,
-      restaurantName: process.env.RESTAURANT_NAME ?? 'FastFood',
-      restaurantPhone: process.env.RESTAURANT_PHONE ?? '+92 300 1234567',
-      restaurantAddress: RESTAURANT_ADDRESS,
-      restaurantLat: RESTAURANT_LAT,
-      restaurantLng: RESTAURANT_LNG,
-      deliveryFeePaisa: envInt(process.env.DELIVERY_FEE_PAISA, 10000),
-      freeDeliveryOverPaisa: envInt(process.env.FREE_DELIVERY_OVER_PAISA, 100000),
-      maxDeliveryRadiusKm: MAX_DELIVERY_RADIUS_KM,
-      minOrderPaisa: 0,
-      isOpen: true,
-      isWithinHours: true,
-      acceptingOrders: true,
-      closedReason: '',
-      busyMode: false,
-      busyExtraMinutes: 15,
-      openingTime: '00:00',
-      closingTime: '23:59',
-      basePrepMinutes: 15,
-      maxActiveCodOrders: 2,
-      otpVerificationRequired: false,
-      customerOtpMode: 'returning_only',
-      loyaltyEnabled: true,
-      loyaltyEarnRatePercent: 5,
-      loyaltyPointValuePaisa: 100,
-    };
+    return mapPublicStoreConfig(buildStoreConfigDefaults(false), false, 'returning_only');
   }
 
   @Patch()

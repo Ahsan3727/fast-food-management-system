@@ -14,8 +14,10 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         app: [customer, rider]
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'both' || github.event.inputs.target == matrix.app }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -32,6 +34,17 @@ jobs:
         uses: pnpm/action-setup@v4
         with:
           version: 9.12.3
+      - name: Resolve Version Metadata
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="$(node -p "require('./apps/${{ matrix.app }}/package.json').version")"
+          fi
+          VERSION_CODE="$((100 + GITHUB_RUN_NUMBER))"
+          echo "ANDROID_VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "Building ${{ matrix.app }} v${VERSION_NAME} (code ${VERSION_CODE})"
       - name: Install & Build Web Assets
         run: |
           pnpm install --frozen-lockfile
@@ -39,6 +52,12 @@ jobs:
           pnpm --filter @fastfood/utils build
           CAPACITOR_BUILD=true pnpm --filter @fastfood/${{ matrix.app }} build
           npx --yes cap sync android --project apps/${{ matrix.app }} || (cd apps/${{ matrix.app }} && npx cap sync android)
+      - name: Package OTA Web Bundle & SHA-256 Checksum
+        run: |
+          mkdir -p release-assets
+          OUT_ZIP="release-assets/ota-${{ matrix.app }}-v${ANDROID_VERSION_NAME}.zip"
+          (cd "apps/${{ matrix.app }}/dist" && zip -r "../../../${OUT_ZIP}" .)
+          sha256sum "${OUT_ZIP}" | awk '{print $1}' > "release-assets/ota-${{ matrix.app }}-v${ANDROID_VERSION_NAME}.sha256"
       - name: Inject Firebase google-services.json
         env:
           GS_CUSTOMER: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_B64 }}
@@ -51,20 +70,57 @@ jobs:
             exit 1
           fi
           echo "$B64" | base64 -d > apps/${{ matrix.app }}/android/app/google-services.json
-      - name: Build Debug APK & Release AAB
+      - name: Inject Optional Release Keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "apps/${{ matrix.app }}/android/app/release-keystore.jks"
+            echo "ANDROID_KEYSTORE_PATH=${GITHUB_WORKSPACE}/apps/${{ matrix.app }}/android/app/release-keystore.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Build Debug APK, Signed Release APK & Release AAB
         env:
           REQUIRE_PUSH_CONFIG: "true"
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          cd apps/${{ matrix.app }}/android
+          cd "apps/${{ matrix.app }}/android"
           chmod +x ./gradlew
-          ./gradlew assembleDebug
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            ./gradlew bundleRelease
+          ./gradlew assembleDebug -PandroidVersionCode="${ANDROID_VERSION_CODE}" -PandroidVersionName="${ANDROID_VERSION_NAME}"
+          cp app/build/outputs/apk/debug/*.apk "../../../release-assets/fastfood-${{ matrix.app }}-v${ANDROID_VERSION_NAME}-debug.apk"
+          if [[ -n "${ANDROID_KEYSTORE_PATH:-}" ]]; then
+            ./gradlew assembleRelease -PandroidVersionCode="${ANDROID_VERSION_CODE}" -PandroidVersionName="${ANDROID_VERSION_NAME}"
+            cp app/build/outputs/apk/release/*.apk "../../../release-assets/fastfood-${{ matrix.app }}-v${ANDROID_VERSION_NAME}.apk"
+          fi
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            ./gradlew bundleRelease -PandroidVersionCode="${ANDROID_VERSION_CODE}" -PandroidVersionName="${ANDROID_VERSION_NAME}"
+            cp app/build/outputs/bundle/release/*.aab "../../../release-assets/fastfood-${{ matrix.app }}-v${ANDROID_VERSION_NAME}.aab"
           fi
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-android
-          path: |
-            apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/*.apk
-            apps/${{ matrix.app }}/android/app/build/outputs/bundle/release/*.aab
+          path: release-assets/*
+
+  publish-release:
+    needs: build-android
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download All Android & OTA Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES=$(find dist-release -type f)
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" ${FILES} --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" ${FILES} --title "Release ${GITHUB_REF_NAME}" --generate-notes
+          fi

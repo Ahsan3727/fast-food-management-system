@@ -1,11 +1,13 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { compareSemver } from '@fastfood/utils';
+import { evaluateAppUpdate } from '@fastfood/utils';
+import { AppUpdateBanner, AppUpdateScreen } from '@fastfood/ui';
 import { useAuthStore } from '@/store/auth.store';
 import api, { refreshAccessToken } from '@/lib/api';
 import { initPush } from '@/lib/push';
 import { isNative } from '@/lib/platform';
+import { customerUpdater } from '@/lib/app-updater';
 import { registerCustomerServiceWorker } from '@/lib/web-push';
 import { QK } from '@/api/queryKeys';
 import { useAppConfig } from '@/hooks/useAppConfig';
@@ -29,8 +31,6 @@ const TrackOrderScreen = lazy(() => import('@/screens/TrackOrderScreen'));
 const ProfileScreen = lazy(() => import('@/screens/ProfileScreen'));
 const SearchScreen = lazy(() => import('@/screens/SearchScreen'));
 
-const CURRENT_VERSION = '1.0.0';
-
 function RouteFallback() {
   return <FoodLoader full brandMark />;
 }
@@ -43,11 +43,31 @@ export default function App() {
   const isTrackingRoute = /^\/orders\/[^/]+\/track$/.test(location.pathname);
 
   const { data: config } = useAppConfig();
+  const [versions, setVersions] = useState(() => customerUpdater.getCachedVersions());
+  const [updateDismissed, setUpdateDismissed] = useState(false);
 
-  // Register PWA service worker cleanly (`IN-12`)
+  const updateStatus = evaluateAppUpdate({
+    currentVersion: versions.nativeVersion,
+    activeOtaVersion: versions.activeOtaVersion,
+    minVersion: config?.minVersion,
+    latestVersion: config?.customerLatestVersion,
+    updateUrl: config?.customerUpdateUrl,
+    otaVersion: config?.customerOtaVersion,
+    otaUrl: config?.customerOtaUrl,
+    otaChecksum: config?.customerOtaChecksum,
+  });
+
+  // Register PWA service worker cleanly (`IN-12`) and confirm native OTA boot health
   useEffect(() => {
     void registerCustomerServiceWorker();
+    void customerUpdater.initBootHealth().then(setVersions);
   }, []);
+
+  // Silently stage newer OTA web bundle in the background for next app launch
+  useEffect(() => {
+    if (!updateStatus.otaTarget) return;
+    void customerUpdater.syncOtaUpdate(updateStatus.otaTarget);
+  }, [updateStatus.otaTarget?.version, updateStatus.otaTarget?.url, updateStatus.otaTarget?.checksum]);
 
   // Push notification tap navigation listener
   useEffect(() => {
@@ -142,84 +162,53 @@ export default function App() {
     );
   }
 
-  const updateRequired = Boolean(
-    config?.minVersion && compareSemver(CURRENT_VERSION, config.minVersion) < 0,
-  );
+  const { updateRequired } = updateStatus;
 
   // Force-update screen (keep live order tracking accessible mid-delivery)
-    if (updateRequired && !isTrackingRoute) {
-      return (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '100vh',
-            padding: 24,
-            background: 'var(--bg)',
-            color: 'var(--text)',
-            textAlign: 'center',
-          }}
-        >
-          <span
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 18,
-              background: 'var(--tint-bg)',
-              color: 'var(--action-bg)',
-              display: 'grid',
-              placeItems: 'center',
-              marginBottom: 16,
-            }}
-            aria-hidden="true"
-          >
-            <Icon name="arrow-up-right" size={30} />
-          </span>
-          <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Update Required</h1>
-          <p style={{ fontSize: 14, color: 'var(--text-muted)', maxWidth: 320, margin: 0 }}>
-            A new version of the app is available with important updates. Please update to continue.
-          </p>
-        </div>
-      );
-    }
-
-    const trackingBannerMsg = config?.maintenanceMode
-      ? 'Scheduled maintenance is underway — your active order tracking stays live.'
-      : updateRequired
-        ? 'An app update is available — your active order tracking stays live.'
-        : null;
-
+  if (updateRequired && !isTrackingRoute) {
     return (
-      <SocketProvider>
-        {isTrackingRoute && trackingBannerMsg && (
-          <div
-            role="status"
-            style={{
-              background: 'var(--warn-bg)',
-              color: 'var(--warn)',
-              padding: '8px 16px',
-              fontSize: 12,
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              borderBottom: '1px solid var(--border)',
-            }}
-          >
-            <span>{trackingBannerMsg}</span>
-            {config?.restaurantPhone && (
-              <a
-                href={`tel:${config.restaurantPhone}`}
-                style={{ color: 'inherit', fontWeight: 800, textDecoration: 'underline', flexShrink: 0 }}
-              >
-                Call Restaurant
-              </a>
-            )}
-          </div>
-        )}
+      <AppUpdateScreen
+        currentVersion={updateStatus.effectiveVersion}
+        targetVersion={config?.minVersion}
+        updateUrl={updateStatus.updateUrl}
+        onUpdate={(u) => void customerUpdater.openSafeUpdateUrl(u)}
+      />
+    );
+  }
+
+  const trackingBannerMsg = config?.maintenanceMode
+    ? 'Scheduled maintenance is underway — your active order tracking stays live.'
+    : updateRequired
+      ? 'An app update is available — your active order tracking stays live.'
+      : null;
+
+  const optionalUpdateBanner =
+    !trackingBannerMsg &&
+    !updateDismissed &&
+    updateStatus.updateAvailable &&
+    updateStatus.updateUrl
+      ? `New app version v${updateStatus.latestVersion} is available.`
+      : null;
+
+  return (
+    <SocketProvider>
+      {isTrackingRoute && trackingBannerMsg && (
+        <AppUpdateBanner
+          message={trackingBannerMsg}
+          updateUrl={updateRequired ? updateStatus.updateUrl : undefined}
+          onUpdate={(u) => void customerUpdater.openSafeUpdateUrl(u)}
+          phone={config?.restaurantPhone}
+        />
+      )}
+      {optionalUpdateBanner && (
+        <AppUpdateBanner
+          message={optionalUpdateBanner}
+          tone="info"
+          updateUrl={updateStatus.updateUrl}
+          onUpdate={(u) => void customerUpdater.openSafeUpdateUrl(u)}
+          onDismiss={() => setUpdateDismissed(true)}
+        />
+      )}
         <CartFlyController />
         <Suspense fallback={<RouteFallback />}>
           <CustomerPullToRefresh>

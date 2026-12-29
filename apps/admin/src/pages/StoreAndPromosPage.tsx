@@ -13,6 +13,12 @@ import { useAdminStore } from '@/store/admin.store';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PromoCodesSection } from '@/components/PromoCodesSection';
+import {
+  AppUpdatesSettingsSection,
+  INITIAL_APP_UPDATES,
+  extractAppUpdatesFromConfig,
+  type AppUpdatesFormState,
+} from '@/components/settings/AppUpdatesSettingsSection';
 
 export function buildStoreSettingsPayload(input: {
   isAdmin: boolean;
@@ -36,6 +42,7 @@ export function buildStoreSettingsPayload(input: {
   loyaltyEarnPercent: string;
   loyaltyPointValueRupees: string;
   minVersion: string;
+  appUpdates?: AppUpdatesFormState;
 }) {
   const payload: Record<string, unknown> = {
     isOpen: input.isOpen,
@@ -45,6 +52,7 @@ export function buildStoreSettingsPayload(input: {
   };
   if (input.isAdmin) {
     const parsedRadius = Math.max(1, parseFloat(input.maxRadiusKm) || MAX_DELIVERY_RADIUS_KM);
+    const upd = input.appUpdates;
     Object.assign(payload, {
       restaurantName: input.restaurantName.trim() || 'FastFood',
       restaurantPhone: input.restaurantPhone.trim(),
@@ -61,7 +69,22 @@ export function buildStoreSettingsPayload(input: {
       loyaltyEnabled: input.loyaltyEnabled,
       loyaltyEarnRatePercent: Math.min(50, Math.max(0, Math.round(parseFloat(input.loyaltyEarnPercent) || 0))),
       loyaltyPointValuePaisa: Math.max(1, Math.round((parseFloat(input.loyaltyPointValueRupees) || 1) * 100)),
-      minVersion: input.minVersion.trim() || '1.0.0',
+      minVersion: (upd?.minVersion ?? input.minVersion).trim() || '1.0.0',
+      ...(upd
+        ? {
+            riderMinVersion: upd.riderMinVersion.trim() || '1.0.0',
+            customerLatestVersion: upd.customerLatestVersion.trim() || '1.0.0',
+            customerUpdateUrl: upd.customerUpdateUrl.trim(),
+            riderLatestVersion: upd.riderLatestVersion.trim() || '1.0.0',
+            riderUpdateUrl: upd.riderUpdateUrl.trim(),
+            customerOtaVersion: upd.customerOtaVersion.trim(),
+            customerOtaUrl: upd.customerOtaUrl.trim(),
+            customerOtaChecksum: upd.customerOtaChecksum.trim(),
+            riderOtaVersion: upd.riderOtaVersion.trim(),
+            riderOtaUrl: upd.riderOtaUrl.trim(),
+            riderOtaChecksum: upd.riderOtaChecksum.trim(),
+          }
+        : {}),
     });
   }
   return payload;
@@ -135,7 +158,7 @@ export default function StoreAndPromosPage() {
   const [loyaltyEnabled, setLoyaltyEnabled] = useState(true);
   const [loyaltyEarnPercent, setLoyaltyEarnPercent] = useState('5');
   const [loyaltyPointValueRupees, setLoyaltyPointValueRupees] = useState('1');
-  const [minVersion, setMinVersion] = useState('1.0.0');
+  const [appUpdates, setAppUpdates] = useState<AppUpdatesFormState>(INITIAL_APP_UPDATES);
 
   useEffect(() => {
     if (!config) return;
@@ -158,7 +181,7 @@ export default function StoreAndPromosPage() {
     setLoyaltyEnabled(config.loyaltyEnabled !== false);
     setLoyaltyEarnPercent(String(config.loyaltyEarnRatePercent ?? 5));
     setLoyaltyPointValueRupees(String((config.loyaltyPointValuePaisa ?? 100) / 100));
-    setMinVersion(config.minVersion || '1.0.0');
+    setAppUpdates(extractAppUpdatesFromConfig(config));
   }, [config]);
 
   const saveSettingsMutation = useMutation({
@@ -185,7 +208,8 @@ export default function StoreAndPromosPage() {
         loyaltyEnabled,
         loyaltyEarnPercent,
         loyaltyPointValueRupees,
-        minVersion,
+        minVersion: appUpdates.minVersion,
+        appUpdates,
       });
       return api.patch('/app-config', payload);
     },
@@ -321,10 +345,6 @@ export default function StoreAndPromosPage() {
                 <label className="label">1 Point Value (PKR)</label>
                 <input type="number" min="0.5" step="0.5" className="input" value={loyaltyPointValueRupees} onChange={(e) => setLoyaltyPointValueRupees(e.target.value)} />
               </div>
-              <div className="input-group">
-                <label className="label">Min Customer App Version</label>
-                <input className="input" value={minVersion} onChange={(e) => setMinVersion(e.target.value)} />
-              </div>
             </div>
 
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -338,6 +358,9 @@ export default function StoreAndPromosPage() {
                 <span>Enable Loyalty Points</span>
               </label>
             </div>
+
+            <div style={{ height: 1, background: 'var(--border)' }} />
+            <AppUpdatesSettingsSection value={appUpdates} onChange={setAppUpdates} />
           </>
         )}
 

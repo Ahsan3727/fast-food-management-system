@@ -6,6 +6,17 @@ import { QK } from '@/api/queryKeys';
 export interface AppConfig {
   minVersion?: string;
   currentVersion?: string;
+  riderMinVersion?: string;
+  customerLatestVersion?: string;
+  customerUpdateUrl?: string;
+  riderLatestVersion?: string;
+  riderUpdateUrl?: string;
+  customerOtaVersion?: string;
+  customerOtaUrl?: string;
+  customerOtaChecksum?: string;
+  riderOtaVersion?: string;
+  riderOtaUrl?: string;
+  riderOtaChecksum?: string;
   maintenanceMode?: boolean;
   restaurantName?: string;
   restaurantPhone?: string;

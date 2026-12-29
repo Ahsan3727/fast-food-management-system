@@ -34,4 +34,9 @@ export default defineConfig({
     port: 5174,
     proxy: { '/v1': { target: 'http://localhost:5000', changeOrigin: true } },
   },
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(
+      process.env.ANDROID_VERSION_NAME || process.env.VITE_APP_VERSION || '1.0.0',
+    ),
+  },
 });
