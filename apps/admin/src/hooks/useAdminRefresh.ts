@@ -4,11 +4,18 @@ import { useRefreshController } from '@fastfood/ui';
 
 const FALLBACK_CTX = createContext<ReactQuery.QueryClient | undefined>(undefined);
 
+function getSafeQueryClientContext() {
+  try {
+    return (
+      (ReactQuery as { QueryClientContext?: typeof FALLBACK_CTX }).QueryClientContext ?? FALLBACK_CTX
+    );
+  } catch {
+    return FALLBACK_CTX;
+  }
+}
+
 export function useAdminRefresh(extraRefresh?: () => void | Promise<unknown>) {
-  const ctx = (
-    ReactQuery as { QueryClientContext?: React.Context<ReactQuery.QueryClient | undefined> }
-  ).QueryClientContext;
-  const qc = useContext(ctx ?? FALLBACK_CTX);
+  const qc = useContext(getSafeQueryClientContext());
 
   const run = useCallback(async () => {
     await Promise.all([

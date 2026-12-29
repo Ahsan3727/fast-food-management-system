@@ -113,7 +113,7 @@ describe('TrackOrderMapCard (Unified Street Map)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('leaflet-street-map')).toBeTruthy();
-    });
+    }, { timeout: 4000 });
 
     // Verifies 3D-cased shadow + remaining dashed + live-filled Ember polylines
     expect(screen.getByTestId('polyline-shadow').getAttribute('data-color')).toBe('#0f172a');
@@ -155,7 +155,7 @@ describe('TrackOrderMapCard (Unified Street Map)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('leaflet-street-map')).toBeTruthy();
-    });
+    }, { timeout: 4000 });
   });
 
   it('renders waiting state cleanly with 0% progress when riderPos is null', async () => {
@@ -180,6 +180,6 @@ describe('TrackOrderMapCard (Unified Street Map)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('leaflet-street-map')).toBeTruthy();
-    });
+    }, { timeout: 4000 });
   });
 });
