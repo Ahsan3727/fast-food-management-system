@@ -10,37 +10,59 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif; }
+      body { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
       #root { min-height: 100dvh; }
-      /* Boot loader: painted before the JS bundle downloads; React replaces #root children on mount */
-      .ff-boot { --b-bg:#FAFAF9; --b-fg:#1C1917; --b-sub:#78716C; --b-track:#F5F5F4; --b-bar:#C2410C; --b-bun:#E8893A; --b-top:#F59E4B; --b-patty:#7C2D12; --b-cheese:#FACC15; --b-lettuce:#65A30D; --b-shadow:rgba(28,25,23,.14);
-        min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--b-bg); color: var(--b-fg); }
-      [data-theme='dark'] .ff-boot { --b-bg:#0C0A09; --b-fg:#FAFAF9; --b-sub:#A8A29E; --b-track:#141210; --b-bar:#F97316; --b-bun:#F08F3E; --b-top:#FBA55A; --b-patty:#9A3412; --b-cheese:#FDE047; --b-lettuce:#84CC16; --b-shadow:rgba(0,0,0,.5); }
-      .ff-boot svg { width: 88px; height: 88px; overflow: visible; }
-      .ff-boot__l { transform-box: fill-box; transform-origin: 50% 100%; }
-      .ff-boot b { font-size: 15px; font-weight: 700; }
-      .ff-boot small { font-size: 13px; color: var(--b-sub); }
-      .ff-boot i { position: relative; width: 112px; height: 4px; border-radius: 999px; background: var(--b-track); overflow: hidden; }
-      .ff-boot i::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--b-bar); }
+      /* Boot loader: painted before JS downloads and visually continuous with React FoodLoader */
+      .ff-boot {
+        --b-bg:#FAFAF9; --b-fg:#1C1917; --b-sub:#78716C; --b-track:#F5F5F4; --b-bar:#C2410C; --b-flame:#F97316;
+        --b-tint:#FFF4EC; --b-aura:rgba(249,115,22,.12); --b-bun:#E8893A; --b-crust:#C96822; --b-top:#F59E4B; --b-hi:#FDBA74;
+        --b-patty:#7C2D12; --b-grill:#451A03; --b-cheese:#FACC15; --b-tomato:#EF4444; --b-lettuce:#65A30D; --b-shadow:rgba(28,25,23,.16); --b-steam:#A8A29E;
+        min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px 24px; background: var(--b-bg); color: var(--b-fg); text-align: center;
+      }
+      [data-theme='dark'] .ff-boot {
+        --b-bg:#0C0A09; --b-fg:#FAFAF9; --b-sub:#A8A29E; --b-track:#141210; --b-bar:#F97316; --b-flame:#FB923C;
+        --b-tint:rgba(249,115,22,.14); --b-aura:rgba(249,115,22,.2); --b-bun:#F08F3E; --b-crust:#D9772B; --b-top:#FBA55A; --b-hi:#FED7AA;
+        --b-patty:#9A3412; --b-grill:#431407; --b-cheese:#FDE047; --b-tomato:#F87171; --b-lettuce:#84CC16; --b-shadow:rgba(0,0,0,.52); --b-steam:#78716C;
+      }
+      .ff-boot__badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--b-tint); color: var(--b-bar); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+      .ff-boot__badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--b-bar); }
+      .ff-boot__stage { position: relative; display: grid; place-items: center; width: 112px; height: 112px; }
+      .ff-boot__aura { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, var(--b-aura) 0%, transparent 72%); pointer-events: none; }
+      .ff-boot svg { position: relative; width: 96px; height: 96px; overflow: visible; }
+      .ff-boot__l, .ff-boot__p { transform-box: fill-box; transform-origin: 50% 100%; }
+      .ff-boot__stack { transform-box: fill-box; transform-origin: 50% 80%; }
+      .ff-boot__s { fill: none; stroke: var(--b-steam); stroke-width: 2.3; stroke-linecap: round; opacity: 0; }
+      .ff-boot b { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+      .ff-boot small { min-height: 18px; font-size: 13px; font-weight: 500; color: var(--b-sub); }
+      .ff-boot i { position: relative; width: 128px; height: 4px; margin-top: 2px; border-radius: 999px; background: var(--b-track); overflow: hidden; }
+      .ff-boot i::after { content: ''; position: absolute; inset: 0; width: 38%; border-radius: inherit; background: linear-gradient(90deg, var(--b-bar), var(--b-flame)); }
       @media (prefers-reduced-motion: no-preference) {
-        .ff-boot { animation: ffb-in 200ms ease-out both; }
-        .ff-boot__l { animation: 2.8s cubic-bezier(.22,1,.36,1) infinite both; }
-        .ff-boot .p { animation-name: ffb-plate; }
+        .ff-boot { animation: ffb-in 180ms cubic-bezier(.22,1,.36,1) both; }
+        .ff-boot__aura, .ff-boot__p, .ff-boot__stack, .ff-boot__l, .ff-boot__s { animation: 2.4s cubic-bezier(.22,1,.36,1) infinite both; }
+        .ff-boot__aura { animation-name: ffb-aura; }
+        .ff-boot__p { animation-name: ffb-plate; }
+        .ff-boot__stack { animation-name: ffb-stack; }
         .ff-boot .l1 { animation-name: ffb-d1; }
         .ff-boot .l2 { animation-name: ffb-d2; }
         .ff-boot .l3 { animation-name: ffb-d3; }
         .ff-boot .l4 { animation-name: ffb-d4; }
         .ff-boot .l5 { animation-name: ffb-d5; }
-        .ff-boot i::after { animation: ffb-bar 1.4s cubic-bezier(.65,0,.35,1) infinite; }
+        .ff-boot__s { animation-name: ffb-steam; animation-timing-function: ease-out; }
+        .ff-boot .s2 { animation-delay: .12s; }
+        .ff-boot .s3 { animation-delay: .24s; }
+        .ff-boot i::after { animation: ffb-bar 1.35s cubic-bezier(.65,0,.35,1) infinite; }
       }
-      @keyframes ffb-in { from { opacity: 0; } }
-      @keyframes ffb-bar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
-      @keyframes ffb-plate { 0% { opacity: .35; transform: scaleX(.55); } 40%, 82% { opacity: 1; transform: scaleX(1); } 96%, 100% { opacity: .35; transform: scaleX(.55); } }
-      @keyframes ffb-d1 { 0% { opacity: 0; transform: translateY(-46px); } 9% { opacity: 1; transform: scale(1.06,.84); } 13% { transform: translateY(-2px) scale(.98,1.04); } 17%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-12px); } }
-      @keyframes ffb-d2 { 0%, 7% { opacity: 0; transform: translateY(-46px); } 16% { opacity: 1; transform: scale(1.06,.84); } 20% { transform: translateY(-2px) scale(.98,1.04); } 24%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-12px); } }
-      @keyframes ffb-d3 { 0%, 14% { opacity: 0; transform: translateY(-46px); } 23% { opacity: 1; transform: scale(1.08,.8); } 27% { transform: translateY(-2px) scale(.98,1.05); } 31%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-12px); } }
-      @keyframes ffb-d4 { 0%, 21% { opacity: 0; transform: translateY(-46px); } 30% { opacity: 1; transform: scale(1.06,.82); } 34% { transform: translateY(-2px) scale(.98,1.04); } 38%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-12px); } }
-      @keyframes ffb-d5 { 0%, 28% { opacity: 0; transform: translateY(-46px) rotate(-6deg); } 37% { opacity: 1; transform: scale(1.05,.88); } 41% { transform: translateY(-3px) scale(.98,1.04) rotate(1deg); } 45%, 82% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(-12px); } }
+      @keyframes ffb-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+      @keyframes ffb-bar { 0% { transform: translateX(-120%) scaleX(.75); } 50% { transform: translateX(70%) scaleX(1.3); } 100% { transform: translateX(280%) scaleX(.75); } }
+      @keyframes ffb-aura { 0%,10% { opacity:.35; transform:scale(.84); } 46%,74% { opacity:1; transform:scale(1.06); } 92%,100% { opacity:.35; transform:scale(.84); } }
+      @keyframes ffb-plate { 0% { opacity:.32; transform:scaleX(.5); } 12% { opacity:.65; transform:scaleX(.76); } 18% { opacity:.92; transform:scaleX(1.03); } 22% { opacity:.88; transform:scaleX(.95); } 40% { opacity:1; transform:scaleX(1.04); } 48%,76% { opacity:.96; transform:scaleX(1); } 92%,100% { opacity:.32; transform:scaleX(.5); } }
+      @keyframes ffb-stack { 0%,42% { transform:translateY(0) scale(1); } 58% { transform:translateY(-2.5px) scale(1.015,.99); } 76% { transform:translateY(0) scale(1.02,.96); } 84% { transform:translateY(-8px) scale(.96); opacity:1; } 95%,100% { transform:translateY(-14px) scale(.92); opacity:0; } }
+      @keyframes ffb-d1 { 0% { opacity:0; transform:translateY(-38px); } 10% { opacity:1; transform:scale(1.07,.83); } 14% { transform:translateY(-2px) scale(.98,1.04); } 18%,100% { opacity:1; transform:none; } }
+      @keyframes ffb-d2 { 0%,7% { opacity:0; transform:translateY(-40px); } 17% { opacity:1; transform:scale(1.08,.81); } 21% { transform:translateY(-2px) scale(.98,1.04); } 25%,100% { opacity:1; transform:none; } }
+      @keyframes ffb-d3 { 0%,14% { opacity:0; transform:translateY(-40px); } 24% { opacity:1; transform:scale(1.09,.79); } 28% { transform:translateY(-2px) scale(.98,1.05); } 32%,100% { opacity:1; transform:none; } }
+      @keyframes ffb-d4 { 0%,21% { opacity:0; transform:translateY(-40px); } 31% { opacity:1; transform:scale(1.06,.82); } 35% { transform:translateY(-2px) scale(.98,1.04); } 39%,100% { opacity:1; transform:none; } }
+      @keyframes ffb-d5 { 0%,28% { opacity:0; transform:translateY(-44px) rotate(-6deg); } 38% { opacity:1; transform:scale(1.05,.87); } 42% { transform:translateY(-3px) scale(.98,1.04) rotate(1.5deg); } 46%,100% { opacity:1; transform:none; } }
+      @keyframes ffb-steam { 0%,42% { opacity:0; stroke-dashoffset:1; transform:translateY(5px); } 56% { opacity:.9; } 78%,100% { opacity:0; stroke-dashoffset:0; transform:translateY(-9px); } }
     </style>
     <!-- Apply saved theme before React mounts to avoid flash of wrong theme -->
     <script>
@@ -65,17 +87,46 @@
   <body>
     <div id="root">
       <div class="ff-boot" role="status" aria-live="polite" aria-label="Loading FastFood">
-        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-          <ellipse class="ff-boot__l p" cx="60" cy="104" rx="38" ry="5" fill="var(--b-shadow)" />
-          <rect class="ff-boot__l l1" x="22" y="86" width="76" height="14" rx="7" fill="var(--b-bun)" />
-          <rect class="ff-boot__l l2" x="18" y="73" width="84" height="13" rx="6.5" fill="var(--b-patty)" />
-          <path class="ff-boot__l l3" d="M20 66h80v7H72l-6 8-6-8H20z" fill="var(--b-cheese)" />
-          <path class="ff-boot__l l4" d="M17 62q5-5 10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t9 0v5H17z" fill="var(--b-lettuce)" />
-          <g class="ff-boot__l l5">
-            <path d="M20 60c0-21 18-31 40-31s40 10 40 31z" fill="var(--b-top)" />
-            <g fill="#FFF7ED"><ellipse cx="42" cy="44" rx="2.6" ry="1.4" /><ellipse cx="58" cy="38" rx="2.6" ry="1.4" /><ellipse cx="75" cy="45" rx="2.6" ry="1.4" /><ellipse cx="52" cy="51" rx="2.6" ry="1.4" /><ellipse cx="67" cy="52" rx="2.6" ry="1.4" /></g>
-          </g>
-        </svg>
+        <span class="ff-boot__badge" aria-hidden="true">FastFood</span>
+        <div class="ff-boot__stage">
+          <span class="ff-boot__aura" aria-hidden="true"></span>
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <ellipse class="ff-boot__p" cx="60" cy="105" rx="38" ry="5" fill="var(--b-shadow)" />
+            <g>
+              <path class="ff-boot__s s1" pathLength="1" stroke-dasharray="1" d="M46 21c-4-5 4-8 0-14" />
+              <path class="ff-boot__s s2" pathLength="1" stroke-dasharray="1" d="M60 17c-4-5 4-8 0-14" />
+              <path class="ff-boot__s s3" pathLength="1" stroke-dasharray="1" d="M74 21c-4-5 4-8 0-14" />
+            </g>
+            <g class="ff-boot__stack">
+              <g class="ff-boot__l l1">
+                <path d="M22 86h76v5a9 9 0 0 1-9 9H31a9 9 0 0 1-9-9v-5z" fill="var(--b-bun)" />
+                <path d="M25 94h70a5 5 0 0 1-5 5H30a5 5 0 0 1-5-5z" fill="var(--b-crust)" opacity=".45" />
+              </g>
+              <g class="ff-boot__l l2">
+                <rect x="18" y="73" width="84" height="13.5" rx="6.75" fill="var(--b-patty)" />
+                <path d="M29 76.5l5 6M48 76l5 6.5M67 76l5 6.5M85 76.5l4.5 5.5" stroke="var(--b-grill)" stroke-width="2.4" stroke-linecap="round" opacity=".55" />
+              </g>
+              <g class="ff-boot__l l3">
+                <rect x="25" y="64" width="70" height="4.5" rx="2.25" fill="var(--b-tomato)" />
+                <path d="M20 67.5h80v3.5c0 1.4-1.2 2.4-2.6 2.2-5.4-.8-8.2 5.4-12.6 5.4-4.2 0-5.8-5.2-11.2-5.2-6 0-8 8.4-13.2 8.4-5.2 0-7.2-8.4-13.4-8.4-6.4 0-9.2 4.6-15.4 3.4-4.4-.8-6.4-3.6-11.6-3.6z" fill="var(--b-cheese)" />
+              </g>
+              <g class="ff-boot__l l4">
+                <path d="M17 61c3.5-4.5 7.5-4.5 11 0s7.5 4.5 11 0 7.5-4.5 11 0 7.5 4.5 11 0 7.5-4.5 11 0 7.5 4.5 11 0 7.5-4.5 11 0c2 2.4 5 2 8 0v4.8H17z" fill="var(--b-lettuce)" />
+              </g>
+              <g class="ff-boot__l l5">
+                <path d="M20 59c0-21 18-31 40-31s40 10 40 31z" fill="var(--b-top)" />
+                <path d="M27 51c3.5-11 14-18 27-19" fill="none" stroke="var(--b-hi)" stroke-width="3" stroke-linecap="round" opacity=".7" />
+                <g fill="#FFF7ED">
+                  <ellipse cx="42" cy="43" rx="2.6" ry="1.4" transform="rotate(-20 42 43)" />
+                  <ellipse cx="58" cy="36" rx="2.6" ry="1.4" />
+                  <ellipse cx="75" cy="44" rx="2.6" ry="1.4" transform="rotate(20 75 44)" />
+                  <ellipse cx="52" cy="50" rx="2.6" ry="1.4" transform="rotate(10 52 50)" />
+                  <ellipse cx="67" cy="51" rx="2.6" ry="1.4" transform="rotate(-10 67 51)" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
         <b>Loading…</b>
         <small>Firing up the grill</small>
         <i aria-hidden="true"></i>

@@ -3,27 +3,99 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 32px 24px;
+  gap: 8px;
+  padding: 28px 24px;
   color: var(--text-muted);
   text-align: center;
 }
 
 .ff-loader--full {
   min-height: 100dvh;
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
   background: var(--bg);
 }
 
-.ff-loader--sm { gap: 6px; padding: 16px; }
+html.has-topnav .ff-loader--full {
+  min-height: calc(100dvh - var(--topnav-h));
+}
+
+.ff-loader--fill {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: var(--bg);
+}
+
+.ff-loader--sm {
+  gap: 6px;
+  padding: 14px;
+}
+
+.ff-loader__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--action-tint);
+  color: var(--action-bg);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.ff-loader__brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--action-bg);
+}
+
+.ff-loader__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+}
+
+.ff-loader--sm .ff-loader__stage {
+  width: 64px;
+  height: 64px;
+}
+
+.ff-loader--lg .ff-loader__stage {
+  width: 140px;
+  height: 140px;
+}
+
+.ff-loader__aura {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--food-aura) 0%, transparent 72%);
+  pointer-events: none;
+}
 
 .ff-loader__art {
-  width: 88px;
-  height: 88px;
+  position: relative;
+  width: 96px;
+  height: 96px;
   overflow: visible;
 }
 
-.ff-loader--sm .ff-loader__art { width: 56px; height: 56px; }
-.ff-loader--lg .ff-loader__art { width: 120px; height: 120px; }
+.ff-loader--sm .ff-loader__art {
+  width: 56px;
+  height: 56px;
+}
+
+.ff-loader--lg .ff-loader__art {
+  width: 124px;
+  height: 124px;
+}
 
 .ff-loader__label {
   font-size: 15px;
@@ -32,7 +104,10 @@
   letter-spacing: -0.01em;
 }
 
-.ff-loader--sm .ff-loader__label { font-size: 13px; }
+.ff-loader--sm .ff-loader__label {
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .ff-loader__hint {
   min-height: 18px;
@@ -43,10 +118,10 @@
 
 .ff-loader__bar {
   position: relative;
-  width: 112px;
+  width: 128px;
   height: 4px;
   margin-top: 2px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg-sunken);
   overflow: hidden;
 }
@@ -55,126 +130,153 @@
   content: '';
   position: absolute;
   inset: 0;
-  width: 40%;
+  width: 38%;
   border-radius: inherit;
-  background: var(--action-bg);
+  background: linear-gradient(90deg, var(--action-bg), var(--flame));
+  box-shadow: var(--glow-brand);
 }
 
-.ff-loader--sm .ff-loader__bar { width: 72px; height: 3px; }
+.ff-loader--sm .ff-loader__bar {
+  width: 76px;
+  height: 3px;
+}
 
-/* Shared SVG layer setup: squash/stretch from each layer's own bottom edge */
 .ff-loader__layer,
 .ff-loader__plate {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
+.ff-loader__stack {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+}
+
 .ff-loader__steam {
   fill: none;
   stroke: var(--food-steam);
-  stroke-width: 2.4;
+  stroke-width: 2.3;
   stroke-linecap: round;
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Wait 150ms before showing so fast loads never flash the loader */
   .ff-loader {
-    animation: ffl-in 220ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ffl-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* One shared 2.8s timeline: every layer drops in turn, holds together, then lifts off together */
+  .ff-loader--delayed {
+    animation-delay: 150ms;
+  }
+
+  /* 2.4s crisp loop: layers drop with spring weight, whole burger breathes & steams, then lifts cleanly */
   .ff-loader__layer,
   .ff-loader__plate,
+  .ff-loader__stack,
+  .ff-loader__aura,
   .ff-loader__steam {
-    animation-duration: 2.8s;
+    animation-duration: 2.4s;
     animation-iteration-count: infinite;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: both;
   }
 
+  .ff-loader__aura { animation-name: ffl-aura; }
   .ff-loader__plate { animation-name: ffl-plate; }
+  .ff-loader__stack { animation-name: ffl-stack-breathe; }
   .ff-loader__layer--1 { animation-name: ffl-drop-1; }
   .ff-loader__layer--2 { animation-name: ffl-drop-2; }
   .ff-loader__layer--3 { animation-name: ffl-drop-3; }
   .ff-loader__layer--4 { animation-name: ffl-drop-4; }
   .ff-loader__layer--5 { animation-name: ffl-drop-5; }
   .ff-loader__steam { animation-name: ffl-steam; animation-timing-function: ease-out; }
-  .ff-loader__steam:nth-of-type(2) { animation-delay: 0.14s; }
-  .ff-loader__steam:nth-of-type(3) { animation-delay: 0.28s; }
+  .ff-loader__steam--2 { animation-delay: 0.12s; }
+  .ff-loader__steam--3 { animation-delay: 0.24s; }
 
   .ff-loader__bar::after {
-    animation: ffl-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    animation: ffl-bar 1.35s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   }
 
   .ff-loader__hint > span {
     display: inline-block;
-    animation: ffl-hint 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ffl-hint 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @keyframes ffl-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 
-@keyframes ffl-plate {
-  0% { opacity: 0.35; transform: scaleX(0.55); }
-  40%, 82% { opacity: 1; transform: scaleX(1); }
-  96%, 100% { opacity: 0.35; transform: scaleX(0.55); }
+@keyframes ffl-aura {
+  0%, 10% { opacity: 0.35; transform: scale(0.84); }
+  46%, 74% { opacity: 1; transform: scale(1.06); }
+  92%, 100% { opacity: 0.35; transform: scale(0.84); }
 }
 
-/* Layer N: hidden until its slot, drops 46 units with landing squash + rebound, rests, then exits with the stack */
+@keyframes ffl-plate {
+  0% { opacity: 0.32; transform: scaleX(0.5); }
+  12% { opacity: 0.65; transform: scaleX(0.76); }
+  18% { opacity: 0.92; transform: scaleX(1.03); }
+  22% { opacity: 0.88; transform: scaleX(0.95); }
+  40% { opacity: 1; transform: scaleX(1.04); }
+  48%, 76% { opacity: 0.96; transform: scaleX(1); }
+  92%, 100% { opacity: 0.32; transform: scaleX(0.5); }
+}
+
+@keyframes ffl-stack-breathe {
+  0%, 42% { transform: translateY(0) scale(1); }
+  58% { transform: translateY(-2.5px) scale(1.015, 0.99); }
+  76% { transform: translateY(0) scale(1.02, 0.96); }
+  84% { transform: translateY(-8px) scale(0.96); opacity: 1; }
+  95%, 100% { transform: translateY(-14px) scale(0.92); opacity: 0; }
+}
+
 @keyframes ffl-drop-1 {
-  0% { opacity: 0; transform: translateY(-46px); }
-  9% { opacity: 1; transform: translateY(0) scale(1.06, 0.84); }
-  13% { transform: translateY(-2px) scale(0.98, 1.04); }
-  17%, 82% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-12px); }
+  0% { opacity: 0; transform: translateY(-38px); }
+  10% { opacity: 1; transform: translateY(0) scale(1.07, 0.83); }
+  14% { transform: translateY(-2px) scale(0.98, 1.04); }
+  18%, 100% { opacity: 1; transform: none; }
 }
 
 @keyframes ffl-drop-2 {
-  0%, 7% { opacity: 0; transform: translateY(-46px); }
-  16% { opacity: 1; transform: translateY(0) scale(1.06, 0.84); }
-  20% { transform: translateY(-2px) scale(0.98, 1.04); }
-  24%, 82% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-12px); }
+  0%, 7% { opacity: 0; transform: translateY(-40px); }
+  17% { opacity: 1; transform: translateY(0) scale(1.08, 0.81); }
+  21% { transform: translateY(-2px) scale(0.98, 1.04); }
+  25%, 100% { opacity: 1; transform: none; }
 }
 
 @keyframes ffl-drop-3 {
-  0%, 14% { opacity: 0; transform: translateY(-46px); }
-  23% { opacity: 1; transform: translateY(0) scale(1.08, 0.8); }
-  27% { transform: translateY(-2px) scale(0.98, 1.05); }
-  31%, 82% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-12px); }
+  0%, 14% { opacity: 0; transform: translateY(-40px); }
+  24% { opacity: 1; transform: translateY(0) scale(1.09, 0.79); }
+  28% { transform: translateY(-2px) scale(0.98, 1.05); }
+  32%, 100% { opacity: 1; transform: none; }
 }
 
 @keyframes ffl-drop-4 {
-  0%, 21% { opacity: 0; transform: translateY(-46px); }
-  30% { opacity: 1; transform: translateY(0) scale(1.06, 0.82); }
-  34% { transform: translateY(-2px) scale(0.98, 1.04); }
-  38%, 82% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-12px); }
+  0%, 21% { opacity: 0; transform: translateY(-40px); }
+  31% { opacity: 1; transform: translateY(0) scale(1.06, 0.82); }
+  35% { transform: translateY(-2px) scale(0.98, 1.04); }
+  39%, 100% { opacity: 1; transform: none; }
 }
 
 @keyframes ffl-drop-5 {
-  0%, 28% { opacity: 0; transform: translateY(-46px) rotate(-6deg); }
-  37% { opacity: 1; transform: translateY(0) scale(1.05, 0.88); }
-  41% { transform: translateY(-3px) scale(0.98, 1.04) rotate(1deg); }
-  45%, 82% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-12px); }
+  0%, 28% { opacity: 0; transform: translateY(-44px) rotate(-6deg); }
+  38% { opacity: 1; transform: translateY(0) scale(1.05, 0.87); }
+  42% { transform: translateY(-3px) scale(0.98, 1.04) rotate(1.5deg); }
+  46%, 100% { opacity: 1; transform: none; }
 }
 
-/* Steam rises only once the top bun has landed */
 @keyframes ffl-steam {
-  0%, 44% { opacity: 0; stroke-dashoffset: 1; transform: translateY(4px); }
-  56% { opacity: 0.85; }
-  78%, 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-8px); }
+  0%, 42% { opacity: 0; stroke-dashoffset: 1; transform: translateY(5px); }
+  56% { opacity: 0.9; }
+  78%, 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-9px); }
 }
 
 @keyframes ffl-bar {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(260%); }
+  0% { transform: translateX(-120%) scaleX(0.75); }
+  50% { transform: translateX(70%) scaleX(1.3); }
+  100% { transform: translateX(280%) scaleX(0.75); }
 }
 
 @keyframes ffl-hint {

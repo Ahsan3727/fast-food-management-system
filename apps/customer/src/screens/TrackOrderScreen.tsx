@@ -174,11 +174,20 @@ export default function TrackOrderScreen() {
 
   if (isLoading) {
     return (
-      <FoodLoader
-        full
-        label="Loading live tracking…"
-        hints={['Checking with the kitchen', 'Locating your rider', 'Syncing live updates']}
-      />
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'var(--bg)', color: 'var(--text)' }}>
+        <ConnectionBanner />
+        <header style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
+          <button
+            onClick={() => navigate('/orders')}
+            style={{ width: 40, height: 40, borderRadius: '50%', background: 'none', border: 'none', display: 'grid', placeItems: 'center', color: 'var(--text)', cursor: 'pointer' }}
+            aria-label="Back"
+          >
+            <Icon name="left" size={20} />
+          </button>
+          <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>Live Tracking</h1>
+        </header>
+        <FoodLoader fill label="Loading live tracking…" hints={['Checking with the kitchen', 'Locating your rider', 'Syncing live updates']} />
+      </div>
     );
   }
 

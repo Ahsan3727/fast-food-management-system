@@ -204,6 +204,7 @@ describe('Customer Core Screens (§3.2 Home, Orders & Track Coverage)', () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText(/Loading live tracking/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
 
     mockUseQuery.mockImplementation(({ queryKey }: any) => {
       const k = queryKey?.[0];

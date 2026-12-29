@@ -19,6 +19,7 @@ import { reorderOrderItems } from '@/lib/reorder-helper';
 import { formatDateTime } from '@fastfood/utils';
 import { Icon, type IconName } from '@/components/Icon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { Skeleton, SkeletonRow } from '@/components/Skeleton';
 import { OrderDetailModals } from '@/components/order-detail/OrderDetailModals';
 import { OrderDetailItemsSection } from '@/components/order-detail/OrderDetailItemsSection';
 import { OrderDetailFavoriteBtn } from '@/components/order-detail/OrderDetailFavoriteBtn';
@@ -86,7 +87,14 @@ export default function OrderDetailScreen() {
   if (isLoading) {
     return (
       <div className={styles.loading}>
-        <div className="skeleton" style={{ height: 400, borderRadius: 16 }} />
+        <div className={styles.header}>
+          <button className={styles.back} onClick={() => navigate('/orders')} aria-label="Back"><Icon name="left" size={20} /></button>
+          <Skeleton h={20} w={150} />
+        </div>
+        <div className="app-container" style={{ display: 'grid', gap: 12, paddingTop: 16 }}>
+          <Skeleton h={180} r="var(--r-lg)" />
+          <div className="card"><SkeletonRow /><SkeletonRow /><SkeletonRow /></div>
+        </div>
       </div>
     );
   }

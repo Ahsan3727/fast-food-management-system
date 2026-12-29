@@ -5,6 +5,7 @@ import { Circle, MapContainer, Marker, useMap, useMapEvents } from 'react-leafle
 import { RESTAURANT_LAT, RESTAURANT_LNG } from '@fastfood/utils';
 import { Icon } from '@/components/Icon';
 import { ResilientTileLayer } from '@/components/ResilientTileLayer';
+import { FoodLoader } from '@/components/FoodLoader';
 import type { SavedAddress } from '@/store/auth.store';
 
 const LazyCheckoutThreePinCanvas = lazy(() =>
@@ -172,16 +173,9 @@ export function CheckoutMapSection({
               fallback={
                 <div
                   data-testid="checkout-map-3d-loading"
-                  style={{
-                    height: '100%',
-                    display: 'grid',
-                    placeItems: 'center',
-                    color: 'var(--text-muted)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
+                  style={{ height: '100%', display: 'grid', placeItems: 'center' }}
                 >
-                  Loading 3D street pin picker...
+                  <FoodLoader size="sm" showBar={false} hints={[]} label="Loading 3D street pin picker…" />
                 </div>
               }
             >

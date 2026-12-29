@@ -7,6 +7,7 @@ import {
   type LatLng,
 } from '@/lib/tracking-geo';
 import { TrackStreetMapView } from './TrackStreetMapView';
+import { FoodLoader } from '@/components/FoodLoader';
 
 const LazyTrackThreeMapCanvas = lazy(() =>
   import('./TrackThreeMapCanvas').then((m) => ({ default: m.TrackThreeMapCanvas })),
@@ -192,16 +193,9 @@ export function TrackOrderMapCard({
             fallback={
               <div
                 data-testid="map-3d-loading"
-                style={{
-                  height: '100%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: 'var(--text-muted)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                }}
+                style={{ height: '100%', display: 'grid', placeItems: 'center' }}
               >
-                Loading 3D street route...
+                <FoodLoader size="sm" showBar={false} hints={[]} label="Loading 3D street route…" />
               </div>
             }
           >

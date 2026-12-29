@@ -201,12 +201,17 @@
   /* Food loader palette (FoodLoader + index.html boot loader) */
   --food-bun:      #E8893A;
   --food-bun-top:  #F59E4B;
+  --food-crust:    #C96822;
+  --food-highlight:#FDBA74;
   --food-patty:    #7C2D12;
+  --food-grill:    #451A03;
   --food-cheese:   #FACC15;
+  --food-tomato:   #EF4444;
   --food-lettuce:  #65A30D;
   --food-sesame:   #FFF7ED;
-  --food-shadow:   rgba(28, 25, 23, 0.14);
+  --food-shadow:   rgba(28, 25, 23, 0.16);
   --food-steam:    var(--stone-400);
+  --food-aura:     rgba(249, 115, 22, 0.12);
 }
 
 /* ── Dark Theme Overrides ──────────────────────────────────── */
@@ -301,12 +306,17 @@
   --deal-strike-fg: var(--text-subtle);
   --food-bun:      #F08F3E;
   --food-bun-top:  #FBA55A;
+  --food-crust:    #D9772B;
+  --food-highlight:#FED7AA;
   --food-patty:    #9A3412;
+  --food-grill:    #431407;
   --food-cheese:   #FDE047;
+  --food-tomato:   #F87171;
   --food-lettuce:  #84CC16;
   --food-sesame:   #FFF7ED;
-  --food-shadow:   rgba(0, 0, 0, 0.5);
+  --food-shadow:   rgba(0, 0, 0, 0.52);
   --food-steam:    var(--stone-500);
+  --food-aura:     rgba(249, 115, 22, 0.2);
 }
 
 /* Status tones: shared (packages/ui/src/tokens/status-tones.css) */

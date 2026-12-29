@@ -31,7 +31,7 @@ const SearchScreen = lazy(() => import('@/screens/SearchScreen'));
 const CURRENT_VERSION = '1.0.0';
 
 function RouteFallback() {
-  return <FoodLoader full />;
+  return <FoodLoader full brandMark />;
 }
 
 export default function App() {

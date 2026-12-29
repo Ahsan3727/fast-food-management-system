@@ -18,7 +18,21 @@ export default function ProductDetailScreen() {
   });
 
   if (isLoading) {
-    return <FoodLoader full label="Loading details…" hints={['Plating your item', 'Fetching sizes & add-ons']} />;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'var(--bg)', color: 'var(--text)' }}>
+        <ConnectionBanner />
+        <div style={{ padding: 'calc(var(--safe-top) + 12px) 16px 0', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+          <button
+            onClick={() => navigate(-1)}
+            style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--bg-surface)', border: '1px solid var(--border)', display: 'grid', placeItems: 'center', color: 'var(--text)', cursor: 'pointer', boxShadow: 'var(--shadow-1)' }}
+            aria-label="Back"
+          >
+            <Icon name="left" size={20} />
+          </button>
+        </div>
+        <FoodLoader fill label="Loading details…" hints={['Plating your item', 'Fetching sizes & add-ons']} />
+      </div>
+    );
   }
 
   if (isError || !item) {
