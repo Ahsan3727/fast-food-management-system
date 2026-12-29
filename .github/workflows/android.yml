@@ -98,7 +98,7 @@ jobs:
             cp app/build/outputs/bundle/release/*.aab "../../../release-assets/fastfood-${{ matrix.app }}-v${ANDROID_VERSION_NAME}.aab"
           fi
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.app }}-android
           path: release-assets/*
