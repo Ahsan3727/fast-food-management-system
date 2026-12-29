@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ea580c"/><text x="32" y="42" text-anchor="middle" font-size="34">🏍️</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="30" fill="#18181B" stroke="#F97316" stroke-width="4"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 46h22M18 58h14" stroke="#FB923C" stroke-width="4.5"/>
+    <circle cx="38" cy="82" r="14" stroke="#FFF7ED" stroke-width="6"/>
+    <circle cx="38" cy="82" r="4" fill="#F97316" stroke="none"/>
+    <circle cx="86" cy="82" r="14" stroke="#FFF7ED" stroke-width="6"/>
+    <circle cx="86" cy="82" r="4" fill="#F97316" stroke="none"/>
+    <path d="M38 82l14-24h22l12 24" stroke="#FFF7ED" stroke-width="5.5"/>
+    <path d="M68 42h13l7 16" stroke="#F97316" stroke-width="5.5"/>
+    <rect x="33" y="42" width="22" height="15" rx="4" fill="#F97316" stroke="#FFF7ED" stroke-width="3.2"/>
+    <circle cx="62" cy="34" r="5.5" fill="#FFF7ED" stroke="none"/>
+  </g>
+</svg>

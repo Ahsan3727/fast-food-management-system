@@ -9,8 +9,10 @@ const config: CapacitorConfig = {
   // e.g. server: { url: 'http://192.168.1.x:5173', cleartext: true }
   plugins: {
     SplashScreen: {
-      launchShowDuration: 2000,
-      backgroundColor: '#f97316',
+      launchShowDuration: 450,
+      launchAutoHide: true,
+      launchFadeOutDuration: 250,
+      backgroundColor: '#FAFAF9',
       androidSplashResourceName: 'splash',
       showSpinner: false,
     },

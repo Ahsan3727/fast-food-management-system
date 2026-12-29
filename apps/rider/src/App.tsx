@@ -20,8 +20,62 @@ const ProfileScreen = lazy(() => import('@/screens/ProfileScreen'));
 
 function BootLoader() {
   return (
-    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-muted)', fontSize: 14, fontWeight: 600 }}>
-      Restoring rider session…
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        background: 'var(--bg)',
+        color: 'var(--text)',
+        textAlign: 'center',
+        padding: 24,
+      }}
+    >
+      <span
+        style={{
+          padding: '4px 10px',
+          borderRadius: 999,
+          background: 'var(--tint-bg)',
+          color: 'var(--action-bg)',
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+        }}
+      >
+        FastFood Rider
+      </span>
+      <div
+        className="ff-ride"
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 20,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border)',
+          display: 'grid',
+          placeItems: 'center',
+          boxShadow: 'var(--shadow-2)',
+        }}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 120 120" width="52" height="52" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M22 46h22M18 58h14" stroke="var(--flame)" strokeWidth="5" />
+          <circle cx="38" cy="82" r="14" stroke="var(--text)" strokeWidth="6" />
+          <circle cx="86" cy="82" r="14" stroke="var(--text)" strokeWidth="6" />
+          <path d="M38 82l14-24h22l12 24" stroke="var(--text)" strokeWidth="6" />
+          <path d="M68 42h13l7 16" stroke="var(--flame)" strokeWidth="6" />
+          <rect x="33" y="42" width="22" height="15" rx="4" fill="var(--flame)" stroke="var(--text)" strokeWidth="3" />
+          <circle cx="62" cy="34" r="5.5" fill="var(--text)" />
+        </svg>
+      </div>
+      <span style={{ fontSize: 15, fontWeight: 700 }}>Restoring rider session…</span>
+      <span style={{ fontSize: 13, color: 'var(--text-subtle)' }}>Live Dispatch &amp; Delivery</span>
     </div>
   );
 }
@@ -86,19 +140,19 @@ export default function App() {
     };
   }, [navigate, qc]);
 
-  // Single-flight boot token restore
+  // Single-flight boot token restore + smooth native splash handoff
   useEffect(() => {
     let active = true;
     const hideSplash = () => {
       if (!(window as any).Capacitor?.isNativePlatform?.()) return;
       void import('@capacitor/splash-screen')
-        .then(({ SplashScreen }) => SplashScreen.hide())
+        .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 250 }))
         .catch(() => { });
     };
+    hideSplash();
 
     if (!refreshToken) {
       setBootStatus('ready');
-      hideSplash();
       return;
     }
     refreshAccessToken()
@@ -117,7 +171,6 @@ export default function App() {
       })
       .finally(() => {
         if (active) setBootStatus('ready');
-        hideSplash();
       });
     return () => {
       active = false;

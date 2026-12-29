@@ -67,19 +67,19 @@ export default function App() {
     };
   }, [navigate, queryClient]);
 
-  // Restore session & hide Capacitor splash once shell is ready (`PF-12`)
+  // Restore session & smoothly hand off Capacitor native splash once shell renders (`PF-12`)
   useEffect(() => {
     let active = true;
     const hideSplash = () => {
       if (!isNative()) return;
       void import('@capacitor/splash-screen')
-        .then(({ SplashScreen }) => SplashScreen.hide())
+        .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 250 }))
         .catch(() => { });
     };
+    hideSplash();
 
     if (!refreshToken) {
       setBootStatus('ready');
-      hideSplash();
       return;
     }
 
@@ -96,7 +96,6 @@ export default function App() {
       })
       .finally(() => {
         if (active) setBootStatus('ready');
-        hideSplash();
       });
     return () => {
       active = false;
